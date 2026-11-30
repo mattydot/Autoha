@@ -436,8 +436,8 @@ function buildBody(b, mats, detail, cabin = false) {
   for (const s of [-1, 1]) {
     const mz = zAt(b.cowlX - 0.25, b.cowlH) ;
     const mm = mats.roof === mats.paint ? mats.paint : MATS.black;
-    const cap = mesh(new THREE.SphereGeometry(1, 14, 10), mm, b.cowlX - 0.3, b.cowlH + 0.085, s * (mz + 0.13)); cap.scale.set(0.075, 0.05, 0.1); g.add(cap);
-    g.add(box(0.06, 0.025, 0.1, mm, b.cowlX - 0.28, b.cowlH + 0.05, s * (mz + 0.05)));
+    if (!cabin) { const cap = mesh(new THREE.SphereGeometry(1, 14, 10), mm, b.cowlX - 0.3, b.cowlH + 0.085, s * (mz + 0.13)); cap.scale.set(0.075, 0.05, 0.1); g.add(cap);
+      g.add(box(0.06, 0.025, 0.1, mm, b.cowlX - 0.28, b.cowlH + 0.05, s * (mz + 0.05))); }
     if (detail && !b.midEngine) for (const hx of [b.cowlX - 1.05, b.cowlX - 1.95].slice(0, b.pillars.length ? 2 : 1))
       g.add(box(0.2, 0.025, 0.02, mats.paint, hx, belt - 0.07, s * (zAt(hx, belt - 0.07) + 0.006)));
   }

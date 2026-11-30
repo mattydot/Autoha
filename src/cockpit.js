@@ -34,6 +34,11 @@ function canvas(w, h) {
   return { c, g: c.getContext('2d'), t };
 }
 function box(w, h, d, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
+// a rounded, tapering tube from a to b (pillars, grab handles), flattened by `flat`
+function tube(mat, a, b, r0, r1, flat = 1) {
+  const len = a.distanceTo(b), g = new THREE.CylinderGeometry(r1, r0, len, 14, 1); g.rotateX(Math.PI / 2); g.scale(flat, 1, 1);
+  const m = new THREE.Mesh(g, mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); return m;
+}
 function between(mat, a, b, w, d) { // a box from point a to point b
   const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.BoxGeometry(w, d, len), mat);
   m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); return m;
@@ -77,7 +82,7 @@ export class Cockpit {
   }
 
   build(spec, car) {
-    this.dispose();
+    this.dispose(); this.paintMat = car?.userData?.paint || null;
     const b = spec.body, st = STYLE[spec.id] || STYLE.m3, mid = !!b.midEngine || b.H < 1.35;   // low sports cars sit like the mid-engined ones
     const g = this.group = new THREE.Group(); g.visible = false; car.add(g);
     this.spec = spec; this.style = st;
@@ -157,7 +162,7 @@ export class Cockpit {
     g.add(box(0.42, 0.004, 0.006, mBlack, 0.42, dashY - 0.3, Zface + 0.014)); g.add(box(0.07, 0.012, 0.012, mChrome, 0.42, dashY - 0.27, Zface + 0.016));
 
     /* ---------------- instrument cluster, low in the dash face, seen over the wheel rim ---------------- */
-    const clW = 0.29, clH = 0.109, aim = (mid ? 25.5 : 28) * Math.PI / 180;
+    const clW = 0.29, clH = 0.109, aim = (mid ? 25.5 : b.H > 1.7 ? 33 : 28) * Math.PI / 180;   // tall off-roaders sit higher above the dash
     const clZ = Zface + 0.04, clY = eyeY - (eyeZ - clZ) * Math.tan(aim);   // seen through the top of the steering wheel
     g.add(rbox(clW + 0.04, clH + 0.035, 0.03, 0.02, mPlastic, eyeX, clY, clZ - 0.012));                     // recessed pod
     const hood = rbox(clW + 0.06, 0.02, 0.045, 0.01, mLeather, eyeX, clY + clH / 2 + 0.07, clZ - 0.01); hood.rotation.x = 0.12; g.add(hood);
@@ -187,7 +192,10 @@ export class Cockpit {
 
     /* ---------------- centre console ---------------- */
     const conX = 0.04, conTop = 0.6;
-    g.add(rboxS(0.26, dashY - 0.35, 0.7, 0.06, mPlastic, conX, (dashY - 0.05 + 0.3) / 2 - 0.05, Zr + 0.38));      // lower stack
+    { const pr = new THREE.Shape(); pr.moveTo(Zface + 0.01, dashY - 0.3); pr.bezierCurveTo(Zface + 0.06, dashY - 0.42, Zr + 0.32, conTop + 0.02, Zr + 0.42, conTop - 0.02);
+      pr.lineTo(Zr + 0.42, 0.28); pr.lineTo(Zface + 0.02, 0.28); pr.closePath();
+      const sg = new THREE.ExtrudeGeometry(pr, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 4, curveSegments: 14 });
+      sg.rotateY(-Math.PI / 2); sg.translate(conX + 0.1, 0, 0); g.add(new THREE.Mesh(sg, mPlastic)); }      // centre stack flowing into the console
     const tunnel = rboxS(0.24, 0.1, 0.95, 0.04, mDeco, conX, conTop - 0.06, Zr + 0.75); g.add(tunnel);
     g.add(rboxS(0.25, 0.024, 0.95, 0.012, mLeather, conX, conTop - 0.0, Zr + 0.75));
     // gear selector
@@ -230,19 +238,20 @@ export class Cockpit {
       g.add(box(0.06, 0.03, 1.6, mDeco, sd * (inner - 0.005), belt - 0.03, eyeZ - 0.1));                         // sill
       // A-pillar (alcantara) with a tweeter at its foot
       const pa = new THREE.Vector3(sd * (inner - 0.03), cowlH - 0.01, -(cowlX - 0.06)), pb = new THREE.Vector3(sd * (roofHalf - 0.02), H - 0.07, -(roofF + 0.02));
-      g.add(between(mFabric, pa, pb, 0.09, 0.05));
+      g.add(tube(mFabric, pa, pb, b.boxy ? 0.036 : 0.05, b.boxy ? 0.028 : 0.034, b.boxy ? 1.1 : 1.35));
       const tw = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), grille); tw.position.copy(pa).add(new THREE.Vector3(-sd * 0.04, 0.035, 0.08)); tw.lookAt(this.eye); g.add(tw);
-      const grab = box(0.02, 0.02, 0.16, mPlastic, sd * (roofHalf - 0.05), H - 0.14, eyeZ + 0.05); g.add(grab);   // grab handle
+      g.add(tube(mPlastic, new THREE.Vector3(sd * (roofHalf - 0.05), H - 0.14, eyeZ - 0.03), new THREE.Vector3(sd * (roofHalf - 0.05), H - 0.14, eyeZ + 0.13), 0.012, 0.012));   // grab handle
     }
 
     /* ---------------- roof lining, console, visors ---------------- */
-    const lining = new THREE.Mesh(new THREE.PlaneGeometry(roofHalf * 2, Math.abs(b.roofR - roofF) + 0.1), mFabric);
-    lining.rotation.x = Math.PI / 2; lining.position.set(0, H - 0.06, -(roofF + b.roofR) / 2); g.add(lining);
-    g.add(box(roofHalf * 2, 0.07, 0.1, mFabric, 0, H - 0.08, -roofF + 0.02));
+    { const len = Math.abs(b.roofR - roofF) + 0.1, R = roofHalf * 2.2, th = 2 * Math.asin(Math.min(0.99, roofHalf / R));   // gently domed lining
+      const lg = new THREE.CylinderGeometry(R, R, len, 24, 1, true, Math.PI - th / 2, th); lg.rotateX(Math.PI / 2); lg.rotateZ(Math.PI);
+      const lining = new THREE.Mesh(lg, mFabric); lining.material.side = THREE.DoubleSide; lining.position.set(0, H - 0.045 - R, -(roofF + b.roofR) / 2); g.add(lining); }
+    { const hg = new THREE.CylinderGeometry(0.045, 0.045, roofHalf * 2, 18); hg.rotateZ(Math.PI / 2); hg.scale(1, 0.75, 1); g.add(new THREE.Mesh(hg, mFabric).translateY(H - 0.085).translateZ(-roofF + 0.03)); }   // rounded header
     const ohc = rbox(0.26, 0.03, 0.16, 0.012, mPlastic, 0.02, H - 0.08, -roofF + 0.2); g.add(ohc);                // overhead console
     for (const dx of [-0.06, 0.1]) g.add(box(0.05, 0.004, 0.035, new THREE.MeshStandardMaterial({ color: 0xf0ead8, emissive: 0x202020, roughness: 0.4 }), dx, H - 0.096, -roofF + 0.2));
     g.add(box(0.03, 0.006, 0.02, mAlu, 0.02, H - 0.096, -roofF + 0.15));
-    for (const sd of [-1, 1]) { const v = rbox(0.32, 0.014, 0.15, 0.02, mFabric, sd * 0.37, H - 0.07, -roofF + 0.14); g.add(v); }
+    for (const sd of [-1, 1]) { const v = rbox(0.28, 0.014, 0.12, 0.04, mFabric, sd * 0.38, H - 0.052, -roofF + 0.12); v.rotation.x = -0.04; g.add(v); }   // visors folded flat against the lining
 
     /* ---------------- mirrors: one rear camera, three mirrored crops ---------------- */
     this.mirrorMat = new THREE.MeshBasicMaterial({ map: this.rt.texture, toneMapped: false });
@@ -252,8 +261,14 @@ export class Cockpit {
     rvg.add(rbox(0.27, 0.085, 0.035, 0.03, mBlack, 0, 0, -0.012)); const rv = mirror(0.25, 0.066, 0, 1); rv.position.z = 0.007; rvg.add(rv);
     g.add(box(0.018, 0.06, 0.018, mBlack, 0.02, H - 0.11, -roofF + 0.08));
     const mz = W / 2 + 0.07, mzZ = -(cowlX - 0.3) + 0.085, my = cowlH + 0.07;
-    const lm = mirror(0.15, 0.075, 0.0, 0.34); lm.position.set(-mz, my, mzZ); lm.rotation.y = -0.38; g.add(lm);
-    const rm = mirror(0.15, 0.075, 0.66, 1.0); rm.position.set(mz, my, mzZ); rm.rotation.y = 0.3; g.add(rm);
+    const mHouse = this.paintMat || mBlack;
+    for (const [sd, u0, u1, ry] of [[-1, 0, 0.34, -0.38], [1, 0.66, 1, 0.3]]) {
+      const mg = new THREE.Group(); mg.position.set(sd * mz, my, mzZ); mg.rotation.y = ry; g.add(mg);
+      const hs = rbox(0.17, 0.095, 0.07, 0.04, mHouse, 0, 0, -0.04); mg.add(hs);                 // housing behind the glass
+      const fr = rbox(0.165, 0.088, 0.012, 0.035, mBlack, 0, 0, -0.002); mg.add(fr);               // black rim
+      const gl = mirror(0.15, 0.075, u0, u1); gl.position.z = 0.006; mg.add(gl);
+      mg.add(tube(mBlack, new THREE.Vector3(-sd * 0.07, -0.032, -0.05), new THREE.Vector3(-sd * 0.12, -0.045, -0.07), 0.016, 0.022));   // arm to the door
+    }
 
     /* ---------------- steering wheel, hands, column ---------------- */
     const col = new THREE.Group(); col.position.set(eyeX, eyeY - 0.37, eyeZ - 0.5); col.rotation.x = -0.32; g.add(col);

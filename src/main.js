@@ -162,7 +162,7 @@ function readInput(dt) {
 function startRun() {
   world.reset(); traffic.reset(); police.reset(); fx.reset();
   veh.reset(LANES[1], 0, 100 / KMH);
-  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, statOff: 0 });
+  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
   showRadioPop();
@@ -402,15 +402,13 @@ function rules(dt) {
     else if (rd.kind === 'land' && was !== 'land') toast('LANDSTRASSE', 'Limit 100 · mind the curves and tractors', '');
     else if (rd.kind === 'kreis') toast('KREISSTRASSE', 'Narrow and quiet', '');
     else if (rd.kind === 'dirt') toast('FELDWEG', 'Gravel · Landwirtschaftlicher Verkehr frei', '');
-    else if (rd.kind === 'trail') toast('WALDWEG', 'Mud, ruts and puddles', '');
-    else if (rd.kind === 'area') { toast('OFFROAD-GELÄNDE', 'Rocks, mud, water · go anywhere inside', 'good'); games.unlock('offroad'); }
   } else if (run.time <= 0.5) { run.roadKey = rk; run.roadKind = rd ? rd.kind : 'A'; }
   const town = rd && rd.kind === 'land' ? world.land.townAt(veh.s) : null;
   if (town !== run.town) { if (town) { toast(town.name.toUpperCase(), 'Ortschaft · 50 km/h', ''); mission('towns', 1); } run.town = town; }
   // distance-based missions, counted once a second
-  const dKm = Math.max(0, veh.vs) * dt / 1000; run.statKm += dKm; if (rd && (rd.kind === 'land' || rd.kind === 'kreis' || rd.kind === 'street')) run.statLand += dKm; if (rd && (rd.kind === 'trail' || rd.kind === 'area' || rd.kind === 'dirt')) run.statOff += dKm;
+  const dKm = Math.max(0, veh.vs) * dt / 1000; run.statKm += dKm; if (rd && (rd.kind === 'land' || rd.kind === 'kreis' || rd.kind === 'street')) run.statLand += dKm;
   run.cleanKm = veh.damage < 0.5 ? run.cleanKm + dKm : 0; if (police.phase === 'hunt') run.sawHunt = true;
-  if ((run.statT += dt) > 1) { run.statT = 0; mission('km', run.statKm); mission('landKm', run.statLand); mission('offKm', run.statOff); run.statKm = run.statLand = run.statOff = 0; mission('top', veh.speed * KMH, 'max'); mission('cleanKm', run.cleanKm, 'max'); }
+  if ((run.statT += dt) > 1) { run.statT = 0; mission('km', run.statKm); mission('landKm', run.statLand); run.statKm = run.statLand = 0; mission('top', veh.speed * KMH, 'max'); mission('cleanKm', run.cleanKm, 'max'); }
   const onA = !rd;
   if (limit !== run.limit) { if (limit) toast(`TEMPOLIMIT ${limit}`, onA ? 'Blitzer ahead? Maybe.' : '', ''); else if (onA) toast('FREIE FAHRT', 'End of all restrictions', 'good'); run.limit = limit; }
   for (const b of world.blitzers) if (!b.done && veh.s > b.s) {

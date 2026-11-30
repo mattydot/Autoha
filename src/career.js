@@ -13,7 +13,6 @@ const POOL = [
   { id: 'km', stat: 'km', n: [8, 20], reward: [400, 900], text: 'Drive {n} km' },
   { id: 'speed', stat: 'top', n: [250, 300], reward: [500, 1000], text: 'Reach {n} km/h', max: true },
   { id: 'land', stat: 'landKm', n: [3, 7], reward: [500, 900], text: 'Drive {n} km on country roads' },
-  { id: 'off', stat: 'offKm', n: [1, 3], reward: [600, 1100], text: 'Drive {n} km off-road or on forest tracks' },
   { id: 'town', stat: 'towns', n: [2, 4], reward: [500, 900], text: 'Drive through {n} villages' },
   { id: 'escape', stat: 'escapes', n: [1, 2], reward: [800, 1400], text: 'Escape the police {n}×' },
   { id: 'ticket', stat: 'tickets', n: [1, 1], reward: [500, 700], text: 'Get pulled over politely and take the ticket' },
@@ -41,7 +40,7 @@ export class Career {
 
   // three missions a day, the same for everyone on that day
   daily() {
-    const d = today(); if (this.st.missions?.day === d) return this.st.missions;
+    const d = today(); if (this.st.missions?.day === d && !this.st.missions.list.some((q) => q.stat === 'offKm')) return this.st.missions;
     const rnd = seeded(d), pool = [...POOL], list = [];
     while (list.length < 3) { const t = pool.splice((rnd() * pool.length) | 0, 1)[0]; const k = rnd();
       list.push({ id: t.id, stat: t.stat, max: !!t.max, target: Math.round(t.n[0] + (t.n[1] - t.n[0]) * k), reward: Math.round((t.reward[0] + (t.reward[1] - t.reward[0]) * k) / 50) * 50, progress: 0, done: false, text: t.text }); }

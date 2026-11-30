@@ -1,5 +1,6 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
-- Grass slows you down a lot (most cars top out around 100 km/h on it); mud, puddles, off-road ground and forest tracks slow you too; off-road cars cope better
-- Chase camera follows bends on country roads
-- Country-road traffic gives way when you merge in from a ramp
+- Smoother, less blocky interiors: rounded dashboard and centre console, slim A-pillars, curved headliner, real door mirrors in the car's paint
+- Instrument cluster visible from the driver's seat in tall off-roaders too
+- Off-road areas and forest tracks removed; in their place many more Landstraßen and Kreisstraßen branching off the country roads (the odd Feldweg is still there)
+- Wider Autobahn exits and on-ramps: the deceleration and acceleration lanes are a full lane wide

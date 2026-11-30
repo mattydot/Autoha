@@ -18,6 +18,7 @@ const STEP = 2;                          // centre-line sample spacing (m)
 // off-road area exists before fields, farms, lakes and trees go down (nothing ends up on a road).
 const AHEAD = 5800, DECO = 2800, BEHIND = 600;
 const CHUNK = 300, SHOW = 1900;          // road-surface mesh chunk length (m), and how far ahead surfaces are built
+const RX = 9.0;                          // centre of the wide decel / accel lane: its left edge meets lane 3 (5.625)
 const WALL_R = 8.2 + 0.55;               // Autobahn right guardrail face (matches world.js)
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -35,7 +36,7 @@ const KIND = {
   dirt:  { hw: 2.6, verge: 5.5, grip: 0.72, y: 0.022 },  // Feldweg: gravel, grass down the middle
   trail: { hw: 2.5, verge: 6.0, grip: 0.6, y: 0.018 },   // Waldweg / off-road track: mud, ruts, puddles, bumps
   area:  { hw: 26, verge: 3.0, grip: 0.62, y: 0.012 },   // Offroad-Gelände: an open patch of rough ground
-  ramp:  { hw: 2.3, verge: 4.0, grip: 1.0, y: 0.04 },
+  ramp:  { hw: 3.4, verge: 4.0, grip: 1.0, y: 0.04 },
   street: { hw: 3.2, verge: 4.5, grip: 1.0, y: 0.03 },  // village street   // Autobahn ramp: one lane, solid edges
 };
 
@@ -343,18 +344,18 @@ export class Land {
       // build planned side roads once the Landstraße exists all along them
       for (const B of G.plans) if (!B.done && sn >= B.end) { B.done = true; this._branch(B); }
       G.plans = G.plans.filter((B) => !B.done);
-      // right side: a side road every few hundred metres (Kreisstraße, Feldweg or Waldweg)
+      // right side: a side road every few hundred metres (Landstraße, Kreisstraße, now and then a Feldweg)
       // up to two at once: one close to the Landstraße and one further out
       const right = G.plans.filter((B) => B.side > 0);
       const inTown = (x) => G.townPlan && x > G.townPlan.s0 - 120 && x < G.townPlan.s1 + 120;
       if (sn >= G.nextBR && right.length < 3 && !inTown(sn)) {
         const tier = [0, 1, 2].find((t) => !right.some((B) => (B.tier || 0) === t)) ?? 0, len = rand(900, 2600), k = Math.random();
-        G.plans.push({ s0: sn, end: sn + len, side: 1, tier, outer: tier > 0, kind: k < 0.38 ? 'kreis' : k < 0.66 ? 'dirt' : 'trail' }); G.nextBR = sn + rand(180, 520);
+        G.plans.push({ s0: sn, end: sn + len, side: 1, tier, outer: tier > 0, kind: k < 0.45 ? 'kreis' : k < 0.88 ? 'land' : 'dirt' }); G.nextBR = sn + rand(180, 520);
       }
       // left side (between the Landstraße and the Autobahn), clear of the junctions
       const room = G.nextJ - 2100 - sn;
       if (sn >= G.nextBL && !G.plans.some((B) => B.side < 0) && sn > (G.lastJ ?? -1e9) + 1000 && room > 700 && !inTown(sn)) {
-        const len = Math.min(rand(800, 1800), room), k = Math.random(); G.plans.push({ s0: sn, end: sn + len, side: -1, kind: k < 0.3 ? 'kreis' : k < 0.6 ? 'dirt' : 'trail' }); G.nextBL = sn + len + rand(100, 500);
+        const len = Math.min(rand(800, 1800), room), k = Math.random(); G.plans.push({ s0: sn, end: sn + len, side: -1, kind: k < 0.5 ? 'kreis' : k < 0.85 ? 'land' : 'dirt' }); G.nextBL = sn + len + rand(100, 500);
       }
     }
   }
@@ -374,9 +375,9 @@ export class Land {
     const se = sj - 660, ex = new Road('ramp', se, 'exit ' + no); ex.taper = [se, se + 80, 1e9, 1e9 + 1];
     const xL = L.xAt(sj) + 2.2, mL = L.slope(sj), d0 = se + 260, D = sj - d0;   // ends in the Landstraße's right lane
     for (let s = se; s <= sj; s += STEP) {
-      if (s < d0) { ex.xs.push(7.4); continue; }
+      if (s < d0) { ex.xs.push(RX); continue; }
       const t = (s - d0) / D, h00 = 2 * t ** 3 - 3 * t * t + 1, h10 = t ** 3 - 2 * t * t + t, h01 = -2 * t ** 3 + 3 * t * t, h11 = t ** 3 - t * t;
-      ex.xs.push(h00 * 7.4 + h10 * 0 * D + h01 * xL + h11 * mL * D);
+      ex.xs.push(h00 * RX + h10 * 0 * D + h01 * xL + h11 * mL * D);
     }
     ex.limits.push({ s0: d0, s1: d0 + 200, limit: 80 }, { s0: d0 + 200, s1: sj + 10, limit: 60 }); ex.joins = L;
     this.roads.push(ex); this._gap(ex);
@@ -393,9 +394,9 @@ export class Land {
     // on-ramp back onto the Autobahn, leaving the Landstraße to the left
     const sa = sj + 340, xa = L.xAt(sa), ma = L.slope(sa), D2 = 400, a1 = sa + D2, a2 = a1 + 250, en = new Road('ramp', sa, 'entry ' + no);
     for (let s = sa; s <= a2 + 70; s += STEP) {
-      if (s > a1) { en.xs.push(s > a2 ? 7.4 - (s - a2) / 70 * 1.6 : 7.4); continue; }
+      if (s > a1) { en.xs.push(s > a2 ? RX - (s - a2) / 70 * 2.2 : RX); continue; }
       const t = (s - sa) / D2, h00 = 2 * t ** 3 - 3 * t * t + 1, h10 = t ** 3 - 2 * t * t + t, h01 = -2 * t ** 3 + 3 * t * t;
-      en.xs.push(h00 * xa + h10 * ma * D2 + h01 * 7.4);
+      en.xs.push(h00 * xa + h10 * ma * D2 + h01 * RX);
     }
     en.taper = [-1e9, -1e9 + 1, a2, a2 + 70]; en.toAutobahn = true; en.from = L; en.limits.push({ s0: sa, s1: a1 - 40, limit: 80 });
     this.roads.push(en); this._gap(en);
@@ -409,40 +410,25 @@ export class Land {
 
   // a side road that leaves `parent` on one side and rejoins it later
   _sideRoad(parent, s0, s1, kind, side, A) {
-    const len = s1 - s0, r = new Road(kind, s0, kind), ph = rand(0, 6), wig = kind === 'trail' ? 0.28 : kind === 'dirt' ? 0.16 : 0.12, fq = kind === 'trail' ? 16 : 9;
+    const len = s1 - s0, r = new Road(kind, s0, kind), ph = rand(0, 6), wig = kind === 'dirt' ? 0.16 : 0.12, fq = 9;
     for (let s = s0; s <= s1; s += STEP) { const t = (s - s0) / len, env = smooth(t / 0.24) * smooth((1 - t) / 0.24);
       r.xs.push(parent.xAt(s) + side * env * (A + Math.sin(t * fq + ph) * A * wig)); }
     r.joins = parent; r.side = side; this.roads.push(r);
     const sd = side > 0 ? 1 : -1;
-    if (kind === 'kreis') this.signQueue.push({ s: s0 - 90, road: parent, side: 1, kind: 'ww', a: pick(PLACES) + '|' + ((3 + Math.random() * 8) | 0), b: sd > 0 ? 'R' : 'L', ww: true });
-    else if (kind !== 'street') this.signQueue.push({ s: s0 + 60, road: r, side: 1, kind: 'z250', plate: kind === 'trail' ? ['Forstwirtschaftlicher', 'Verkehr frei'] : ['Landwirtschaftlicher', 'Verkehr frei'] });
+    if (kind === 'kreis' || kind === 'land') this.signQueue.push({ s: s0 - 90, road: parent, side: 1, kind: 'ww', a: pick(PLACES) + '|' + ((3 + Math.random() * 8) | 0), b: sd > 0 ? 'R' : 'L', ww: true });
+    else if (kind !== 'street') this.signQueue.push({ s: s0 + 60, road: r, side: 1, kind: 'z250', plate: ['Landwirtschaftlicher', 'Verkehr frei'] });
     this.signQueue.push({ s: s1 - 60, road: r, side: 1, kind: 'yield' });
-    // puddles and mud on the unsurfaced ones
-    if (kind === 'trail' || kind === 'dirt') for (let k = 0, n = kind === 'trail' ? (len / 90) | 0 : (len / 260) | 0; k < n; k++) {
-      const ss = s0 + rand(0.12, 0.88) * len; this._patch(r.xAt(ss) + rand(-1, 1) * r.hw * 0.5, ss, rand(1.6, kind === 'trail' ? 3.6 : 2.4), Math.random() < 0.55 ? 'water' : 'mud'); }
     return r;
   }
   _branch(B) {
     const L = this.L, len = B.end - B.s0;
-    let A = B.tier === 2 ? rand(560, 780) : B.outer ? rand(320, 520) : B.kind === 'kreis' ? rand(140, 260) : B.kind === 'dirt' ? rand(60, 150) : rand(80, 200);
+    let A = B.tier === 2 ? rand(560, 780) : B.outer ? rand(320, 520) : B.kind === 'land' ? rand(200, 360) : B.kind === 'kreis' ? rand(140, 260) : rand(60, 150);
     if (B.side < 0) { let xmin = Infinity; for (let s = B.s0; s < B.end; s += 20) xmin = Math.min(xmin, L.xAt(s)); A = Math.min(A, xmin - 60); if (A < 35) return; }
     const r = this._sideRoad(L, B.s0, B.end, B.kind, B.side, A);
-    // more to find: a Feldweg or Waldweg off a Kreisstraße, an off-road area off a Waldweg
-    if ((r.kind === 'kreis' || r.kind === 'dirt') && len > 1000) { const a = B.s0 + len * rand(0.2, 0.35), b = Math.min(B.end - len * 0.15, a + rand(500, 1100));
-      this._sideRoad(r, a, b, Math.random() < 0.5 ? 'trail' : 'dirt', B.side, rand(60, 140)); }
-    const host = r.kind === 'trail' ? r : r.kind === 'kreis' && Math.random() < 0.5 ? r : null;
-    if (host && len > 700 && Math.random() < 0.8) this._area(host, B.s0 + len * rand(0.3, 0.5), rand(280, 520), B.side);
+    // more to find: a Kreisstraße (or a Feldweg) off the longer side roads
+    if (r.kind !== 'dirt' && len > 1000) { const a = B.s0 + len * rand(0.2, 0.35), b = Math.min(B.end - len * 0.15, a + rand(500, 1100));
+      this._sideRoad(r, a, b, Math.random() < 0.75 ? 'kreis' : 'dirt', B.side, rand(70, 150)); }
     this._farm(r, B.s0 + len * rand(0.35, 0.65), B.side);
-  }
-  // Offroad-Gelände: a wide patch of rough ground with rocks, mud and water, entered from a track
-  _area(parent, s0, len, side) {
-    const s1 = s0 + len; if (!parent.has(s0) || !parent.has(s1)) return;
-    const a = new Road('area', s0, 'Gelände'), A = rand(40, 70);
-    for (let s = s0; s <= s1; s += STEP) { const t = (s - s0) / len, env = smooth(t / 0.2) * smooth((1 - t) / 0.2); a.xs.push(parent.xAt(s) + side * env * A); }
-    a.taper = [s0, s0 + 70, s1 - 70, s1]; a.joins = parent; this.roads.push(a);
-    for (let k = 0; k < 14; k++) { const ss = s0 + rand(0.2, 0.8) * len, x = a.xAt(ss) + rand(-0.8, 0.8) * a.hwAt(ss); this._rock(x, ss, rand(0.6, 1.5)); }
-    for (let k = 0; k < 10; k++) { const ss = s0 + rand(0.15, 0.85) * len; this._patch(a.xAt(ss) + rand(-0.8, 0.8) * a.hwAt(ss), ss, rand(2.5, 6), Math.random() < 0.45 ? 'water' : 'mud'); }
-    this.signQueue.push({ s: s0 - 30, road: parent, side: side, kind: 'board', a: pick(['OFFROAD', 'KIESGRUBE', 'GELÄNDE']), b: '' });
   }
   // a Dorf on the Landstraße: Ortstafeln, 50 limit, houses both sides, a church, lamps, a side street
   _town(T) {
@@ -501,7 +487,7 @@ export class Land {
     if (best && x < WALL_R && (best.kind === 'ramp')) { const d = Math.abs(x - best.xAt(s)); if (d > best.hwAt(s)) return null; }
     return best;
   }
-  onAutobahn(x, s) { return x <= WALL_R + 0.3 && !(x > 5.7 && this.roadAt(x, s) && this.roadAt(x, s).kind === 'ramp' && this.roadAt(x, s).xAt(s) - this.roadAt(x, s).hwAt(s) > WALL_R - 3.5); }
+  onAutobahn(x, s) { return x <= WALL_R + 0.3 && !(x > 5.7 && this.roadAt(x, s) && this.roadAt(x, s).kind === 'ramp' && this.roadAt(x, s).xAt(s) - this.roadAt(x, s).hwAt(s) > WALL_R - 2.4); }
   // nothing within r metres of any road corridor (for scenery placement)
   clear(x, s, r) {
     if (x < WALL_R + r + 4) return false;
@@ -582,11 +568,6 @@ export class Land {
     const m = new THREE.Mesh(g, this.mats.wire); this.frame.add(m); chunk.meshes.push(m);
   }
   // Waldweg: dense trees just beyond the fence on both sides
-  _forest(r, a, b) {
-    for (let s = a; s < b; s += r.kind === 'area' ? 9 : 4) for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) {
-      if (Math.random() < 0.2) continue; const th = Math.atan(r.slope(s + k * 2)), x = r.xAt(s + k * 2) + sd * (r.hwAt(s) + r.verge + rand(1.2, k ? 40 : 12)) / Math.cos(th);
-      if (this._treeOk(x, s + k * 2, 0.5)) this._tree(x, s + k * 2, Math.random() < 0.72, 1 + Math.random() * 0.6); }
-  }
   _buildChunks(upTo) {
     for (const r of this.roads) {
       r.chunks = r.chunks || []; r.builtTo = r.builtTo ?? r.s0;
@@ -594,9 +575,8 @@ export class Land {
         const a = r.builtTo, b = Math.min(r.s1, a + CHUNK), c = { a, b, meshes: [] };
         const rib = this._ribbon(r, a, b); this.frame.add(rib); c.meshes.push(rib);
         if (r.kind !== 'ramp' || r.xAt(a) > WALL_R + 6) { const w = { pos: [], uv: [], idx: [], n: 0 }; this._fence(r, a, b, 1, w); this._fence(r, a, b, -1, w); this._wire(w, c); }
-        if (r.kind === 'ramp' && r.xAt(a) < 9) this._dashes(r, a, b, c);
+        if (r.kind === 'ramp' && r.xAt(a) < 9.6) this._dashes(r, a, b, c);
         if (r.kind === 'land' || r.kind === 'kreis' || r.kind === 'ramp') this._leitposts(r, a, b);
-        if (r.kind === 'trail' || r.kind === 'area') this._forest(r, a, b);
         r.chunks.push(c); r.builtTo = b;
       }
     }
@@ -604,7 +584,7 @@ export class Land {
   // the wide broken line between lane 3 and a deceleration / acceleration lane
   _dashes(r, a, b, c) {
     const pos = [], uv = [], idx = []; let n = 0;
-    for (let s = a; s < b; s += 4) { if (r.xAt(s) > 9 || r.hwAt(s) < 1) continue;
+    for (let s = a; s < b; s += 4) { if (r.xAt(s) > 9.6 || r.hwAt(s) < 1) continue;
       pos.push(5.47, 0.05, -s, 5.78, 0.05, -s, 5.47, 0.05, -(s + 4), 5.78, 0.05, -(s + 4)); const v = s / 12; uv.push(0, v, 1, v, 0, v + 1 / 3, 1, v + 1 / 3); idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4; }
     if (!n) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const mt = this.mats.dash; mt.map.wrapT = THREE.RepeatWrapping; const m = new THREE.Mesh(g, mt); m.renderOrder = 2; this.frame.add(m); c.meshes.push(m);
