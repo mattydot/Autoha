@@ -6,6 +6,7 @@
 // Built in the player car's local space: forward -Z, right +X, up +Y, ground
 // at y = 0. Car bodies are designed with x forward, so body x maps to -Z here.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FONT = '"DIN Alternate","Bahnschrift","DIN Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif';
 const clamp = THREE.MathUtils.clamp;
@@ -91,14 +92,14 @@ export class Cockpit {
     const leather = (base, stitch, rx = 1, ry = 1, panel = true) => {
       const cv = canvas(256, 256), x = cv.g;
       x.fillStyle = base; x.fillRect(0, 0, 256, 256);
-      for (let k = 0; k < 2600; k++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.07)'; const r = 0.6 + Math.random() * 1.6; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, r, 0, 7); x.fill(); }
+      for (let k = 0; k < 2600; k++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.035)'; const r = 0.5 + Math.random() * 1.1; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, r, 0, 7); x.fill(); }
       if (panel) { x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 3; x.strokeRect(8, 8, 240, 240);
         x.strokeStyle = stitch; x.lineWidth = 1.6; x.setLineDash([5, 4]); x.strokeRect(15, 15, 226, 226); x.setLineDash([]); }
       cv.t.wrapS = cv.t.wrapT = THREE.RepeatWrapping; cv.t.repeat.set(rx, ry);
       return new THREE.MeshStandardMaterial({ map: cv.t, roughness: 0.62, metalness: 0.02 });
     };
     const alcantara = (base) => { const cv = canvas(128, 128), x = cv.g; x.fillStyle = base; x.fillRect(0, 0, 128, 128);
-      for (let k = 0; k < 3000; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.05)`; x.fillRect(Math.random() * 128, Math.random() * 128, 1, 1); }
+      for (let k = 0; k < 3000; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.028)`; x.fillRect(Math.random() * 128, Math.random() * 128, 1, 1); }
       cv.t.wrapS = cv.t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: cv.t, roughness: 1 }); };
     const hex = (n) => '#' + n.toString(16).padStart(6, '0');
     const mLeather = st.carbon ? alcantara(hex(st.dash)) : leather(hex(st.dash), st.stitch || st.accent, 1, 1, false);
@@ -112,7 +113,7 @@ export class Cockpit {
     const mWheel = leather(hex(st.wheel), st.stitch || st.accent, 8, 1, false);
     const mAlu = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, roughness: 0.28, metalness: 0.95 });
     const mChrome = new THREE.MeshStandardMaterial({ color: 0xe8e8ee, roughness: 0.08, metalness: 1 });
-    const mFabric = alcantara(st.wood ? '#d8cfbd' : '#2a2b2f');
+    const mFabric = alcantara(st.wood ? '#d8cfbd' : st.carbon ? '#2c2d31' : '#4a4b50'); mFabric.emissive.setHex(0x0c0c0e);
     let mDeco = mAlu;
     if (st.wood) { const cv = canvas(256, 64), x = cv.g; const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#6a3518'); gr.addColorStop(1, '#4a2210'); x.fillStyle = gr; x.fillRect(0, 0, 256, 64);
       for (let k = 0; k < 40; k++) { x.strokeStyle = `rgba(${30 + Math.random() * 30},${12 + Math.random() * 10},4,0.5)`; x.lineWidth = 0.6 + Math.random() * 1.5; x.beginPath(); const y = Math.random() * 64; x.moveTo(0, y); x.bezierCurveTo(80, y + (Math.random() - 0.5) * 12, 170, y + (Math.random() - 0.5) * 12, 256, y + (Math.random() - 0.5) * 6); x.stroke(); }
@@ -162,10 +163,18 @@ export class Cockpit {
     g.add(box(0.42, 0.004, 0.006, mBlack, 0.42, dashY - 0.3, Zface + 0.014)); g.add(box(0.07, 0.012, 0.012, mChrome, 0.42, dashY - 0.27, Zface + 0.016));
 
     /* ---------------- instrument cluster, low in the dash face, seen over the wheel rim ---------------- */
-    const clW = 0.29, clH = 0.109, aim = (mid ? 25.5 : b.H > 1.7 ? 33 : 28) * Math.PI / 180;   // tall off-roaders sit higher above the dash
-    const clZ = Zface + 0.04, clY = eyeY - (eyeZ - clZ) * Math.tan(aim);   // seen through the top of the steering wheel
+    // the cluster is seen through the top of the wheel: below the dash edge and the rim, above the hub.
+    // Upright cars (high dash edge) get the column a little lower so the gap stays wide enough.
+    const deg = Math.PI / 180, dashAng = Math.atan2(eyeY - (dashY + 0.035), eyeZ - Zr) / deg, colDrop = dashAng > 18 ? Math.min(0.08, (dashAng - 18) * 0.012) : 0;
+    const hubAng = Math.atan2(0.353 + colDrop, 0.505) / deg, topAng = Math.max(dashAng + 1.5, 23.2);
+    const clW = 0.29, clH = 0.109, aim = ((topAng + hubAng - 1) / 2) * deg;
+    const clZ = Zface + 0.04, clY = eyeY - (eyeZ - clZ) * Math.tan(aim);
     g.add(rbox(clW + 0.04, clH + 0.035, 0.03, 0.02, mPlastic, eyeX, clY, clZ - 0.012));                     // recessed pod
-    const hood = rbox(clW + 0.06, 0.02, 0.045, 0.01, mLeather, eyeX, clY + clH / 2 + 0.07, clZ - 0.01); hood.rotation.x = 0.12; g.add(hood);
+    { const R = clW * 0.62, dep = 0.14, th = 2.3, bg = new THREE.CylinderGeometry(R, R, dep, 28, 1, true, -th / 2, th);   // curved brow (binnacle)
+      bg.rotateX(-Math.PI / 2); bg.scale(1, 0.42, 1);
+      const bm = new THREE.Mesh(bg, mLeather.clone()); bm.material.side = THREE.DoubleSide; bm.position.set(eyeX, clY + clH / 2 - R * 0.42 * Math.cos(th / 2) + 0.012, clZ - dep / 2 + 0.05); g.add(bm);
+      const lg = new THREE.TorusGeometry(R, 0.009, 8, 28, th); lg.rotateZ(Math.PI / 2 - th / 2); lg.scale(1, 0.42, 1); const lip = new THREE.Mesh(lg, mLeather);
+      lip.position.set(eyeX, bm.position.y, clZ + 0.05); g.add(lip); }
     this.cl = canvas(512, 192);
     const cl = new THREE.Mesh(new THREE.PlaneGeometry(clW, clH), new THREE.MeshBasicMaterial({ map: this.cl.t, toneMapped: false }));
     cl.position.set(eyeX, clY, clZ + 0.022); cl.rotation.x = -aim * 0.45; g.add(cl);
@@ -176,12 +185,16 @@ export class Cockpit {
     const scrM = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.14), new THREE.MeshBasicMaterial({ map: this.sc.t, toneMapped: false }));
     scrM.position.set(cx, scY, Zface + 0.03); scrM.rotation.set(-0.1, -0.2, 0); g.add(scrM);
     const scf = rbox(0.26, 0.16, 0.025, 0.012, mGloss, cx, scY, Zface + 0.016); scf.rotation.set(-0.1, -0.2, 0); g.add(scf);
-    const vent = (x, y, w, h, rot = 0) => { const v = new THREE.Group(); v.position.set(x, y, Zface + 0.012); v.rotation.y = rot;
-      v.add(rbox(w + 0.022, h + 0.022, 0.02, 0.008, st.carbon || st.wood ? mDeco : mPlastic, 0, 0, 0)); v.add(box(w + 0.006, 0.003, 0.022, mAlu, 0, h / 2 + 0.004, 0.003)); v.add(box(w, h, 0.022, mBlack, 0, 0, 0.002));
-      for (let k = 0; k < 5; k++) v.add(box(w * 0.94, 0.006, 0.02, mPlastic, 0, -h / 2 + (k + 0.5) * h / 5, 0.006)).rotation.x;
-      v.add(box(0.008, h * 0.7, 0.01, mAlu, 0, 0, 0.016)); g.add(v); };
-    vent(cx - 0.1, dashY - 0.06, 0.07, 0.05, -0.15); vent(cx + 0.1, dashY - 0.06, 0.07, 0.05, -0.25);
-    vent(-inner + 0.1, dashY - 0.08, 0.09, 0.055, 0.35); vent(inner - 0.1, dashY - 0.08, 0.09, 0.055, -0.35);
+    const slot = (x, y, w, h, rot = 0) => { const v = new THREE.Group(); v.position.set(x, y, Zface + 0.012); v.rotation.y = rot;   // slim slot vent
+      v.add(rbox(w + 0.016, h + 0.016, 0.018, (h + 0.016) / 2, st.carbon || st.wood ? mDeco : mGloss, 0, 0, 0)); v.add(rbox(w, h, 0.02, h / 2, mBlack, 0, 0, 0.002));
+      for (let k = 0; k < 3; k++) v.add(rbox(w - 0.01, 0.004, 0.012, 0.002, mAlu, 0, -h / 2 + (k + 1) * h / 4, 0.008)); g.add(v); };
+    const round = (x, y, r, rot = 0) => { const v = new THREE.Group(); v.position.set(x, y, Zface + 0.014); v.rotation.y = rot;      // turbine vent
+      const bz = new THREE.Mesh(new THREE.TorusGeometry(r, 0.009, 10, 32), mAlu); v.add(bz);
+      const well = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.9, 0.03, 28), mBlack); well.rotation.x = Math.PI / 2; well.position.z = -0.012; v.add(well);
+      for (let k = 0; k < 8; k++) { const vn = box(r * 0.9, 0.003, 0.014, mPlastic, 0, 0, 0.0); vn.rotation.z = k * Math.PI / 8; vn.position.z = 0.002; v.add(vn); }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.22, 0.016, 16), mAlu); hub.rotation.x = Math.PI / 2; hub.position.z = 0.006; v.add(hub); g.add(v); };
+    slot(cx - 0.085, dashY - 0.065, 0.075, 0.03, -0.15); slot(cx + 0.105, dashY - 0.065, 0.075, 0.03, -0.25);
+    round(-inner + 0.1, dashY - 0.08, 0.042, 0.35); round(inner - 0.1, dashY - 0.08, 0.042, -0.35);
     // climate panel with a little display and buttons
     const clim = canvas(256, 48); { const x = clim.g; x.fillStyle = '#060607'; x.fillRect(0, 0, 256, 48); x.fillStyle = st.accent; x.font = `bold 22px ${FONT}`; x.textBaseline = 'middle';
       x.textAlign = 'left'; x.fillText('21.5°', 10, 25); x.textAlign = 'right'; x.fillText('21.0°', 246, 25); x.fillStyle = '#8a9099'; x.font = `bold 13px ${FONT}`; x.textAlign = 'center'; x.fillText('AUTO  ❄  ≋', 128, 25); clim.t.needsUpdate = true; }
@@ -248,10 +261,10 @@ export class Cockpit {
       const lg = new THREE.CylinderGeometry(R, R, len, 24, 1, true, Math.PI - th / 2, th); lg.rotateX(Math.PI / 2); lg.rotateZ(Math.PI);
       const lining = new THREE.Mesh(lg, mFabric); lining.material.side = THREE.DoubleSide; lining.position.set(0, H - 0.045 - R, -(roofF + b.roofR) / 2); g.add(lining); }
     { const hg = new THREE.CylinderGeometry(0.045, 0.045, roofHalf * 2, 18); hg.rotateZ(Math.PI / 2); hg.scale(1, 0.75, 1); g.add(new THREE.Mesh(hg, mFabric).translateY(H - 0.085).translateZ(-roofF + 0.03)); }   // rounded header
-    const ohc = rbox(0.26, 0.03, 0.16, 0.012, mPlastic, 0.02, H - 0.08, -roofF + 0.2); g.add(ohc);                // overhead console
-    for (const dx of [-0.06, 0.1]) g.add(box(0.05, 0.004, 0.035, new THREE.MeshStandardMaterial({ color: 0xf0ead8, emissive: 0x202020, roughness: 0.4 }), dx, H - 0.096, -roofF + 0.2));
-    g.add(box(0.03, 0.006, 0.02, mAlu, 0.02, H - 0.096, -roofF + 0.15));
-    for (const sd of [-1, 1]) { const v = rbox(0.28, 0.014, 0.12, 0.04, mFabric, sd * 0.38, H - 0.052, -roofF + 0.12); v.rotation.x = -0.04; g.add(v); }   // visors folded flat against the lining
+    const ohc = rbox(0.2, 0.022, 0.12, 0.011, mFabric, 0.02, H - 0.07, -roofF + 0.42); g.add(ohc);                // overhead console
+    for (const dx of [-0.04, 0.08]) g.add(box(0.04, 0.004, 0.03, new THREE.MeshStandardMaterial({ color: 0xf0ead8, emissive: 0x202020, roughness: 0.4 }), dx, H - 0.084, -roofF + 0.42));
+    g.add(box(0.03, 0.006, 0.02, mAlu, 0.02, H - 0.084, -roofF + 0.38));
+    for (const sd of [-1, 1]) { const v = rbox(0.26, 0.008, 0.085, 0.03, mFabric, sd * 0.38, H - 0.044, -roofF + 0.14); g.add(v); }   // visors folded flat against the lining
 
     /* ---------------- mirrors: one rear camera, three mirrored crops ---------------- */
     this.mirrorMat = new THREE.MeshBasicMaterial({ map: this.rt.texture, toneMapped: false });
@@ -271,7 +284,7 @@ export class Cockpit {
     }
 
     /* ---------------- steering wheel, hands, column ---------------- */
-    const col = new THREE.Group(); col.position.set(eyeX, eyeY - 0.37, eyeZ - 0.5); col.rotation.x = -0.32; g.add(col);
+    const col = new THREE.Group(); col.position.set(eyeX, eyeY - 0.37 - colDrop, eyeZ - 0.5); col.rotation.x = -0.32; g.add(col);
     const wheel = this.wheel = new THREE.Group(); col.add(wheel);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.024, 14, 48), mWheel); if (st.flat) rim.scale.y = 0.92; wheel.add(rim);
     const mSpoke = st.carbon ? mDeco : new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.45, metalness: 0.3 });
@@ -314,7 +327,25 @@ export class Cockpit {
     for (const px of [-0.42, 0.18]) { const piv = new THREE.Group(); piv.position.set(px, 0.03, 0.02); glass.add(piv);
       const arm = box(0.62, 0.012, 0.012, mBlack, 0.31, 0, 0); piv.add(arm); const blade = box(0.6, 0.02, 0.008, mBlack, 0.33, 0.012, 0.004); piv.add(blade);
       piv.rotation.z = 0.06; this.wipers.push(piv); }
+    this._bakeStatic(g, [col, glass]);
+    this._bakeStatic(wheel, []); this._bakeStatic(col, [wheel]);   // the wheel turns as one piece
     return g;
+  }
+
+  // Phones are draw-call bound: merge every static part (all but the steering column and the glass) into one mesh per material
+  _bakeStatic(g, keep) {
+    g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), by = new Map(), drop = [], M = new THREE.Matrix4();
+    const walk = (o) => { if (keep.includes(o)) return; for (const c of o.children) walk(c);
+      if (!o.isMesh) return; let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      geo.clearGroups(); geo.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld));
+      if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(geo); drop.push(o); };
+    for (const c of [...g.children]) walk(c);
+    for (const o of drop) { o.parent.remove(o); o.geometry.dispose(); }
+    for (const c of [...g.children]) if (!c.isMesh && !keep.includes(c) && !c.children.length) g.remove(c);
+    for (const [mat, list] of by) { const m = new THREE.Mesh(mergeGeometries(list, false), mat); g.add(m); list.forEach((q) => q.dispose()); }
   }
 
   _drawDrops() {

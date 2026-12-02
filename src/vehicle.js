@@ -75,7 +75,7 @@ export class Vehicle {
     // rear-wheel drive: the tail is livelier: less margin at the rear, it steps out under power in a
     // corner and swings round more when trail-braking. All-wheel drive stays planted.
     const power = rwd ? clamp(inp.throttle * Math.abs(inp.steer) * 1.4 - 0.5, 0, 1) * clamp((40 - au) / 20, 0, 1) : 0;
-    const wetLoss = clamp(1 - env.base, 0, 1), rearBias = (1.12 - wetLoss * 0.42 + (rwd ? 0.02 : 0.03)) * (1 - (rwd ? 0.04 : 0.02) * trail) * (1 - 0.035 * (spec.drift || 1) * power);
+    const wetLoss = clamp(1 - env.base, 0, 1), rearBias = (1.12 - wetLoss * (env.wetRear ?? 0.22) + (rwd ? 0.02 : 0.03)) * (1 - (rwd ? 0.02 : 0.01) * trail) * (1 - 0.035 * (spec.drift || 1) * power);
     // game feel: extra grip at low speed so the car is nimble in traffic, and in the 70-150 km/h band so
     // sweeping corners and quick direction changes there are easy, the way they are in a real sports car
     const low = clamp(1 - au / 36, 0, 1), mid = clamp((au - 12) / 10, 0, 1) * clamp((52 - au) / 14, 0, 1);
@@ -135,7 +135,7 @@ export class Vehicle {
     const aF = Math.atan2(w + a * this.r, uu) - this.delta * sgn(u), aR = Math.atan2(w - b * this.r, uu) - dR * sgn(u);
     // braking moves weight forward; road cars (and their stability control) keep the rear planted
     // anyway, so the rear's cornering grip only drops a little under braking instead of letting go
-    const FzR0 = m * G * a / wb, FzRy = Math.max(FzR, FzR0 * 0.9);
+    const FzR0 = m * G * a / wb, FzRy = Math.max(FzR, FzR0 * (inp.brake > 0.2 ? 1.0 : 0.9));
     let FyF = -muF * FzF * tyre(aF), FyR = -muR * FzRy * tyre(aR) * 0.96;
 
     // longitudinal: brakes with ABS, drive with a sporty traction control
@@ -172,7 +172,7 @@ export class Vehicle {
     if (env.assist && au > 5 && Math.abs(beta) < 0.35) {
       const rRef = clamp(au * (this.delta - dR) / wb, -this.mu * G / au, this.mu * G / au);
       // limited authority (it can only brake single wheels), and it loses most of it on water
-      const auth = 0.1 * m * G * wb * clamp(1 - wetLoss * 1.6, 0.1, 1) * (env.esc ?? 1) * (1 - 0.55 * trail) * (1 - 0.3 * power);
+      const auth = 0.1 * m * G * wb * clamp(1 - wetLoss * (env.wetEsc ?? 0.9), 0.35, 1) * (env.esc ?? 1) * (1 - 0.3 * trail) * (1 - 0.3 * power);
       Mz -= clamp((this.r - rRef) * this.I * 7 * this.mu, -auth, auth) * (1 - Math.abs(beta) / 0.35);
     }
 

@@ -26,6 +26,7 @@ import { sat, resolve, walls } from './physics.js';
 import { Cockpit } from './cockpit.js';
 import { Fx } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
+import { shapeSteer } from './steering.js';
 
 const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
@@ -149,13 +150,15 @@ document.addEventListener('contextmenu', (e) => { if (touchMode) e.preventDefaul
 function checkOrientation() { document.body.classList.toggle('portrait', innerHeight > innerWidth); }
 addEventListener('resize', checkOrientation); addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 
+let steerState = { v: 0 };
 function readInput(dt) {
   let t = keys.KeyW || keys.ArrowUp ? 1 : 0, b = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0, s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (touchMode) { t = Math.max(t, tc.throttle); b = Math.max(b, tc.brake); if (tc.steer) s = tc.steer; }
+  let digital = true;   // keys and on-screen buttons are on/off; tilt and sticks are analogue
+  if (touchMode) { t = Math.max(t, tc.throttle); b = Math.max(b, tc.brake); if (tc.steer) { s = tc.steer; digital = tc.mode !== 'tilt'; } }
   const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
-  if (gp) { if (Math.abs(gp.axes[0]) > 0.12) s = gp.axes[0]; t = Math.max(t, gp.buttons[7]?.value || 0, gp.buttons[0]?.value || 0); b = Math.max(b, gp.buttons[6]?.value || 0); }
-  const bot = window.__bot; if (bot) { t = bot.throttle; b = bot.brake; s = bot.steer; }   // test drivers (like a gamepad)
-  input.throttle = t; input.brake = b; input.steer += (s - input.steer) * Math.min(1, dt * (14 + 8 * clamp(1 - veh.speed / 36, 0, 1)));   // snappier at low speed
+  if (gp) { if (Math.abs(gp.axes[0]) > 0.12) { s = gp.axes[0]; digital = false; } t = Math.max(t, gp.buttons[7]?.value || 0, gp.buttons[0]?.value || 0); b = Math.max(b, gp.buttons[6]?.value || 0); }
+  const bot = window.__bot; if (bot) { t = bot.throttle; b = bot.brake; s = bot.steer; digital = false; }   // test drivers (like a gamepad)
+  input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital); input.steer = steerState.v;
 }
 
 /* ------------------------------ game flow ------------------------------ */
@@ -708,7 +711,7 @@ function simulate(dt) {
   else if (mode === 'over') { physics(dt, false); engineOn = false; }
   else { // menu / garage: the car idles or cruises for the camera
     const tv = mode === 'garage' ? 0 : 118 / KMH; veh.vs += (tv - veh.vs) * Math.min(1, dt * 0.9); veh.s += veh.vs * dt * PACE; veh.vx = 0;
-    veh.x += (LANES[1] - veh.x) * Math.min(1, dt * 2); veh.psi = 0; veh.r = 0; veh.ax = 0; veh.ay = 0; veh.damage = 0; veh.phi = 0; veh.rolling = false; veh.wrecked = false; veh.skid = 0; input.steer = 0; run.wreckT = 0;
+    veh.x += (LANES[1] - veh.x) * Math.min(1, dt * 2); veh.psi = 0; veh.r = 0; veh.ax = 0; veh.ay = 0; veh.damage = 0; veh.phi = 0; veh.rolling = false; veh.wrecked = false; veh.skid = 0; input.steer = 0; steerState = { v: 0 }; run.wreckT = 0;
     const spec = veh.spec;
     if (mode === 'garage') { const target = revHeld ? spec.redline * 0.97 : spec.idle; veh.rpm += (target - veh.rpm) * Math.min(1, dt * (revHeld ? 2.6 : 2.0)); thr = revHeld ? 1 : 0; }
     else { veh.rpm += (spec.redline * 0.3 - veh.rpm) * dt * 2; thr = 0.2; engineOn = false; }

@@ -103,11 +103,82 @@ function extrude(shape, depth, bevel, segs = 3, curveSegments = 8) {
   g.translate(0, 0, -(depth - bevel * 2) / 2);
   return g;
 }
-function warp(geo, fn) {
+// Bend a flat extrusion into a body panel. The extrusion's flat caps are a few long sliver triangles, which
+// cannot follow a curve and catch the light in shards, so first split every triangle down to `maxEdge`,
+// then bend, then smooth the normals across neighbouring faces (keeping real creases sharp).
+let EDGE = 0.2;   // subdivision size for the body being built (finer for the player's car)
+function warp(geo, fn, maxEdge = EDGE, crease = 52) {
+  if (maxEdge < Infinity) subdivide(geo, maxEdge); else if (geo.index) subdivide(geo, Infinity);
   const p = geo.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
-  geo.computeVertexNormals();
+  smoothNormals(geo, crease);
   return geo;
+}
+// in place: non-indexed, every triangle's longest edge split until all edges are shorter than maxEdge.
+// Only the side-view (x, y) length counts: the bend scales z by a function of x and y, so an edge running
+// straight across the car (along z) bends exactly as it is and never needs splitting.
+function subdivide(geo, maxEdge) {
+  if (geo.index) { const n = geo.toNonIndexed(); for (const k of Object.keys(geo.attributes)) geo.deleteAttribute(k); for (const k of Object.keys(n.attributes)) geo.setAttribute(k, n.attributes[k]); geo.setIndex(null); }
+  geo.clearGroups();
+  const P = geo.attributes.position.array, U = geo.attributes.uv?.array, outP = [], outU = [], m2 = maxEdge * maxEdge;
+  const tri = (a, b, c, ua, ub, uc, depth) => {
+    const ab = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2, bc = (b[0] - c[0]) ** 2 + (b[1] - c[1]) ** 2, ca = (c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2;
+    const mx = Math.max(ab, bc, ca);
+    if (mx <= m2 || depth > 12) { outP.push(...a, ...b, ...c); if (U) outU.push(...ua, ...ub, ...uc); return; }
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], mu = (p, q) => (p ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : null);
+    if (mx === ab) { const m = mid(a, b), um = mu(ua, ub); tri(a, m, c, ua, um, uc, depth + 1); tri(m, b, c, um, ub, uc, depth + 1); }
+    else if (mx === bc) { const m = mid(b, c), um = mu(ub, uc); tri(a, b, m, ua, ub, um, depth + 1); tri(a, m, c, ua, um, uc, depth + 1); }
+    else { const m = mid(c, a), um = mu(uc, ua); tri(a, b, m, ua, ub, um, depth + 1); tri(m, b, c, um, ub, uc, depth + 1); }
+  };
+  for (let i = 0; i < P.length; i += 9) {
+    const j = (i / 3) * 2;
+    tri([P[i], P[i + 1], P[i + 2]], [P[i + 3], P[i + 4], P[i + 5]], [P[i + 6], P[i + 7], P[i + 8]],
+      U ? [U[j], U[j + 1]] : null, U ? [U[j + 2], U[j + 3]] : null, U ? [U[j + 4], U[j + 5]] : null, 0);
+  }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(outP, 3));
+  if (U) geo.setAttribute('uv', new THREE.Float32BufferAttribute(outU, 2));
+  geo.deleteAttribute('normal');
+}
+// Where is the outer skin? Looking straight along one axis, the outermost surface over a point is the
+// largest (or smallest) coordinate among the triangles that cover it. Triangles are bucketed on a grid
+// per projection, so each lookup only tests a handful of them.
+function skinProbe(P) {
+  const nT = P.length / 9, grids = {}, C = 0.12;
+  const grid = (a, b) => { const key = a * 3 + b; if (grids[key]) return grids[key]; const m = new Map();
+    for (let t = 0; t < nT; t++) { const i = t * 9; let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      for (let k = 0; k < 3; k++) { const pa = P[i + k * 3 + a], pb = P[i + k * 3 + b]; a0 = Math.min(a0, pa); a1 = Math.max(a1, pa); b0 = Math.min(b0, pb); b1 = Math.max(b1, pb); }
+      for (let ga = Math.floor(a0 / C); ga <= Math.floor(a1 / C); ga++) for (let gb = Math.floor(b0 / C); gb <= Math.floor(b1 / C); gb++) {
+        const k = ga * 4096 + gb; let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(t); } }
+    return (grids[key] = m); };
+  return (a, b, c, pa, pb, sign) => {
+    const l = grid(a, b).get(Math.floor(pa / C) * 4096 + Math.floor(pb / C)); if (!l) return null; let best = null;
+    for (const t of l) { const i = t * 9;
+      const ax = P[i + a], ay = P[i + b], bx = P[i + 3 + a], by = P[i + 3 + b], cx = P[i + 6 + a], cy = P[i + 6 + b];
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-12) continue;
+      const u = ((by - cy) * (pa - cx) + (cx - bx) * (pb - cy)) / d, v = ((cy - ay) * (pa - cx) + (ax - cx) * (pb - cy)) / d, w = 1 - u - v;
+      if (u < -1e-6 || v < -1e-6 || w < -1e-6) continue;
+      const val = u * P[i + c] + v * P[i + 3 + c] + w * P[i + 6 + c];
+      if (best === null || val * sign > best * sign) best = val; }
+    return best; };
+}
+// in place, non-indexed: each vertex gets the area-weighted average of the faces around its position whose
+// normal is within `crease` degrees of its own face (a soft body panel stays smooth, a hard edge stays sharp)
+function smoothNormals(geo, crease) {
+  const P = geo.attributes.position.array, nT = P.length / 9, FN = new Float32Array(nT * 3), cosC = Math.cos(crease * Math.PI / 180);
+  for (let t = 0; t < nT; t++) { const i = t * 9;
+    const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+    FN[t * 3] = uy * vz - uz * vy; FN[t * 3 + 1] = uz * vx - ux * vz; FN[t * 3 + 2] = ux * vy - uy * vx; }
+  const U = new Float32Array(nT * 3);   // unit face normals
+  for (let t = 0; t < nT; t++) { const x = FN[t * 3], y = FN[t * 3 + 1], z = FN[t * 3 + 2], L = Math.hypot(x, y, z) || 1; U[t * 3] = x / L; U[t * 3 + 1] = y / L; U[t * 3 + 2] = z / L; }
+  const q = (v) => Math.round(v * 2000) + 16384, map = new Map();   // vertices at the same spot share a numeric key
+  for (let k = 0; k < nT * 3; k++) { const kk = q(P[k * 3]) + q(P[k * 3 + 1]) * 32768 + q(P[k * 3 + 2]) * 1073741824; let l = map.get(kk); if (!l) map.set(kk, (l = [])); l.push(k); }
+  const N = new Float32Array(P.length);
+  for (const l of map.values()) for (const k of l) {
+    const t = (k / 3) | 0; let x = 0, y = 0, z = 0;
+    for (const k2 of l) { const t2 = (k2 / 3) | 0; if (U[t * 3] * U[t2 * 3] + U[t * 3 + 1] * U[t2 * 3 + 1] + U[t * 3 + 2] * U[t2 * 3 + 2] < cosC) continue; x += FN[t2 * 3]; y += FN[t2 * 3 + 1]; z += FN[t2 * 3 + 2]; }
+    const L = Math.hypot(x, y, z) || 1; N[k * 3] = x / L; N[k * 3 + 1] = y / L; N[k * 3 + 2] = z / L;
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
 }
 function lineX(a, b, y) { return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); }
 function mesh(geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; }
@@ -190,6 +261,7 @@ function archPts(ax, cy, ra, y0, yMax = Infinity) {
   return pts;
 }
 function buildBody(b, mats, detail, cabin = false) {
+  EDGE = cabin ? 0.5 : detail ? 0.2 : 0.45;   // traffic is seen from further away, and there is a lot of it
   const CH = mats.chrome || MATS.chrome;
   const g = new THREE.Group();
   const hl = b.L / 2, W = b.W;
@@ -218,7 +290,12 @@ function buildBody(b, mats, detail, cabin = false) {
     // wheel arches cut out of the side, so the tyres sit in an opening instead of passing through the paint
     ...[hl - b.fo, hl - b.fo - b.wb].flatMap((ax) => archPts(ax, b.wheelR + 0.01, b.wheelR + ARCH_GAP, b.c, skinAt(ax) - 0.045)),
   ].map((p) => (p[2] ? [p[0], p[1], p[2] * K] : p)), 0.1 * K);
-  g.add(mesh(warp(extrude(body, W, 0.09, 4, 10), tumble), mats.paint));
+  const shell = mesh(warp(extrude(body, W, 0.09, 4, 10), tumble), mats.paint); g.add(shell); 
+  // the real outer skin, found by ray: trim and lamps are seated on it instead of an approximate formula,
+  // so nothing floats off the rounded edges or pokes through them
+  const probe = skinProbe(shell.geometry.attributes.position.array);
+  const skinZ = (x, y, s = 1) => probe(0, 1, 2, x, y, s);                            // side skin at (x, y): outermost z
+  const skinX = (y, z, e) => probe(1, 2, 0, y, z, e);                                // nose (e = 1) or tail (e = -1) skin
 
   // --- greenhouse ------------------------------------------------------
   const G0 = [b.baseR + 0.02, b.beltR - 0.05], G1 = [b.roofR, b.H], G2 = [b.roofF, b.H - 0.015], G3 = [b.cowlX - 0.02, b.cowlH - 0.05];
@@ -423,9 +500,11 @@ function buildBody(b, mats, detail, cabin = false) {
     for (const s of [-1, 1]) g.add(decal(sh, MATS.black, s, zAt, 0.004));
   }
   if (b.cLine) for (const s of [-1, 1]) { // signature C-shaped side line
-    const pts = []; for (let i = 0; i <= 24; i++) { const a = Math.PI * (0.35 + 1.25 * i / 24), x = -0.28 + Math.cos(a) * 0.5, y = 0.64 + Math.sin(a) * 0.36;
-      pts.push(new THREE.Vector3(x, y, s * (zAt(x, y) + 0.004))); }
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.012, 6, false), CH));
+    // traced on the real skin; where it would cross an opening or the rounded shoulder the line stops
+    let pts = []; const flush = () => { if (pts.length > 3) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.011, 6, false), CH)); pts = []; };
+    for (let i = 0; i <= 40; i++) { const a = Math.PI * (0.35 + 1.25 * i / 40), x = -0.28 + Math.cos(a) * 0.5, y = 0.64 + Math.sin(a) * 0.34, z = skinZ(x, y, s);
+      if (z === null || Math.abs(z) < zAt(x, y) - 0.06) { flush(); continue; } pts.push(new THREE.Vector3(x, y, z + s * 0.006)); }
+    flush();
   }
   if (b.chromeTrim) {
     for (const s of [-1, 1]) g.add(box(b.L * 0.5, 0.025, 0.02, CH, (b.cowlX + b.baseR) / 2, belt + 0.01, s * (zAt(0, belt) + 0.003)));
@@ -451,6 +530,22 @@ function buildBody(b, mats, detail, cabin = false) {
     const m = box(0.06, 0.03, 0.03, MATS.amber, b.cowlX - 0.3, b.cowlH + 0.07, s * (zAt(b.cowlX - 0.25, b.cowlH) + 0.17));
     const f = box(0.06, 0.04, 0.12, MATS.amber, hl - 0.06, hy - 0.02, s * (zh + 0.2));
     ind[key].push(a, m, f);
+  }
+  // seat every lamp on the skin: tilt it to the local slope and sit it just proud of the paint
+  const lamps = new Set([MATS.lampHouse, MATS.head, MATS.tailHouse, mats.tail, MATS.amber]);
+  for (const m of g.children) {
+    if (!m.isMesh || !lamps.has(m.material) || m.geometry.type !== 'BoxGeometry') continue;
+    const e = m.position.x > 0 ? 1 : -1; if (Math.abs(m.position.x) < hl - 0.6 || m.rotation.x || m.rotation.y || m.rotation.z) continue;
+    const { width: dx, height: hy, depth: wz } = m.geometry.parameters, y = m.position.y, z = m.position.z;
+    const c = skinX(y, z, e); if (c === null) continue;
+    const up = skinX(y + hy * 0.4, z, e) ?? c, dn = skinX(y - hy * 0.4, z, e) ?? c, out = Math.abs(z) > 0.01 ? Math.sign(z) : 1;
+    const so = skinX(y, z + out * wz * 0.4, e) ?? c, si = skinX(y, z - out * wz * 0.4, e) ?? c;
+    const lens = m.material === MATS.head || m.material === mats.tail || m.material === MATS.amber;
+    m.rotation.z = -Math.atan2(up - dn, hy * 0.8); m.rotation.y = Math.atan2((so - si) * out, wz * 0.8);
+    m.position.x = c - e * (dx / 2 - (lens ? 0.008 : 0.004));
+    // and no wider than the body there: trim the outer edge back inside the side skin
+    const side = skinZ(c - e * 0.03, y, out); if (side !== null && Math.abs(z) > 0.01) { const lim = Math.abs(side) - 0.012 - Math.abs(z);
+      if (lim < wz / 2) { const nw = Math.max(0.02, wz / 2 + lim); m.scale.z = nw / wz; m.position.z = z - out * (wz - nw) / 2; } }
   }
   return { g, ind, axF, axR, zAt };
 }
