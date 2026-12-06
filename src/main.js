@@ -27,14 +27,19 @@ import { Cockpit } from './cockpit.js';
 import { Fx } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
 import { shapeSteer } from './steering.js';
+import { setPace } from './pace.js';
+import { Track, TRACKS } from './track.js';
+import { Country } from './country.js';
 
 const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'auto', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0 };
+const DEFAULTS = { master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', laps: {} };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
+// 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
+if (!settings.pedals17) { settings.gas = 'pedal'; settings.pedals17 = true; }
 const save = () => { try { localStorage.setItem('autobahn-rush', JSON.stringify(settings)); } catch {} };
 const career = new Career(settings, save), store = new Store(), games = new Games();
 // language: the saved choice, or the phone's language
@@ -79,6 +84,10 @@ const police = new Police(); traffic.police = police;
 const audio = new GameAudio();
 const cockpit = new Cockpit();
 const fx = new Fx(world);
+// the other game modes: race tracks and the endless Landstraße ("courses": roads that go anywhere)
+const track = new Track(scene, traffic.factory);
+let country = null, course = null, gameMode = 'autobahn', carH = 0;
+const wrapA = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 const streaks = new SpeedStreaks(world.frame);
 const speedVig = document.getElementById('speedvig');
 sky.onThunder = (d) => audio.thunder(d);
@@ -162,7 +171,14 @@ function readInput(dt) {
 }
 
 /* ------------------------------ game flow ------------------------------ */
+function restoreAutobahn() { document.body.classList.remove('course');
+  if (!course && world.sceneObjs[0]?.visible !== false) return;
+  course = null; setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); fx.ground = null; fx.reset(); carH = 0;
+  world.reset(); traffic.reset(); police.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
+}
 function startRun() {
+  if (gameMode !== 'autobahn') return startCourse();
+  restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); fx.reset();
   veh.reset(LANES[1], 0, 100 / KMH);
   Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0 });
@@ -171,12 +187,34 @@ function startRun() {
   showRadioPop();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
 }
+// race track or Landstraße: same car, same physics, true scale
+async function startCourse() {
+  traffic.reset(); police.reset(); fx.reset(); world.setVisible(false); setPace(1); $('toasts').innerHTML = '';
+  if (gameMode === 'track') {
+    course = track; country?.setVisible(false);
+    if (!track.def || track.def.id !== settings.trackId) { mode = 'loading'; toast('LOADING', TRACKS.find((q) => q.id === settings.trackId)?.name || '', ''); await track.load(settings.trackId); }
+    track.setVisible(true);
+  } else {
+    if (!country) country = new Country(scene, traffic.factory, world.land.village);
+    course = country; track.setVisible(false); country.setVisible(true);
+  }
+  world.s = 0; world.frame.position.z = 0; document.body.classList.add('course');
+  fx.ground = (x, s) => course.heightAt(x, s);
+  const p = gameMode === 'track' ? track.start(settings.trackRace === '1', veh.spec) : country.start();
+  veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
+  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null });
+  camX = veh.x; view.camYaw = veh.psi; mode = 'play'; show(null);
+  if (gameMode === 'track') toast(track.def.name.toUpperCase(), track.race_ ? 'Race · 3 laps · lights out and away' : 'Time trial · go when you are ready', 'good');
+  else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
+  showRadioPop();
+  if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
+}
 function toast(text, sub, cls = '') {
   const el = document.createElement('div'); el.className = 'toast ' + cls; el.textContent = t(text);
   if (sub) { const s = document.createElement('small'); s.textContent = t(sub); el.appendChild(s); }
   const box = $('toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => el.remove(), 2400);
 }
-const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over'];
+const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks'];
 function show(name) { for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name); $('hud').classList.toggle('hidden', mode !== 'play'); $('touch').classList.toggle('hidden', !(touchMode && mode === 'play')); }
 function go(target) {
   audio.click();
@@ -188,10 +226,11 @@ function go(target) {
       mode = 'play'; startRun(); show(null); break;
     case 'resume': mode = 'play'; show(null); if (touchMode) { enterGameMode(); tc.calibrate(); } break;
     case 'pause': mode = 'paused'; prevScreen = 'pause'; show('pause'); releaseWake(); break;
-    case 'main': mode = 'menu'; prevScreen = 'main'; resetToCruise(); updateMainUI(); show('main'); break;
-    case 'garage': mode = 'garage'; prevScreen = 'main'; resetToCruise(); updateGarageUI(); show('garage'); break;
-    case 'music': if (mode !== 'paused') { if (mode !== 'menu') resetToCruise(); mode = 'menu'; prevScreen = 'main'; } musicSel = audio.radio?.station >= 0 ? audio.radio.station : musicSel; updateMusicUI(); show('music'); break;
-    case 'settings': if (mode !== 'paused') { if (mode !== 'menu') resetToCruise(); mode = 'menu'; prevScreen = 'main'; } show('settings'); break;
+    case 'main': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); updateMainUI(); show('main'); break;
+    case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); updateGarageUI(); show('garage'); break;
+    case 'tracks': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); renderTrackList(); show('tracks'); break;
+    case 'music': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } musicSel = audio.radio?.station >= 0 ? audio.radio.station : musicSel; updateMusicUI(); show('music'); break;
+    case 'settings': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } show('settings'); break;
     case 'over': mode = 'over'; show('over'); releaseWake(); break;
   }
 }
@@ -206,8 +245,20 @@ function resetToCruise() { traffic.reset(); police.reset(); fx.reset(); veh.rese
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; boot();
   if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); }   // every 3rd run, between runs
+  if (b.dataset.mode) gameMode = b.dataset.mode;
   go(b.dataset.go);
 });
+// race track picker
+function renderTrackList() {
+  const ul = $('tr-list'); ul.innerHTML = ''; const best = settings.laps || {};
+  for (const q of TRACKS) { const li = document.createElement('li'); li.className = q.id === settings.trackId ? 'on' : ''; li.dataset.track = q.id;
+    const b = best[q.id]; li.innerHTML = `<b data-noi18n>${q.flag} ${q.name}</b><small>${t(q.country)}${b ? ' · ' + t('BEST') + ' ' + lapFmt(b) : ''}</small>`; ul.appendChild(li); }
+  $('tr-solo').classList.toggle('on', settings.trackRace !== '1'); $('tr-race').classList.toggle('on', settings.trackRace === '1');
+}
+$('tr-list').addEventListener('click', (e) => { const li = e.target.closest('li'); if (!li) return; settings.trackId = li.dataset.track; save(); audio.click(); renderTrackList(); });
+$('tr-solo').addEventListener('click', () => { settings.trackRace = '0'; save(); audio.click(); renderTrackList(); });
+$('tr-race').addEventListener('click', () => { settings.trackRace = '1'; save(); audio.click(); renderTrackList(); });
+function lapFmt(t) { if (!(t > 0)) return '–:––.–––'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}`; }
 // keep going after a crash or an arrest by watching one rewarded ad (once per run)
 $('o-continue').addEventListener('click', async (e) => {
   e.stopPropagation(); if (run.continued || mode !== 'over') return; boot();
@@ -252,6 +303,8 @@ $('h-waive').addEventListener('click', async (e) => { e.stopPropagation(); const
   if (await rewarded()) { run.score += f; toast('FINE WAIVED', '+' + f, 'good'); } });
 function revive() {
   run.continued = true; run.adDue = false; ads.runs = Math.max(0, ads.runs - 1);   // a continued run is the same try
+  if (course) { course.recover(veh); veh.damage = 0; veh.wrecked = false; view.camYaw = veh.psi; if (country && course === country) country.cars = country.cars.filter((c) => { if (Math.abs(c.d - country.loc.along) < 140) { country._release(c); return false; } return true; });
+    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); toast('WEITER GEHT\'S', 'Wagen repariert', 'good'); return; }
   const { rd, h } = roadHeading();
   let x; if (rd) { const lo = rd.kind === 'land' ? 2.2 : rd.kind === 'kreis' ? 1.75 : 0, xc = rd.xAt(veh.s); x = rd.kind === 'area' ? clamp(veh.x, xc - rd.hwAt(veh.s) + 2, xc + rd.hwAt(veh.s) - 2) : xc + lo; }
   else x = LANES.reduce((b, l) => (Math.abs(l - veh.x) < Math.abs(b - veh.x) ? l : b), LANES[1]);
@@ -279,14 +332,18 @@ function gameOver() {
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
   $('o-kicker').textContent = t(run.end || 'TOTALSCHADEN');
   $('o-score').textContent = Math.round(run.score).toLocaleString('en'); $('o-best').textContent = t(isBest ? 'NEW BEST' : 'BEST ' + best.toLocaleString('en'));
-  $('o-dist').textContent = (veh.s / PACE / 1000).toFixed(1); $('o-top').textContent = fmtSpeed(run.top); $('o-unit').textContent = 'top ' + (settings.units === 'mph' ? 'mph' : 'km/h');
+  $('o-dist').textContent = ((course ? run.dist : veh.s / PACE) / 1000).toFixed(1); $('o-top').textContent = fmtSpeed(run.top); $('o-unit').textContent = 'top ' + (settings.units === 'mph' ? 'mph' : 'km/h');
   $('o-near').textContent = run.near; $('o-fines').textContent = run.fines;
+  if (gameMode === 'track') { $('o-near').textContent = run.laps; $('o-fines').textContent = track.best ? lapFmt(track.best) : '–'; }
+  $('o-near').nextElementSibling.textContent = t(gameMode === 'track' ? 'laps' : 'near misses'); $('o-fines').nextElementSibling.textContent = t(gameMode === 'track' ? 'best lap' : gameMode === 'land' ? 'Kehren' : 'Blitzer');
+  if (gameMode === 'land') $('o-fines').textContent = run.kehren || 0;
   run.adDue = !settings.noAds && ads.countRun(); $('o-continue').classList.toggle('hidden', !!run.continued);
   // money for this run (once, even if the run is continued later: only the new part counts)
-  const km = veh.s / PACE / 1000, earned = career.payout(run.score - (run.paidScore || 0), km - (run.paidKm || 0)); run.paidScore = run.score; run.paidKm = km;
+  const km = (course ? run.dist : veh.s / PACE) / 1000, earned = career.payout(run.score - (run.paidScore || 0), km - (run.paidKm || 0)); run.paidScore = run.score; run.paidKm = km;
   career.earn(earned); run.earned = earned; $('o-money').textContent = '+' + euro(earned); $('o-double').classList.toggle('hidden', !!run.doubled || earned < 20);
   for (const el of document.querySelectorAll('.adcta small')) el.classList.toggle('hidden', !!settings.noAds);
-  games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
+  if (gameMode === 'track') $('o-continue').classList.add('hidden');
+  if (!course) games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
   go('over');
 }
 function endRun(reason) { if (run.wreckT > 0) return; run.end = reason; run.wreckT = 0.001; }
@@ -303,6 +360,7 @@ const ads = new Ads();
 const adOn = () => audio.setHidden(true), adOff = () => audio.setHidden(document.hidden);
 
 function physics(dt, driving) {
+  if (course) return coursePhysics(dt, driving);
   const n = 4, h = dt / n, base = grip();
   env.base = base; env.mu = (x, s) => base * world.surface(x, s);
   env.land = !world.land.onAutobahn(veh.x, veh.s);
@@ -344,6 +402,37 @@ function physics(dt, driving) {
   }
   veh.events.length = 0;
 }
+const cenv = { mu: null, base: 1, assist: true, canRoll: true, land: true, drag: null, grade: null };
+function coursePhysics(dt, driving) {
+  const n = 4, h = dt / n, base = grip(), c = course;
+  cenv.base = base; cenv.mu = (x, s) => base * c.grip(x, s); cenv.drag = (x, s) => c.drag(x, s);
+  cenv.grade = (x, s, psi) => { const d = 2.5, a = c.heightAt(x + Math.sin(psi) * d, s + Math.cos(psi) * d), b = c.heightAt(x - Math.sin(psi) * d, s - Math.cos(psi) * d); return (a - b) / (2 * d); };
+  const held = gameMode === 'track' && !track.lightsOut;     // on the grid until the lights go out
+  const inp = driving && !veh.wrecked && !held ? input : held ? { throttle: 0, brake: 1, steer: 0 } : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 };
+  for (let k = 0; k < n; k++) {
+    veh.step(h, inp, cenv);
+    const hw = c.walls(veh);
+    if (hw && hw.j > 0) {
+      const dv = hw.j / veh.m;
+      if (dv > 0.6) hurt(dv * (gameMode === 'track' ? 0.75 : 1), 'wall');
+      veh.scrape = Math.min(1, veh.speed / 25);
+      if (Math.random() < 0.5) fx.spark(hw.p[0], 0.35, hw.p[1], veh.vx, veh.vs, 2);
+      if (dv > 4) { audio.crash(clamp(dv / 15, 0.2, 1)); haptic(Math.round(20 + dv * 6)); fx.debris(hw.p[0], 0.5, hw.p[1], veh.vx, veh.vs, 4, PAINT()); shake = Math.max(shake, clamp(dv / 25, 0.1, 0.5)); }
+    }
+    c.collide(veh, (o, j, pre) => {
+      const dv = j / veh.m; if (gameMode === 'track') { if (dv > 1.5) hurt(dv * 0.5, 'car', pre * KMH < 120 ? 60 : 100); } else hurt(dv, 'car', pre * KMH < 150 ? 88 : 100);
+      const strength = clamp(dv / 12, 0.15, 1);
+      if (performance.now() - run.lastHit > 180) { audio.crash(strength); if (strength > 0.4) audio.glass(); run.lastHit = performance.now(); haptic(Math.round(25 + strength * 90)); }
+      fx.debris(veh.x, 0.6, veh.s, veh.vx, veh.vs, 2 + (strength * 8 | 0), PAINT()); shake = Math.max(shake, strength * 0.4); run.combo = 0;
+    });
+  }
+  for (const e of veh.events) {
+    if (e.type === 'land') { audio.impact(e.strength); hurt(2.5 + e.strength * 3, 'land'); shake = Math.max(shake, 0.35); haptic(80); }
+    if (e.type === 'roll') { endRun('ÜBERSCHLAG'); audio.crash(1); audio.glass(); shake = 0.6; }
+    if (e.type === 'impact') { audio.impact(e.strength); haptic(Math.round(30 + e.strength * 80)); shake = Math.max(shake, e.strength * 0.5); }
+  }
+  veh.events.length = 0;
+}
 function hurt(dv, what, cap = 100) {
   if (run.wreckT > 0 && what !== 'car') return;
   veh.damage = Math.min(Math.max(veh.damage, cap), veh.damage + dv * dv * 0.3 + dv * 1.2);
@@ -371,6 +460,7 @@ function carHit(c, j, hit, pre) {
 // the direction of the road under the car (0 on the Autobahn)
 function roadHeading() { const rd = world.land.onAutobahn(veh.x, veh.s) ? null : world.land.roadAt(veh.x, veh.s); return { rd, h: rd ? Math.atan(rd.slope(veh.s)) : 0 }; }
 function recover() {
+  if (course) { if (veh.rolling || veh.wrecked || veh.speed > 6) return; course.recover(veh); run.recoverT = 0; view.camYaw = veh.psi; if (gameMode === 'land') run.score = Math.max(0, run.score - 500); toast('ZURÜCK AUF DER SPUR', gameMode === 'land' ? '−500' : '', ''); return; }
   const { rd, h } = roadHeading();
   if (veh.rolling || veh.wrecked || veh.speed > 6 || (Math.abs(veh.psi - h) < 0.5 && veh.speed > 1)) return;
   let x;
@@ -391,7 +481,42 @@ function renderMissions() {
 }
 
 /* ------------------------------ scoring & rules ------------------------------ */
+function courseRules(dt) {
+  const c = course; run.time += dt; run.top = Math.max(run.top, veh.speed); run.dist += veh.speed * dt;
+  const ev = c.update(dt, veh, input);
+  if (gameMode === 'track') {
+    for (const e of ev) {
+      if (e.type === 'light') { audio.click(); haptic(10); }
+      if (e.type === 'go') { toast('GO!', '', 'good'); audio.bonus(); haptic(40); }
+      if (e.type === 'lapstart') toast('LAP 1', 'the clock is running', '');
+      if (e.type === 'lap') {
+        run.laps++; const best = settings.laps[track.def.id], pb = !best || e.t < best; if (pb) { settings.laps[track.def.id] = e.t; save(); }
+        run.score += 1000 + (pb ? 1500 : 0); toast(pb ? 'NEW LAP RECORD' : `LAP ${run.laps}`, lapFmt(e.t) + (best && !pb ? ` · +${(e.t - best).toFixed(3)}` : ''), pb ? 'good' : ''); audio.bonus();
+      }
+      if (e.type === 'finish') { const pos = e.pos; run.score += [0, 6000, 4000, 2800, 2000, 1500, 1100, 800, 500][pos] || 300; run.end = `P${pos} · ${t('RACE FINISHED')}`; run.pos = pos; run.wreckT = 0.001; run.finishT = 0;
+        toast(pos === 1 ? 'SIEG!' : `P${pos}`, t('RACE FINISHED'), pos <= 3 ? 'good' : ''); if (pos === 1) games.unlock?.('raceWin'); }
+    }
+  } else {
+    const lim = c.limit(); run.limit = lim;
+    if (run.wreckT <= 0) run.score += veh.speed * dt * 0.1 * Math.pow(veh.speed * KMH / 100, 2) * (c.biome() === 'mountain' ? 1.5 : 1);
+    for (const e of ev) { if (e.type === 'village') toast(e.name.toUpperCase(), t('Ortseingang'), ''); if (e.type === 'hairpin' && veh.speed * KMH > 35 && run.wreckT <= 0) { run.score += 250; run.kehren = (run.kehren || 0) + 1; toast('KEHRE', '+250', 'good'); } }
+    for (const p of c.passes(veh)) {
+      if (run.wreckT > 0 || p.gap < 0.02) continue;
+      if (p.oncoming && p.gap < 1.4 && p.closing * KMH > 100) { run.combo = Math.min(9, run.combo + 1); run.comboT = 5; run.near++; mission('near', 1); const pts = Math.round((150 + p.closing * KMH * 0.6) * run.combo); run.score += pts; toast(`NEAR MISS ×${run.combo}`, `+${pts}`, 'good'); audio.bonus(); haptic(12); }
+      else if (!p.oncoming && p.closing > 3) { run.overtakes++; const pts = 120 * Math.max(1, run.combo); run.score += pts; if (p.gap < 1.2) { run.combo = Math.min(9, run.combo + 1); run.comboT = 5; toast(`ÜBERHOLT ×${run.combo}`, `+${pts}`, 'good'); } }
+      if (Math.abs(p.closing) > 15) audio.whoosh(0, clamp(p.closing / 60, 0, 1));
+    }
+  }
+  if (run.comboT > 0) { run.comboT -= dt; if (run.comboT <= 0) run.combo = 0; }
+  // stuck or pointing the wrong way: offer a recovery
+  const off = Math.abs(wrapA(veh.psi - c.roadHeading()));
+  if (!veh.wrecked && veh.speed < 3 && (off > 0.8 || Math.abs(c.loc.lat) > 9) && (gameMode !== 'track' || track.lightsOut)) { run.recoverT += dt; if (run.recoverT > 1.2 && !run.hintShown) { run.hintShown = true; toast(touchMode ? 'TAP ↻' : 'DRÜCKE R', 'to get back on track', ''); } }
+  else { run.recoverT = 0; if (veh.speed > 10) run.hintShown = false; }
+  if (run.finishT !== undefined && gameMode === 'track' && track.finished) { run.finishT += dt; if (run.finishT > 3.5 && mode === 'play') gameOver(); return; }
+  if (run.wreckT > 0) { run.wreckT += dt; if (run.wreckT > (veh.rolling ? 2 : 2.4) && (veh.settled || !veh.rolling) && veh.speed < 4 && mode === 'play') gameOver(); else if (run.wreckT > 9 && mode === 'play') gameOver(); }
+}
 function rules(dt) {
+  if (course) return courseRules(dt);
   const vk = veh.vs * KMH, limit = world.limitAt(veh.s, veh.x);
   run.time += dt; run.top = Math.max(run.top, veh.speed);
   if (run.wreckT <= 0) run.score += Math.max(0, veh.vs) * dt * 0.1 * Math.pow(Math.max(0, vk) / 100, 2);
@@ -430,6 +555,15 @@ function rules(dt) {
     if (!c.passed && veh.s - veh.L / 2 > c.s - c.L * 0.25) {
       c.passed = true; const gap = Math.abs(dx) - sw, dvk = (veh.vs - c.vs) * KMH;
       if (gap < 5 && dvk > 15) audio.whoosh(clamp((c.x - veh.x) / 4, -1, 1), clamp(dvk / 200, 0, 1) * (c.kind === 'truck' ? 1.3 : 1));
+      // squeeze: threading the gap between two cars side by side (one passed on each side within a moment)
+      if (gap < 1.7 && gap > 0.02 && dvk > 25 && !c.touched && run.wreckT <= 0 && !c.police && c.dir !== -1) {
+        const side = Math.sign(dx), q = run.squeeze;
+        if (q && q.side !== side && run.time - q.t < 0.45) {
+          run.squeeze = null; run.combo = Math.min(9, run.combo + 1); run.comboT = 5; run.near++; mission('near', 1); run.squeezes = (run.squeezes || 0) + 1;
+          const pts = Math.round((350 + dvk * 2) * run.combo); run.score += pts; toast(`SQUEEZE ×${run.combo}`, `+${pts}`, 'good'); audio.bonus(); haptic(22); continue;
+        }
+        run.squeeze = { side, t: run.time };
+      }
       if (gap < 1.15 && gap > 0.02 && dvk > 30 && !c.touched && run.wreckT <= 0 && !c.police && c.dir !== -1) {
         run.combo = Math.min(9, run.combo + 1); run.comboT = 5; run.near++; mission('near', 1); const pts = Math.round((100 + dvk) * run.combo); run.score += pts;
         toast(`NEAR MISS ×${run.combo}`, `+${pts}`, 'good'); audio.bonus(); haptic(12);
@@ -457,13 +591,20 @@ function updateCar(dt) {
   view.pitch += (clamp(veh.ax, -12, 8) * 0.0032 - view.pitch) * Math.min(1, dt * 6);
   view.lean += (clamp(-veh.ay, -12, 12) * 0.0045 - view.lean) * Math.min(1, dt * 5);
   // rough ground: the body bounces and rocks over ruts and stones (more with speed)
-  const rg = veh.x > 8 && !veh.rolling ? world.land.rough(veh.x, veh.s) : 0, sp = clamp(veh.speed / 10, 0, 1.6), ss = veh.s;
+  const rg = !course && veh.x > 8 && !veh.rolling ? world.land.rough(veh.x, veh.s) : 0, sp = clamp(veh.speed / 10, 0, 1.6), ss = veh.s;
   const bump = rg * sp * (Math.sin(ss * 1.9) * 0.6 + Math.sin(ss * 4.7 + veh.x * 0.8) * 0.4), rock = rg * sp * Math.sin(ss * 3.3 + veh.x) * 0.9;
-  rig.position.set(veh.x, (veh.rolling ? veh.yc : H / 2) + bump, -(veh.s - world.s));
-  rig.rotation.set((veh.rolling ? 0 : view.pitch) + bump * 0.5, -veh.psi, -(veh.phi + (veh.rolling ? 0 : view.lean)) + rock * 0.35);
+  let gp = 0, gr = 0; carH = 0;
+  if (course && mode !== 'menu' && mode !== 'garage') {   // hills and banking: sit the car on the road
+    const sn = Math.sin(veh.psi), cs = Math.cos(veh.psi), a = veh.L * 0.4, w = veh.W * 0.45;
+    const hf = course.heightAt(veh.x + sn * a, veh.s + cs * a), hr = course.heightAt(veh.x - sn * a, veh.s - cs * a);
+    const hR = course.heightAt(veh.x + cs * w, veh.s - sn * w), hL = course.heightAt(veh.x - cs * w, veh.s + sn * w);
+    carH = (hf + hr + hR + hL) / 4; gp = Math.atan2(hf - hr, 2 * a); gr = Math.atan2(hR - hL, 2 * w);
+  }
+  rig.position.set(veh.x, carH + (veh.rolling ? veh.yc : H / 2) + bump, -(veh.s - world.s));
+  rig.rotation.set((veh.rolling ? 0 : view.pitch) + bump * 0.5 + gp, -veh.psi, -(veh.phi + (veh.rolling ? 0 : view.lean)) + rock * 0.35 + gr);
   if (rg && veh.speed > 3) shake = Math.max(shake, rg * sp * 0.8);
   rig.updateMatrixWorld(true);
-  shadow.position.set(veh.x, 0.02, rig.position.z); shadow.rotation.set(-Math.PI / 2, 0, -veh.psi); shadow.material.opacity = 0.75 * clamp(1 - (veh.yc - H / 2) / 3, 0, 1);
+  shadow.position.set(veh.x, carH + 0.02, rig.position.z); shadow.rotation.set(-Math.PI / 2, 0, -veh.psi); shadow.material.opacity = 0.75 * clamp(1 - (veh.yc - H / 2) / 3, 0, 1);
   const spin = veh.u * dt * PACE / u.wheelR; for (const w of u.wheels) w.rotation.z -= spin;
   for (const f of u.front) f.rotation.y = -input.steer * 0.42 * clamp(1 - veh.speed / 50, 0.12, 1);
   const braking = mode === 'play' && (input.brake > 0.1 || veh.wrecked);
@@ -485,17 +626,17 @@ function updateCar(dt) {
   const snd = veh.spec.sound;
   if (mode === 'play' && !veh.wrecked && snd.pops >= 0.9 && input.throttle < 0.05 && veh.rpm > veh.spec.redline * 0.5 && Math.random() < dt * 9 * snd.pops) {
     const n = veh.spec.body.exhaust === 'quad' ? [-0.55, 0.55] : [-0.12, 0.12], side = n[(Math.random() * n.length) | 0];
-    carMesh.localToWorld(_v.set(side, veh.spec.body.c + 0.1, veh.L / 2 + 0.08)); fx.flame(_v.x, _v.y, -_v.z + world.s, veh.vx, veh.vs); audio.pop(snd.gain);
+    carMesh.localToWorld(_v.set(side, veh.spec.body.c + 0.1, veh.L / 2 + 0.08)); fx.flame(_v.x, _v.y - carH, -_v.z + world.s, veh.vx, veh.vs); audio.pop(snd.gain);
   }
   if (mode === 'play' && veh.flats && veh.speed > 4) {
     veh.scrape = Math.max(veh.scrape || 0, Math.min(0.7, veh.flats * 0.06 * veh.speed / 10));
     if (Math.random() < dt * veh.flats * Math.min(10, veh.speed * 0.4)) { carMesh.localToWorld(_v.set((Math.random() < 0.5 ? -1 : 1) * veh.W * 0.42, 0.1, (Math.random() < 0.5 ? -1 : 1) * veh.wb * 0.5)); fx.spark(_v.x, 0.08, -_v.z + world.s, veh.vx, veh.vs, 2); }
   }
   // gravel: a dust trail behind the car on a Feldweg
-  if (mode === 'play' && veh.x > 8 && veh.speed > 4) { const pt = world.land.patchAt(veh.x, veh.s);
+  if (mode === 'play' && !course && veh.x > 8 && veh.speed > 4) { const pt = world.land.patchAt(veh.x, veh.s);
     if (pt && Math.random() < dt * Math.min(30, veh.speed * 1.2)) { carMesh.localToWorld(_v.set((Math.random() - 0.5) * veh.W * 1.2, 0.4, -veh.L * 0.2)); fx.puff(_v.x, 0.5, -_v.z + world.s, veh.vx * 0.5 + (Math.random() - 0.5) * 6, veh.vs * 0.5, 2, pt.kind === 'mud', pt.kind === 'water' ? 1.1 : 0.8); } }
   if (mode === 'play' && (run.roadKind === 'dirt' || run.roadKind === 'area') && veh.speed > 7 && Math.random() < dt * Math.min(14, veh.speed * 0.5)) { carMesh.localToWorld(_v.set((Math.random() - 0.5) * veh.W, 0.3, veh.L / 2)); fx.puff(_v.x, 0.35, -_v.z + world.s, veh.vx * 0.3, veh.vs * 0.4, 1, false, 1.6 + veh.speed * 0.03); }
-  if (veh.wrecked && Math.random() < dt * 6) { carMesh.localToWorld(_v.set(0, 0.9, -veh.L / 2 + 0.6)); fx.puff(_v.x, _v.y, -_v.z + world.s, 0, 0, 1, true, 1.6); }
+  if (veh.wrecked && Math.random() < dt * 6) { carMesh.localToWorld(_v.set(0, 0.9, -veh.L / 2 + 0.6)); fx.puff(_v.x, _v.y - carH, -_v.z + world.s, 0, 0, 1, true, 1.6); }
 }
 
 // a landscape field of view, converted so a tall portrait screen still shows a sensible width of road
@@ -517,10 +658,11 @@ function updateCamera(dt, t) {
   if (mode === 'play' || mode === 'paused' || mode === 'over') {
     // off the Autobahn roads bend, so the camera sits squarely behind the car and turns fully with it
     // (on the Autobahn it lags a little sideways, which keeps lane changes smooth); blended over ~1 s
-    const offA = veh.x > 8 && !world.land.onAutobahn(veh.x, veh.s) ? 1 : 0; view.off += (offA - view.off) * Math.min(1, dt * 1.5);
+    const offA = course || veh.x > 8 && !world.land.onAutobahn(veh.x, veh.s) ? 1 : 0; view.off += (offA - view.off) * Math.min(1, dt * (course ? 20 : 1.5));
     camX += (veh.x - camX) * Math.min(1, dt * (6 + 40 * view.off));
     // the chase camera swings round with the car, but lags behind spins
-    const target = veh.rolling ? view.camYaw : clamp(veh.psi, -1.2 - 0.4 * view.off, 1.2 + 0.4 * view.off) * (0.85 + 0.15 * view.off);
+    // on a course the road can point anywhere: follow the car all the way round (unwrapped angle)
+    const target = veh.rolling ? view.camYaw : course ? view.camYaw + wrapA(veh.psi - view.camYaw) : clamp(veh.psi, -1.2 - 0.4 * view.off, 1.2 + 0.4 * view.off) * (0.85 + 0.15 * view.off);
     view.camYaw += (target - view.camYaw) * Math.min(1, dt * (Math.abs(veh.r) > 1 ? 1.2 : 3 + 2 * view.off));
     const cy = Math.cos(view.camYaw), syw = Math.sin(view.camYaw);
     if (inCar) {
@@ -540,9 +682,11 @@ function updateCamera(dt, t) {
     view.pull += (pull - view.pull) * Math.min(1, dt * (pull > view.pull ? 1.1 : 2.5));      // eases back under acceleration, snaps in when braking
     const back = (camMode === 0 ? 5.9 : 10.2) + view.pull + (portrait ? 1.6 : 0), up = (camMode === 0 ? 2.0 - vn * 0.3 : 3.6 - vn * 0.4) + (portrait ? 0.7 : 0);
     const cx = (veh.rolling ? veh.x : camX * 0.9 * (1 - view.off) + veh.x * (0.1 + 0.9 * view.off));
-    camera.position.set(cx - syw * back * (0.9 + 0.1 * view.off), up, pz + cy * back);
-    _t.set(veh.x + syw * 14, camMode === 0 ? 1.05 : 0.8, pz - cy * (camMode === 0 ? 16 : 20));
-    if (veh.rolling) _t.set(veh.x, veh.yc, pz);
+    // on hills the camera rides with the car, and never dips under the road behind it
+    const camGround = course ? Math.max(carH, course.heightAt(cx - syw * back, -(pz + cy * back)) + 0.6) : 0;
+    camera.position.set(cx - syw * back * (0.9 + 0.1 * view.off), up + camGround, pz + cy * back);
+    _t.set(veh.x + syw * 14, (camMode === 0 ? 1.05 : 0.8) + carH, pz - cy * (camMode === 0 ? 16 : 20));
+    if (veh.rolling) _t.set(veh.x, veh.yc + carH, pz);
     const fov = viewFov(56 + 30 * vn * vn / (0.35 + vn));
     const k = (shake + vn * vn * vn * 0.045 + (run.roadKind === 'dirt' ? Math.min(0.05, veh.speed * 0.0025) : 0)) * sh;   // gravel rumbles
     camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k * 0.7;
@@ -567,7 +711,16 @@ function updateHUD() {
   const vk = veh.vs * KMH, limit = run.limit;
   setText('h-speed', fmtSpeed(veh.speed)); setText('h-unit', settings.units === 'mph' ? 'mph' : 'km/h'); setText('h-gear', veh.gear);
   $('h-rpm').style.width = (veh.rpm / veh.spec.redline * 100).toFixed(1) + '%';
-  setText('h-score', Math.round(run.score).toLocaleString('en')); setText('h-dist', (veh.s / PACE / 1000).toFixed(1) + ' km');
+  setText('h-score', Math.round(run.score).toLocaleString('en')); setText('h-dist', ((course ? run.dist : veh.s / PACE) / 1000).toFixed(1) + ' km');
+  // race tracks: position, lap and timer; start lights
+  const tr = gameMode === 'track' && course === track;
+  $('h-race').classList.toggle('hidden', !tr); $('h-lights').classList.toggle('hidden', !(tr && !track.lightsOut));
+  $('h-sign').classList.toggle('hidden', tr);
+  if (tr) {
+    if (track.race_) { setText('h-race-a', `P${track.position()}/${track.npcs.length + 1}`); setText('h-race-b', `${t('LAP')} ${Math.min(track.laps, track.lap + 1)}/${track.laps} · ${lapFmt(track.lapTime())}`); setText('h-race-c', track.best ? `${t('BEST')} ${lapFmt(track.best)}` : ''); }
+    else { setText('h-race-a', lapFmt(track.lapTime())); const pb = settings.laps[track.def.id]; setText('h-race-b', pb ? `${t('BEST')} ${lapFmt(pb)}` : ''); setText('h-race-c', track.lapTimes.length ? `${t('LAST')} ${lapFmt(track.lapTimes[track.lapTimes.length - 1])}` : ''); }
+    if (!track.lightsOut) { const on = Math.min(5, Math.floor(5.6 - track.countdown)); $('h-lights').querySelectorAll('i').forEach((el, k) => el.classList.toggle('on', k < on)); }
+  }
   setText('h-combo', run.combo > 1 ? `COMBO ×${run.combo}` : '');
   const d = $('h-damage'); d.style.width = (100 - veh.damage) + '%'; d.style.background = veh.damage > 66 ? '#ff5a4f' : veh.damage > 33 ? '#ffd60a' : '#4ade80';
   const sign = $('h-sign'), over = limit && vk > limit + 5, cls = 'sign' + (limit ? '' : ' free') + (over ? ' over' : '');
@@ -707,6 +860,7 @@ function simulate(dt) {
   if (mode === 'play' && veh.rolling) dt *= 0.6;            // a little slow motion while the car tumbles
   elapsed += dt; readInput(dt);
   let engineOn = true, thr = 0; veh.scrape = 0;
+  if (mode === 'loading') { audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   if (mode === 'play') { physics(dt, true); rules(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; }
   else if (mode === 'over') { physics(dt, false); engineOn = false; }
   else { // menu / garage: the car idles or cruises for the camera
@@ -716,8 +870,8 @@ function simulate(dt) {
     if (mode === 'garage') { const target = revHeld ? spec.redline * 0.97 : spec.idle; veh.rpm += (target - veh.rpm) * Math.min(1, dt * (revHeld ? 2.6 : 2.0)); thr = revHeld ? 1 : 0; }
     else { veh.rpm += (spec.redline * 0.3 - veh.rpm) * dt * 2; thr = 0.2; engineOn = false; }
   }
-  world.update(dt, veh.s, sky);
-  traffic.update(dt, veh, sky, mode === 'play' || mode === 'over');
+  if (!course) { world.update(dt, veh.s, sky); traffic.update(dt, veh, sky, mode === 'play' || mode === 'over'); }
+  else if (mode === 'over') course.update(dt, veh, input);
   fx.update(dt);
   updateCar(dt); updateCamera(dt, elapsed);
   sky.update(dt, camera, veh.speed, veh.s);
@@ -753,6 +907,6 @@ if (nativeApp) {
   nativeApp.addListener('appStateChange', ({ isActive }) => { if (!isActive && mode === 'play') go('pause'); audio.setHidden(!isActive); });
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
-window.__game = { simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; } };
+window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, audio, settings, cockpit, fx, go, setCar,
+  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; } };
 frame();

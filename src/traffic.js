@@ -4,7 +4,8 @@
 // hazard lights on, as an obstacle for everyone else.
 import * as THREE from 'three';
 import { LANES, ROAD, PACE } from './world.js';
-import { TrafficFactory, TRAFFIC_KINDS, EVERYDAY, MATS } from './cars.js';
+import { TrafficFactory, TRAFFIC_KINDS, EVERYDAY, MATS, LOD_MATS, setFar } from './cars.js';
+const LOD_D = 115;   // beyond this a car is drawn as its three-mesh stand-in
 const EVERY_SUM = EVERYDAY.reduce((a, [, w]) => a + w, 0);
 function everyday() { let r = Math.random() * EVERY_SUM; for (const [k, w] of EVERYDAY) if ((r -= w) < 0) return k; return 'sedan'; }
 // fast cars in the left lane: mostly sporty saloons and estates, now and then a tuned or blacked-out one (no supercars)
@@ -29,7 +30,7 @@ export class Traffic {
     mesh.visible = true; this.world.frame.add(mesh); return mesh;
   }
   _release(c) { c.mesh.visible = false; this.world.frame.remove(c.mesh); (this.pool[c.kind] || (this.pool[c.kind] = [])).push(c.mesh); }
-  reset() { for (const c of this.cars) this._release(c); for (const c of this.oncoming) this._release(c); this.cars = []; this.oncoming = []; }
+  reset() { for (const c of this.cars) this._release(c); for (const c of this.oncoming) this._release(c); this.cars = []; this.oncoming = []; this._needFill = true; }
 
   _kindFor(lane) {
     const r = Math.random();
@@ -37,8 +38,13 @@ export class Traffic {
     if (lane === 0 && r < 0.13) return FAST[(Math.random() * FAST.length) | 0];
     return r < 0.08 ? 'van' : everyday();
   }
-  _speedFor(kind, lane) {
+  // Traffic comes in waves, like on a real motorway: dense platoons where everybody does 90-130 and
+  // the left lane is as full as the others, then looser stretches where the fast lane opens up.
+  // 0 = loose, 1 = packed. Slow variation over a few km plus a shorter ripple.
+  heavyAt(s) { const w = 0.5 + 0.5 * Math.sin(s / 1900 + 1.3 * Math.sin(s / 770)); return w * w * (3 - 2 * w); }
+  _speedFor(kind, lane, s = 0) {
     if (kind === 'truck') return rand(80, 92) * KMH;
+    if (this.density > 0.8 && Math.random() < this.heavyAt(s)) return (lane === 2 ? rand(84, 108) : lane === 1 ? rand(98, 124) : rand(112, 142)) * KMH;
     if (lane === 2) return rand(98, 125) * KMH;
     if (lane === 1) return rand(120, 152) * KMH;
     return rand(155, 215) * KMH;
@@ -57,16 +63,30 @@ export class Traffic {
     this.cars.push(c); return c;
   }
   _spawn(player, active) {
-    const r = Math.random(); const lane = r < 0.44 ? 2 : r < 0.84 ? 1 : 0;
-    const kind = this._kindFor(lane), v = this._speedFor(kind, lane);
-    let s;
+    const r = Math.random(), dense = this.density > 0.8; const lane = r < (dense ? 0.36 : 0.44) ? 2 : r < (dense ? 0.72 : 0.84) ? 1 : 0;
+    let s = player.s + rand(430, 700);
+    // in the loose stretches most spawns are skipped, in the platoons almost none
+    if (dense && Math.random() > 0.3 + 0.7 * this.heavyAt(s)) return;
+    const kind = this._kindFor(lane), v = this._speedFor(kind, lane, s);
     if (v > player.v + 8 && active && Math.random() < 0.6) { // faster than the player -> appears from behind
       if (Math.abs(LANES[lane] - player.x) < 2.6) return; s = player.s - rand(140, 190);
-    } else s = player.s + rand(520, 760);
+    }
     if (this.world.laneClosed(lane, s) || this.world.closureAhead(lane, s, 250) < 250) return;
-    if (!this._free(lane, s, 70, 70)) return;
+    if (!this._free(lane, s, dense ? 30 : 70, dense ? 30 : 70)) return;
     const c = this.add(kind, lane, s, v); c.passed = s < player.s;
   }
+  /** at the start of a run: put the traffic on the road right away instead of letting it trickle in */
+  fill(player) {
+    const n = this._target(player);
+    for (let i = 0; i < n * 4 && this.cars.length < n; i++) {
+      const lane = (Math.random() * 3) | 0, s = player.s + rand(45, 700);
+      if (Math.abs(LANES[lane] - player.x) < 2 && s < player.s + 80) continue;
+      if (this.density > 0.8 && Math.random() > 0.3 + 0.7 * this.heavyAt(s)) continue;
+      if (!this._free(lane, s, 26, 26)) continue;
+      const kind = this._kindFor(lane); this.add(kind, lane, s, this._speedFor(kind, lane, s));
+    }
+  }
+  _target(player) { return Math.round((40 + Math.min(12, player.s / 2000)) * Math.pow(this.density, 1.4)); }
   _spawnOncoming(player) {
     const lane = (Math.random() * 3) | 0, kind = this._kindFor(lane);
     const s = player.s + rand(900, 1500);
@@ -92,9 +112,10 @@ export class Traffic {
   update(dt, player, sky, active) {
     const world = this.world, night = sky.night, blink = (performance.now() % 700) < 350, hazard = (performance.now() % 800) < 400;
     const civil = this.cars.filter((c) => !c.police).length;
-    const target = active ? Math.round((9 + Math.min(9, player.s / 2500)) * this.density) : 0;
+    if (active && this._needFill) { this._needFill = false; this.fill(player); }
+    const target = active ? this._target(player) : 0;
     this.spawnT -= dt;
-    if (civil < target && this.spawnT <= 0) { this._spawn(player, active); this.spawnT = 0.12; }
+    if (civil < target && this.spawnT <= 0) { this._spawn(player, active); this.spawnT = 0.05; }
     if (this.oncoming.length < 12 * this.density) this._spawnOncoming(player);
     const wetSlow = 1 - 0.14 * sky.wet - 0.2 * sky.snowCover;
     const police = this.cars.filter((c) => c.police && !c.crashed);
@@ -120,7 +141,7 @@ export class Traffic {
       const lim = world.limitAt(c.s);
       let vt = (lim ? Math.min(c.vd, (lim + 6) * KMH * (c.kind === 'truck' ? 0.7 : 1)) : c.vd) * wetSlow;
       vt = Math.max(vt, lead === 0 ? 0 : 50 * KMH);
-      const safe = (6 + c.vs * 0.9) * PACE;
+      const safe = (this.density > 0.8 ? 4 + c.vs * 0.62 : 6 + c.vs * 0.9) * PACE;   // dense traffic runs on short gaps
       if (lead !== null && gap < safe * 1.6) vt = Math.min(vt, gap < safe ? lead * Math.max(0, gap / safe) : lead);
       if (lead === 0 && gap < 12 * PACE) vt = 0;
       const acc = clamp((vt - c.vs) * 1.2, gap < 8 ? -9 : -6, c.kind === 'truck' ? 0.6 : 2.2);
@@ -144,8 +165,13 @@ export class Traffic {
           const t = c.lane === 2 ? 1 : c.lane === 0 ? 1 : (world.laneClosed(2, c.s + dClose + 5) ? 0 : 2);
           if (this._free(t, c.s, 25, 30, c) && !playerNear(t, 10, 12)) to = t;
         } else if (c.flashed > 0 || policeBehind) { c.flashed -= dt; if (c.lane < 2 && this._free(c.lane + 1, c.s, 30, 45, c) && !playerNear(c.lane + 1, 12, 14)) to = c.lane + 1; }
-        else if (blocked) { c.patience -= dt * (lead < 3 ? 4 : 1); if (c.patience <= 0 && c.lane > 0 && this._free(c.lane - 1, c.s, 55, 40, c) && !playerNear(c.lane - 1, 14, 12)) { to = c.lane - 1; } }
+        else if (blocked) { c.patience -= dt * (lead < 3 ? 4 : 1) * (this.density > 0.8 ? 1.8 : 1); if (c.patience <= 0 && c.lane > 0 && this._free(c.lane - 1, c.s, 55, 40, c) && !playerNear(c.lane - 1, 14, 12)) { to = c.lane - 1; } }
         else if (c.lane < 2 && c.kind !== 'truck' ? Math.random() < dt * 0.12 : c.lane === 1 && Math.random() < dt * 0.3) { if (this._free(c.lane + 1, c.s, 40, 160, c) && !playerNear(c.lane + 1, 14, 20) && world.closureAhead(c.lane + 1, c.s, 500) > 500) to = c.lane + 1; }
+        // dense traffic: drivers jockey for whichever lane is moving, either way, with a short glance at the mirror
+        if (to < 0 && this.density > 0.8 && c.kind !== 'truck' && blocked && Math.random() < dt * 0.5) {
+          const t = c.lane < 2 && Math.random() < 0.5 ? c.lane + 1 : c.lane - 1;
+          if (t >= 0 && t <= 2 && this._free(t, c.s, 22, 30, c) && !playerNear(t, 10, 10) && world.closureAhead(t, c.s, 300) > 300) to = t;
+        }
         if (to >= 0 && to !== c.lane) { c.toLane = to; c.lc = 2.5; c.ind = to < c.lane ? -1 : 1; c.patience = rand(3, 9); }
       }
       c.vx = (c.x - x0) / Math.max(dt, 1e-4); c.psi = Math.atan2(c.vx, Math.max(c.vs, 5) * PACE); c.r = 0;
@@ -166,10 +192,14 @@ export class Traffic {
     for (const c of this.oncoming) { c.s -= c.vs * dt * PACE; c.mesh.position.z = -c.s; const spin = c.vs * dt * PACE / c.mesh.userData.wheelR; for (const w of c.mesh.userData.wheels) w.rotation.z -= spin;
       c.mesh.userData.tail.emissiveIntensity = 0.3 + night * 1.5; }
 
+    // level of detail: full cars near the player, stand-ins further out
+    for (const c of this.cars) setFar(c.mesh, Math.abs(c.s - player.s) > LOD_D);
+    for (const c of this.oncoming) setFar(c.mesh, Math.abs(c.s - player.s) > LOD_D);
+    LOD_MATS.lamps.color.setScalar(0.5 + night * 0.6 + sky.cur.fog * 0.4);
     // despawn
     this.cars = this.cars.filter((c) => {
       if (c.land && (c.gone || Math.abs(c.s - player.s) > 1000)) { this._release(c); return false; }
-      const far = c.police ? (c.leaving && c.s < player.s - 300) || c.s < player.s - 900 || (c.crashed && c.s < player.s - 260) : c.s < player.s - 260 || c.s > player.s + 1100;
+      const far = c.police ? (c.leaving && c.s < player.s - 300) || c.s < player.s - 900 || (c.crashed && c.s < player.s - 260) : c.s < player.s - 240 || c.s > player.s + 900;
       if (far) { this._release(c); return false; } return true;
     });
     this.oncoming = this.oncoming.filter((c) => { if (c.s < player.s - 120) { this._release(c); return false; } return true; });

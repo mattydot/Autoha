@@ -106,6 +106,7 @@ function extrude(shape, depth, bevel, segs = 3, curveSegments = 8) {
 // Bend a flat extrusion into a body panel. The extrusion's flat caps are a few long sliver triangles, which
 // cannot follow a curve and catch the light in shards, so first split every triangle down to `maxEdge`,
 // then bend, then smooth the normals across neighbouring faces (keeping real creases sharp).
+let COARSE = false;   // building a far-away stand-in: the body is not subdivided
 let EDGE = 0.2;   // subdivision size for the body being built (finer for the player's car)
 function warp(geo, fn, maxEdge = EDGE, crease = 52) {
   if (maxEdge < Infinity) subdivide(geo, maxEdge); else if (geo.index) subdivide(geo, Infinity);
@@ -261,7 +262,7 @@ function archPts(ax, cy, ra, y0, yMax = Infinity) {
   return pts;
 }
 function buildBody(b, mats, detail, cabin = false) {
-  EDGE = cabin ? 0.5 : detail ? 0.2 : 0.45;   // traffic is seen from further away, and there is a lot of it
+  EDGE = COARSE ? 0.9 : cabin ? 0.5 : detail ? 0.2 : 0.45;   // traffic is seen from further away, and there is a lot of it
   const CH = mats.chrome || MATS.chrome;
   const g = new THREE.Group();
   const hl = b.L / 2, W = b.W;
@@ -296,6 +297,7 @@ function buildBody(b, mats, detail, cabin = false) {
   const probe = skinProbe(shell.geometry.attributes.position.array);
   const skinZ = (x, y, s = 1) => probe(0, 1, 2, x, y, s);                            // side skin at (x, y): outermost z
   const skinX = (y, z, e) => probe(1, 2, 0, y, z, e);                                // nose (e = 1) or tail (e = -1) skin
+  const skinY = (x, z) => probe(0, 2, 1, x, z, 1);                                  // bonnet / deck: highest y over (x, z)
 
   // --- greenhouse ------------------------------------------------------
   const G0 = [b.baseR + 0.02, b.beltR - 0.05], G1 = [b.roofR, b.H], G2 = [b.roofF, b.H - 0.015], G3 = [b.cowlX - 0.02, b.cowlH - 0.05];
@@ -344,12 +346,14 @@ function buildBody(b, mats, detail, cabin = false) {
   for (const ax of [axF, axR]) for (const s of [-1, 1]) {
     // dark wheel well behind the opening: its outer cap sits just inside the tyre's inner edge
     const z0 = zAt(ax, 0.3) - 0.34, dep = 0.30;
-    const a = mesh(new THREE.CylinderGeometry(b.wheelR + ARCH_GAP, b.wheelR + ARCH_GAP, dep, 26), MATS.black, ax, b.wheelR + 0.01, s * (z0 - dep / 2));
-    a.rotation.x = Math.PI / 2; g.add(a);
+    // on a low supercar the wheel top is above the bonnet line, so both are trimmed to stay under the skin
+    const under = (geo) => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const t = skinY(P.getX(i), P.getZ(i)); if (t !== null && P.getY(i) > t - 0.02) P.setY(i, t - 0.02); } geo.computeVertexNormals(); return geo; };
+    const wg = new THREE.CylinderGeometry(b.wheelR + ARCH_GAP, b.wheelR + ARCH_GAP, dep, 26, 3); wg.rotateX(Math.PI / 2); wg.translate(ax, b.wheelR + 0.01, s * (z0 - dep / 2));
+    g.add(new THREE.Mesh(under(wg), MATS.black));
     // half-tube liner over the top of the tyre so the opening does not show daylight
     const zo = Math.min(zAt(ax, 0.3), zAt(ax, b.wheelR * 2 + 0.05), zAt(ax - b.wheelR, 0.5), zAt(ax + b.wheelR, 0.5)) - 0.015;
-    const ln = new THREE.Mesh(new THREE.CylinderGeometry(b.wheelR + ARCH_GAP - 0.005, b.wheelR + ARCH_GAP - 0.005, zo - z0, 22, 1, true, Math.PI / 2 - 0.2, Math.PI + 0.4), MATS.wellLiner);
-    ln.rotation.x = Math.PI / 2; ln.position.set(ax, b.wheelR + 0.01, s * (zo + z0) / 2); g.add(ln);
+    const lg = new THREE.CylinderGeometry(b.wheelR + ARCH_GAP - 0.005, b.wheelR + ARCH_GAP - 0.005, zo - z0, 22, 3, true, Math.PI / 2 - 0.2, Math.PI + 0.4);
+    lg.rotateX(Math.PI / 2); lg.translate(ax, b.wheelR + 0.01, s * (zo + z0) / 2); g.add(new THREE.Mesh(under(lg), MATS.wellLiner));
     const need = b.wheelR + 0.01 + b.wheelR + ARCH_GAP + 0.03 - skinAt(ax);
     if (need > 0) {   // raised wing over the wheel, the way a real supercar's front and rear wings sit proud of the bonnet
       const R0 = b.wheelR + ARCH_GAP, R1 = R0 + 0.035 + need, cy = b.wheelR + 0.01, sk = skinAt(ax) - 0.06;
@@ -546,6 +550,15 @@ function buildBody(b, mats, detail, cabin = false) {
     // and no wider than the body there: trim the outer edge back inside the side skin
     const side = skinZ(c - e * 0.03, y, out); if (side !== null && Math.abs(z) > 0.01) { const lim = Math.abs(side) - 0.012 - Math.abs(z);
       if (lim < wz / 2) { const nw = Math.max(0.02, wz / 2 + lim); m.scale.z = nw / wz; m.position.z = z - out * (wz - nw) / 2; } }
+    // and no taller than the body over it: a deep housing behind a sloping nose must not break through the bonnet
+    let top = Infinity; const x0 = m.position.x;
+    for (const fx of [-0.5, 0, 0.5]) for (const fz of [-0.5, 0, 0.5]) { const t = skinY(x0 + fx * dx, m.position.z + fz * wz * m.scale.z); if (t !== null) top = Math.min(top, t); }
+    const lift = Math.abs(Math.sin(m.rotation.z)) * dx / 2;          // a tilted box reaches higher at one end
+    if (top < Infinity && y + hy / 2 + lift > top - 0.012) {
+      const room = top - 0.012 - lift - (y - hy / 2);
+      if (room >= Math.max(0.012, hy * 0.45)) { m.scale.y = room / hy; m.position.y = y - (hy - room) / 2; }
+      else { const nh = Math.max(0.012, hy * 0.45); m.scale.y = nh / hy; m.position.y = top - 0.012 - lift - nh / 2; }
+    }
   }
   return { g, ind, axF, axR, zAt };
 }
@@ -790,6 +803,50 @@ function buildPolice() {
   return car;
 }
 
+// Far-away stand-in for a traffic car: everything merged into three meshes (the car's own paint, one
+// shared vertex-coloured mesh for glass, trim and wheels, one shared glowing mesh for the lamps).
+// Dense traffic means 60+ cars; at full detail that is ~40 draw calls each, far too many for a phone.
+export const LOD_MATS = {
+  rest: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 }),
+  lamps: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+};
+// vertex clustering: every vertex moves to the average of its grid cell, triangles that collapse are
+// dropped. Crude, but at 100 m+ a 7 cm grid is below a pixel.
+function cluster(geo, cell) {
+  const P = geo.attributes.position.array, N = geo.attributes.normal?.array, C = geo.attributes.color?.array, nV = P.length / 3;
+  const key = new Int32Array(nV), cells = new Map(); let id = 0;
+  for (let i = 0; i < nV; i++) { const k = Math.round(P[i * 3] / cell) + ',' + Math.round(P[i * 3 + 1] / cell) + ',' + Math.round(P[i * 3 + 2] / cell);
+    let c = cells.get(k); if (!c) cells.set(k, (c = { id: id++, p: [0, 0, 0], n: [0, 0, 0], c: [0, 0, 0], k: 0 }));
+    c.p[0] += P[i * 3]; c.p[1] += P[i * 3 + 1]; c.p[2] += P[i * 3 + 2]; if (N) { c.n[0] += N[i * 3]; c.n[1] += N[i * 3 + 1]; c.n[2] += N[i * 3 + 2]; }
+    if (C) { c.c[0] += C[i * 3]; c.c[1] += C[i * 3 + 1]; c.c[2] += C[i * 3 + 2]; } c.k++; key[i] = c.id; }
+  const list = [...cells.values()], pos = [], nor = [], col = [], seen = new Set();
+  for (let t = 0; t < nV / 3; t++) { const a = key[t * 3], b = key[t * 3 + 1], c = key[t * 3 + 2];
+    if (a === b || b === c || a === c) continue;
+    const sk = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(sk)) continue; seen.add(sk);
+    for (const v of [a, b, c]) { const q = list[v]; pos.push(q.p[0] / q.k, q.p[1] / q.k, q.p[2] / q.k);
+      const L = Math.hypot(...q.n) || 1; nor.push(q.n[0] / L, q.n[1] / L, q.n[2] / L); if (C) col.push(q.c[0] / q.k, q.c[1] / q.k, q.c[2] / q.k); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+function lodGeometry(t, paint, roof) {
+  t.updateMatrixWorld(true);
+  const by = { paint: [], rest: [], lamps: [] }, c = new THREE.Color();
+  t.traverse((o) => {
+    if (!o.isMesh || !o.visible || o.material.transparent && o.material.map) return;          // the blob shadow stays separate
+    const m = o.material; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (m === paint || m === roof) { by.paint.push(g); return; }
+    const lamp = m.emissive && m.emissiveIntensity > 0.3 && m.emissive.getHex() !== 0;
+    if (lamp) c.copy(m.emissive).multiplyScalar(m === MATS.head ? 1.1 : 0.9); else c.copy(m.color || c.setHex(0x222222));
+    if (m.name === 'tail' || m === MATS.tailHouse) c.setHex(0x8a0a0a);
+    const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); (lamp ? by.lamps : by.rest).push(g);
+  });
+  const m = (l, cell) => l.length ? cluster(mergeGeometries(l), cell) : null;
+  return { paint: m(by.paint, 0.08), rest: m(by.rest, 0.12), lamps: m(by.lamps, 0.03) };
+}
+
 export class TrafficFactory {
   constructor() {
     MATS.plate = plateMat('B AB 1234');
@@ -811,6 +868,14 @@ export class TrafficFactory {
       if (sport) t.userData.colors = sport.colors;
       t.add(shadowMesh(b.L, b.W));
       Object.assign(t.userData, { paint, tail });
+    }
+    // the far-away stand-in, from a coarse second build of the same car
+    const u = t.userData;
+    if (u.paint && !u.isPolice) {
+      let src = t;
+      const sport = CARS.find((c) => c.id === kind), b = sport ? sport.body : TRAFFIC_BODIES[kind];
+      if (b) { COARSE = true; try { src = assemble(b, { paint: u.paint, roof: u.paint, tail: u.tail, plate: MATS.plate }, false, false); } finally { COARSE = false; } }
+      u.lod = lodGeometry(src, u.paint, u.roof || u.paint);
     }
     return (this.templates[kind] = t);
   }
@@ -838,8 +903,22 @@ export class TrafficFactory {
     for (const w of u.wheels) wheels.push(find(t, car, w));
     for (const k of ['l', 'r']) for (const m of u.ind[k]) ind[k].push(find(t, car, m));
     car.userData = { ...u, paint, tail, boxM, blue, wheels, ind, front: [] };
+    if (u.lod) {
+      const lo = new THREE.Group(), hi = [...car.children]; lo.name = 'lod';
+      if (u.lod.paint) lo.add(new THREE.Mesh(u.lod.paint, paint));
+      if (u.lod.rest) lo.add(new THREE.Mesh(u.lod.rest, LOD_MATS.rest));
+      if (u.lod.lamps) lo.add(new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps));
+      lo.visible = false; car.add(lo);
+      const shadow = hi.filter((o) => o.isMesh && o.material.transparent && o.material.map);
+      car.userData.lo = lo; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false;
+    }
     return car;
   }
+}
+/** show the far-away stand-in (true) or the full car (false) */
+export function setFar(car, far) {
+  const u = car.userData; if (!u.lo || u.far === far) return;
+  u.far = far; u.lo.visible = far; for (const o of u.hi) o.visible = !far;
 }
 export const TRAFFIC_KINDS = ['compact', 'sedan', 'wagon', 'suv', 'van', 'city', 'hatch', 'mpv', 'crossover', 'bus', 'coupe'];
 // how common each everyday car is (vans and trucks are picked separately)

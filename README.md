@@ -40,11 +40,17 @@ Gamepads (stick + triggers) work too.
 Play in landscape or upright; the camera and the menus adapt to how you hold the phone:
 
 - **Steering**: ◀ ▶ buttons bottom left (slide your thumb between them), or switch to **tilt steering** in Settings. The buttons (and the keyboard) wind the wheel in like a real one (`src/steering.js`): a tap is a small correction you can place within a lane, holding it builds up to full lock, more gently the faster you go, and letting go centres it quickly. Tilt and gamepad sticks stay direct.
-- **Gas** is automatic by default; **BRAKE** is bottom right. Settings > Gas > *Gas pedal* adds a separate gas pedal.
+- **GAS** and **BRAKE** pedals are bottom right. Settings > Gas > *Automatic* drives the gas for you, so you only brake.
 - Small buttons on the right edge: pause, camera, Lichthupe, next radio station, and ↻ to recover after a spin.
 - Vibration on crashes (can be turned off), fullscreen, screen kept awake while driving.
 - Graphics are on **Auto**: if the phone cannot keep up, quality steps down by itself.
 - It works offline and can be installed from the browser as an app, or use the Android APK.
+
+## Game modes
+
+- **Autobahn** (PLAY): the endless Autobahn with no speed limit. On Normal traffic the lanes fill with dense packs of cars at different speeds that change lanes into gaps: weave through them at speed. Passing between two cars at once scores a SQUEEZE bonus.
+- **Race track**: eight real circuits, built from measured centre lines, track widths and racing lines: Spa-Francorchamps, Monza, Silverstone, Suzuka (with the crossover bridge), Nürburgring GP, Hockenheim, Zandvoort (with its banked turns) and Spielberg. Kerbs on the corners, gravel traps where there is room, armco and concrete walls, a pit lane, grid boxes and a start gantry with five red lights. **Race** seven rivals over three laps from the back of the grid, or run a **solo** time trial; your best lap per track is saved. Layouts: TUMFTM racetrack-database (LGPL-3.0); the elevation is approximate.
+- **Landstraße**: an endless two-lane country road over hills, through forests, fields, villages and towns with an Ortstafel at each, and up into the mountains with chains of hairpins (Kehren) and guard rails on the drop side. Oncoming traffic, tractors and lorries; points for speed, hairpins, overtakes and near misses.
 
 ## What is in it
 
@@ -95,6 +101,10 @@ src/land.js                 country roads: exits, Landstraße, Kreisstraßen, Fe
 src/pace.js                 how much faster than the speedometer the world goes by
 src/speedfx.js              wind streaks and radial blur at speed
 src/traffic.js              traffic AI
+src/course.js               shared pieces for the closed courses (path, road strips, materials, walls)
+src/track.js                race track mode: circuits, grid, lights, laps, AI rivals
+src/country.js              Landstraße mode: endless country road, hills, villages, hairpins
+assets/tracks/              circuit data (from the TUMFTM racetrack-database, LGPL-3.0)
 src/sky.js                  sky, day/night, weather, precipitation
 src/audio.js                audio graph and sound effects
 src/engine-worklet.js       engine synthesiser

@@ -119,8 +119,8 @@ export class Vehicle {
     let target = inp.steer * dmax + (this.flats ? Math.sin(this.s * 0.9) * 0.012 * this.flats * Math.min(1, au / 20) : 0);   // flat tyres tug the wheel
     if (env.assist && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) < 0.3 && au > 3) {
       // hands-off: a driver keeping the car straight down the road
-      const rd = clamp(-this.psi * 2.2, -0.35, 0.35);
-      target = clamp((rd + (rd - this.r) * 0.6) * wb / au, -dmax * 0.8, dmax * 0.8);
+      const kg = env.straighten ?? 6, rd = clamp(-this.psi * kg, -0.35 * kg / 2.2, 0.35 * kg / 2.2);   // let go and it snaps straight: quick lane darts settle crisply
+      target = clamp((rd + (rd - this.r) * (env.damp ?? 0.8)) * wb / au, -dmax * 0.8, dmax * 0.8);
     } else if (env.assist && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) >= 0.3 && Math.abs(beta) < 0.75 && au > 5) {
       // hands-off in a slide: catch it with opposite lock, like a driver would
       target = clamp(beta * 0.9 - this.r * 0.08, -0.3, 0.3);
@@ -163,6 +163,8 @@ export class Vehicle {
     const cr = Math.cos(dR), sr = Math.sin(dR);
     const FX = FxF * cd - FyF * sd + FxR * cr - FyR * sr - this.kd * u * Math.abs(u) - (au > 0.3 ? sgn(u) * (0.012 + 0.055 * (this.flats || 0) + surfDrag * (0.5 + au / 20) * Math.min(1, au / 3)) * m * G : 0);
     const FY = FxF * sd + FyF * cd + FxR * sr + FyR * cr;
+    // hills: gravity along the car (env.grade gives the rise per metre in the direction the car points)
+    const FXg = env.grade ? -m * G * env.grade(this.x, this.s, this.psi) : 0;
     let Mz = a * (FxF * sd + FyF * cd) - b * (FxR * sr + FyR * cr);
     // uneven grip left/right: the side that grips more pulls harder
     const sF = (muFL - muFR) / (muFL + muFR + 1e-6), sR = (muRL - muRR) / (muRL + muRR + 1e-6);
@@ -177,7 +179,7 @@ export class Vehicle {
     }
 
     // integrate
-    this.vx += (FX * fx + FY * rx) / m * h; this.vs += (FX * fs + FY * rs) / m * h; this.r += Mz / this.I * h;
+    this.vx += ((FX + FXg) * fx + FY * rx) / m * h; this.vs += ((FX + FXg) * fs + FY * rs) / m * h; this.r += Mz / this.I * h;
     if (this.speed < 0.3 && inp.throttle < 0.05) { this.vx *= 0.8; this.vs *= 0.8; this.r *= 0.8; }
     this.psi += this.r * h; if (this.psi > Math.PI) this.psi -= 2 * Math.PI; else if (this.psi < -Math.PI) this.psi += 2 * Math.PI;
     this.x += this.vx * h * PACE; this.s += this.vs * h * PACE;
