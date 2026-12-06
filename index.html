@@ -38,6 +38,8 @@
   </div>
   <div id="radio-pop" class="radio-pop"><i class="ant"></i><b id="rp-station"></b><span id="rp-track"></span></div>
   <div id="h-police" class="police hidden"><i class="lights"></i><b>POLIZEI</b><span id="h-police-t"></span><u><i id="h-police-bar"></i></u></div>
+  <div id="h-race" class="race hidden"><b id="h-race-a"></b><span id="h-race-b"></span><span id="h-race-c"></span></div>
+  <div id="h-lights" class="lights5 hidden"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="h-slip" class="slip hidden">SLIDE</div>
   <div id="toasts"></div>
   <button id="h-waive" class="waive hidden"><span class="play">▶</span> Waive the fine</button>
@@ -45,7 +47,7 @@
 
 <!-- ============ TUTORIAL ============ -->
 <div id="tutorial" class="tut hidden"><div class="tut-box">
-  <div class="tut-step" data-step="0"><div class="tiny">1 / 3</div><h2>HOW TO DRIVE</h2><p>Steer with the ◀ ▶ buttons (or tilt the phone, see Settings). Gas is automatic; hold BRAKE to slow down. On a keyboard: W A S D.</p></div>
+  <div class="tut-step" data-step="0"><div class="tiny">1 / 3</div><h2>HOW TO DRIVE</h2><p>Steer with the ◀ ▶ buttons (or tilt the phone, see Settings). Hold GAS to accelerate and BRAKE to slow down (automatic gas is in Settings). On a keyboard: W A S D.</p></div>
   <div class="tut-step hidden" data-step="1"><div class="tiny">2 / 3</div><h2>TRAFFIC &amp; POINTS</h2><p>Speed and close passes score points. Flash your lights (✦ or F) and slow cars move over. Take an Ausfahrt to explore country roads, villages and off-road tracks. Money from each run unlocks new cars.</p></div>
   <div class="tut-step hidden" data-step="2"><div class="tiny">3 / 3</div><h2>THE POLIZEI</h2><p>Hit a car and drive on, or race past a speed camera, and a patrol car comes. Follow it when it shows BITTE FOLGEN and stop behind it: just a fine. Run, and it becomes a chase with a helicopter, SEK vans and spike strips.</p></div>
   <div class="row"><button id="tut-skip" class="grow">SKIP</button><button id="tut-next" class="grow primary">NEXT</button></div>
@@ -55,7 +57,8 @@
 <section id="s-main" class="screen">
   <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>Keine Geschwindigkeitsbegrenzung. Meistens.</p></header>
   <nav class="menu">
-    <button data-go="play" class="primary">PLAY<small>Freie Fahrt</small></button>
+    <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · Freie Fahrt</small></button>
+    <div class="row modes"><button data-go="tracks" class="grow">RACE TRACK<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow"><span data-noi18n>LANDSTRASSE</span><small>Endless country road</small></button></div>
     <button data-go="garage">GARAGE<small id="m-car">—</small></button>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
     <button data-go="settings">SETTINGS<small>Audio · graphics · world</small></button>
@@ -65,6 +68,15 @@
   <aside class="mside"><div class="money"><span id="m-money" data-noi18n>0 €</span></div>
     <div class="tiny">DAILY MISSIONS</div><ul id="m-missions" class="missions"></ul></aside>
   <footer class="hint"><span id="m-best"></span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>F</kbd> Lichthupe · <kbd>H</kbd> horn · <kbd>C</kbd> camera / cockpit · <kbd>R</kbd> recover · <kbd>Q</kbd><kbd>E</kbd> radio · <kbd>Esc</kbd> pause</span></footer>
+</section>
+
+<!-- ============ RACE TRACKS ============ -->
+<section id="s-tracks" class="screen center hidden">
+  <div class="panel tracks"><div class="tiny">RACE TRACK</div><h2>Rennstrecke</h2>
+    <div class="row seg"><button id="tr-solo" class="grow">SOLO<small>Time trial</small></button><button id="tr-race" class="grow">RACE<small>7 rivals · 3 laps</small></button></div>
+    <ul id="tr-list" class="trlist"></ul>
+    <nav class="menu small"><button data-go="play" data-mode="track" class="primary">START</button><button data-go="main">BACK</button></nav>
+    <div class="muted tiny" data-noi18n>Track layouts: TUMFTM racetrack-database (LGPL-3.0). Elevation approximate.</div></div>
 </section>
 
 <!-- ============ GARAGE ============ -->
@@ -137,7 +149,7 @@
     <h2>Controls</h2>
     <div class="form">
       <label>Steering<select data-set="controls"><option value="buttons">Touch buttons</option><option value="tilt">Tilt the phone</option></select></label>
-      <label>Gas<select data-set="gas"><option value="auto">Automatic (brake to slow)</option><option value="pedal">Gas pedal</option></select></label>
+      <label>Gas<select data-set="gas"><option value="pedal">Gas pedal</option><option value="auto">Automatic (brake to slow)</option></select></label>
       <label>Vibration<select data-set="haptics"><option value="1">On</option><option value="0">Off</option></select></label>
     </div>
     <h2>More</h2>

@@ -146,6 +146,8 @@ function drawTextPanel(g, lines) {
 export class World {
   constructor(scene) {
     this.scene = scene;
+    // remember everything the Autobahn puts in the scene, so the race tracks and the Landstraße can hide it
+    const add = scene.add.bind(scene); this.sceneObjs = []; scene.add = (...o) => { this.sceneObjs.push(...o); return add(...o); };
     this.frame = new THREE.Group(); scene.add(this.frame);         // everything that sits at a fixed road position
     this.s = 0; this.factory = null; this.weather = null; this.policeActive = false;
     this.zones = []; this.blitzers = []; this.events = []; this.closures = []; this.spills = []; this.obstacles = [];
@@ -153,7 +155,9 @@ export class World {
     this._mats(); this._road(); this._rails(); this._scenery(); this._pools();
     this.land = new Land(this);
     this.reset();
+    scene.add = add;
   }
+  setVisible(v) { for (const o of this.sceneObjs) { if (o === this.frame) { for (const c of o.children) if (!c.userData.keep) c.visible = v; } else o.visible = v; } }
 
   _mats() {
     this.m = {
