@@ -186,6 +186,9 @@ function treesMesh(list) {
 }
 
 /* ------------------------------ the build ------------------------------ */
+let DETAIL = 1;
+/** fewer whole trees on low quality (0.5) */
+export function setSceneryDetail(f) { DETAIL = f; }
 export function surroundings(T) {
   const P = T.path, n = P.n, def = T.def, env = ENV[def.id] || ENV.spa, g = T.group, M = mats(), R = rng(n * 131 + 7);
   const add = (o) => { if (o) g.add(o); return o; };
@@ -332,7 +335,7 @@ export function surroundings(T) {
       const [h0, h1] = env.treeH, th = (h0 + (h1 - h0) * R()) * hh * (kind === 3 ? 0.35 : 1);
       trees.push({ x: tx, s: ts, y: sample(GH, tx, ts), h: th, w: 0.85 + R() * 0.35, r: R() * 6.28, b: 0.8 + R() * 0.35, t: R(), kind });
     }
-    const CAP = 10000; let list = trees; if (list.length > CAP) { const f = CAP / list.length; list = list.filter(() => R() < f); }
+    const CAP = Math.round(10000 * DETAIL); let list = trees; if (list.length > CAP) { const f = CAP / list.length; list = list.filter(() => R() < f); }
     T.treeCount = list.length;
     add(treesMesh(list));
   }

@@ -29,6 +29,7 @@ import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics 
 import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
 import { Track, TRACKS } from './track.js';
+import { setSceneryDetail } from './scenery.js';
 import { Country } from './country.js';
 
 const $ = (id) => document.getElementById(id);
@@ -62,6 +63,7 @@ function setupQuality() {
   const saver = settings.quality === 'saver', q = settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
   const dpr = (saver ? 0.8 : 1) * Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1));
   renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
+  setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (composer) { composer.dispose(); composer = null; blurPass = null; }
   if (q !== 'low') {
