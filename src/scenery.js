@@ -357,7 +357,7 @@ export function surroundings(T) {
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const ring = add(new THREE.Mesh(geo, M.far)); ring.frustumCulled = false;
-    if (env.sea !== undefined) { const sea = add(new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), M.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(cx, hRef + env.sea, -cs); }
+    if (env.sea !== undefined) { const sea = add(new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), M.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(cx, Math.min(hRef + env.sea, hMin - 2.5), -cs); }
     if (env.sky) skyline(T, env.sky, cx, cs, Rt, hRef);
   }
   add(B.mesh(M.built));
