@@ -3,19 +3,20 @@
 // profiles in assets/tracks are approximations pinned to the real corners (Eau Rouge, the
 // Spielberg climb, Suzuka's crossover bridge, Zandvoort's banked turns).
 import * as THREE from 'three';
-import { Path, courseMats, canvasTex, forest, courseWalls, rng, clamp, lerp } from './course.js';
+import { Path, courseMats, canvasTex, courseWalls, rng, clamp, lerp } from './course.js';
 import { sat, resolve } from './physics.js';
 import { CARS } from './specs.js';
+import { surroundings } from './scenery.js';
 
 export const TRACKS = [
-  { id: 'spa', name: 'Spa-Francorchamps', country: 'Belgium', flag: '🇧🇪', trees: 1.0, pine: 0.7, ground: [0.29, 0.42, 0.2] },
-  { id: 'monza', name: 'Monza', country: 'Italy', flag: '🇮🇹', trees: 1.1, pine: 0.05, ground: [0.33, 0.45, 0.22] },
-  { id: 'silverstone', name: 'Silverstone', country: 'Great Britain', flag: '🇬🇧', trees: 0.3, pine: 0.1, ground: [0.32, 0.47, 0.24] },
-  { id: 'suzuka', name: 'Suzuka', country: 'Japan', flag: '🇯🇵', trees: 0.8, pine: 0.4, ground: [0.3, 0.45, 0.22], wheel: true },
-  { id: 'nuerburgring', name: 'Nürburgring GP', country: 'Germany', flag: '🇩🇪', trees: 0.8, pine: 0.85, ground: [0.3, 0.43, 0.21], castle: true },
-  { id: 'hockenheim', name: 'Hockenheimring', country: 'Germany', flag: '🇩🇪', trees: 1.0, pine: 0.6, ground: [0.31, 0.44, 0.22], stadium: true },
-  { id: 'zandvoort', name: 'Zandvoort', country: 'Netherlands', flag: '🇳🇱', trees: 0.25, pine: 0.5, ground: [0.62, 0.58, 0.42], dunes: true },
-  { id: 'spielberg', name: 'Spielberg', country: 'Austria', flag: '🇦🇹', trees: 0.6, pine: 0.8, ground: [0.31, 0.46, 0.22], alps: true },
+  { id: 'spa', name: 'Spa-Francorchamps', country: 'Belgium', flag: '🇧🇪' },
+  { id: 'monza', name: 'Monza', country: 'Italy', flag: '🇮🇹' },
+  { id: 'silverstone', name: 'Silverstone', country: 'Great Britain', flag: '🇬🇧' },
+  { id: 'suzuka', name: 'Suzuka', country: 'Japan', flag: '🇯🇵', wheel: true },
+  { id: 'nuerburgring', name: 'Nürburgring GP', country: 'Germany', flag: '🇩🇪', castle: true },
+  { id: 'hockenheim', name: 'Hockenheimring', country: 'Germany', flag: '🇩🇪', stadium: true },
+  { id: 'zandvoort', name: 'Zandvoort', country: 'Netherlands', flag: '🇳🇱', dunes: true },
+  { id: 'spielberg', name: 'Spielberg', country: 'Austria', flag: '🇦🇹', alps: true },
 ];
 const KMH = 3.6, G = 9.81;
 // cars the AI drives (looks only: they all get the player's car's performance, scaled by skill)
@@ -137,9 +138,9 @@ export class Track {
     }
     adGeo.forEach((l, k) => { for (const geo of l) { const uv = geo.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setX(q, q % 2); add(geo, M.ads[k]); } });
 
+    this.keep = [];
     this._startArea(add, M);
-    this._terrain(add);
-    this._scenery(R);
+    surroundings(this);
   }
 
   _startArea(add, M) {
@@ -187,74 +188,9 @@ export class Track {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(len * scale + 2, 0.25, steps * 1.6 + 3), this.standRoof); roof.position.set(0, steps * 0.9 + 4.5, steps * 0.8); roof.rotation.x = -0.08; st.add(roof);
     for (const x of [-len / 2, 0, len / 2]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.4, steps * 0.9 + 4.5, 0.4), this.standRoof); c.position.set(x * scale, (steps * 0.9 + 4.5) / 2, steps * 1.6); st.add(c); }
     st.position.copy(base); st.rotation.y = -P.heading(i) + sd * Math.PI / 2; g.add(st);
+    this.keep && this.keep.push({ x: base.x, s: -base.z, r: len * scale / 2 + 12 });
   }
 
-  // ground around the track: heights blend between the nearby parts of the track, dropped just under
-  // the run-off so the grass ribbons sit on it; further out the land rolls gently
-  _terrain(add) {
-    const P = this.path, n = P.n, def = this.def;
-    let x0 = Infinity, x1 = -Infinity, s0 = Infinity, s1 = -Infinity; for (let i = 0; i < n; i++) { x0 = Math.min(x0, P.X[i]); x1 = Math.max(x1, P.X[i]); s0 = Math.min(s0, P.S[i]); s1 = Math.max(s1, P.S[i]); }
-    const pad = 700; x0 -= pad; x1 += pad; s0 -= pad; s1 += pad;
-    const C = 50, bucket = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(P.X[i] / C) + ',' + Math.floor(P.S[i] / C); let l = bucket.get(k); if (!l) bucket.set(k, (l = [])); l.push(i); }
-    const near = (x, s, r) => { const out = []; const R = Math.ceil(r / C); const cx = Math.floor(x / C), cs = Math.floor(s / C); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const l = bucket.get((cx + a) + ',' + (cs + b)); if (l) out.push(...l); } return out; };
-    this.nearIdx = near;
-    let hMin = Infinity; for (const h of P.H) hMin = Math.min(hMin, h);
-    const cell = 18, nx = Math.ceil((x1 - x0) / cell), ns = Math.ceil((s1 - s0) / cell);
-    const pos = new Float32Array((nx + 1) * (ns + 1) * 3), col = new Float32Array((nx + 1) * (ns + 1) * 3), idx = [];
-    const gc = new THREE.Color().setRGB(...def.ground), c = new THREE.Color();
-    const hill = (x, s) => 6 * Math.sin(x / 310 + 1.3) * Math.sin(s / 270) + 4 * Math.sin(x / 130 + s / 170) + (def.alps ? 60 * Math.max(0, Math.sin(x / 900) * Math.sin(s / 700 + 1)) : 0) + (def.dunes ? 3 * Math.sin(x / 40) * Math.sin(s / 55) : 0);
-    this.groundAt = (x, s) => {
-      let wsum = 0, hsum = 0, dmin = 1e9, hnear = 0, lim = 0;
-      for (const i of near(x, s, 260)) { const d = Math.hypot(P.X[i] - x, P.S[i] - s); if (d > 260) continue; const w = 1 / (d * d + 400); wsum += w; hsum += w * P.H[i]; if (d < dmin) { dmin = d; hnear = P.H[i]; lim = Math.max(this.barL[i], this.barR[i]); } }
-      const base = wsum ? hsum / wsum : hMin, far = clamp((dmin - 40) / 300, 0, 1);
-      let h = lerp(base, hMin - 4, wsum ? 0 : 1) + hill(x, s) * far;
-      if (dmin < lim + 22) h = Math.min(h, hnear - 0.4 + Math.max(0, dmin - lim - 4) * 0.25);
-      return h;
-    };
-    for (let a = 0; a <= ns; a++) for (let b = 0; b <= nx; b++) {
-      const k = a * (nx + 1) + b, x = x0 + b * cell, s = s0 + a * cell, h = this.groundAt(x, s);
-      pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = -s;
-      const v = Math.sin(x * 0.013) * Math.sin(s * 0.011) * 0.08 + Math.sin(x * 0.05 + s * 0.04) * 0.04;
-      c.copy(gc).multiplyScalar(0.92 + v); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
-      if (a < ns && b < nx) idx.push(k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1);
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const t = add(geo, courseMats().terrain, true);
-    // beyond: a wide flat apron and a ring of hills on the horizon
-    const cx = (x0 + x1) / 2, cs = (s0 + s1) / 2, rad = Math.hypot(x1 - x0, s1 - s0) / 2;
-    const ap = new THREE.Mesh(new THREE.RingGeometry(rad * 0.6, rad + 6000, 48, 1), new THREE.MeshLambertMaterial({ color: gc.clone().multiplyScalar(0.85) })); ap.rotation.x = -Math.PI / 2; ap.position.set(cx, hMin - 6, -cs); this.group.add(ap);
-    const hillTex = canvasTex(2048, 128, (q, w, h) => { q.clearRect(0, 0, w, h); q.fillStyle = '#fff'; q.beginPath(); q.moveTo(0, h);
-      for (let x = 0; x <= w; x += 8) { const a = x / w * Math.PI * 2, amp = def.alps ? 2.2 : def.dunes ? 0.4 : 1; q.lineTo(x, h - 20 - amp * (30 + 30 * Math.sin(a * 3 + 1) + 18 * Math.sin(a * 7 + 2) + 9 * Math.sin(a * 17) + 5 * Math.sin(a * 41))); }
-      q.lineTo(w, h); q.fill(); }, false);
-    hillTex.wrapS = THREE.RepeatWrapping;
-    const hills = new THREE.Mesh(new THREE.CylinderGeometry(rad + 3000, rad + 3000, 500, 48, 1, true), new THREE.MeshBasicMaterial({ map: hillTex, color: def.alps ? 0x3e5a4a : 0x34503a, transparent: true, alphaTest: 0.5, side: THREE.BackSide, fog: false }));
-    hills.position.set(cx, hMin + 200, -cs); this.group.add(hills);
-    this.center = { x: cx, s: cs, r: rad };
-  }
-
-  _scenery(R) {
-    const P = this.path, n = P.n, def = this.def, trees = [];
-    const clearOf = (x, s, d) => { for (const i of this.nearIdx(x, s, d + 30)) { const lim = Math.max(this.barL[i], this.barR[i]); if (Math.hypot(P.X[i] - x, P.S[i] - s) < lim + d) return false; } return true; };
-    const N = Math.round(2600 * def.trees);
-    for (let k = 0; k < N * 3 && trees.length < N; k++) {
-      const i = (R() * n) | 0, sd = R() < 0.5 ? -1 : 1, dist = (sd < 0 ? this.barL[i] : this.barR[i]) + 8 + Math.pow(R(), 1.6) * 260;
-      const x = P.X[i] + P.TS[i] * sd * dist, s = P.S[i] - P.TX[i] * sd * dist;
-      if (!clearOf(x, s, 7)) continue;
-      // clumps: woods, not a sprinkle
-      const wood = Math.sin(x / 90 + 2) * Math.sin(s / 110) > -0.25 || def.trees > 0.9;
-      if (!wood && R() < 0.75) continue;
-      trees.push({ x, s, y: this.groundAt(x, s), size: 0.8 + R() * 0.7, kind: R() < def.pine ? 1 : 0 });
-    }
-    this.group.add(forest(trees));
-    // landmarks
-    const far = (k, d) => { const i = P.idx(k); return { i, x: P.X[i] + P.TS[i] * d, s: P.S[i] - P.TX[i] * d }; };
-    if (def.wheel) this._ferris(far(-60, -this.pitSide * 160));
-    if (def.castle) this._castle(far(Math.round(n * 0.3), 420));
-    if (def.stadium) { for (let k = Math.round(n * 0.84); k < n - 4; k += 26) { const sd = this.ks[k] > 0 ? -1 : 1; this._stand(k, sd, 40, 1.1); this._stand(k, -sd, 30, 1); } }
-    // a few grandstands at the big corners
-    const ks = this.ks; const corners = []; for (let i = 0; i < n; i++) if (Math.abs(ks[i]) > 1 / 60 && Math.abs(ks[i]) >= Math.abs(ks[P.idx(i - 1)]) && Math.abs(ks[i]) >= Math.abs(ks[P.idx(i + 1)])) corners.push(i);
-    for (const i of corners.slice(0, 5)) { const sd = ks[i] > 0 ? -1 : 1; if ((sd < 0 ? this.barL[i] : this.barR[i]) > 14 && !this.bridge[i]) this._stand(i, sd, 26, 1); }
-  }
   _ferris(p) {
     const g = new THREE.Group(), M = courseMats(), r = 28;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.5, 8, 48), M.white); g.add(ring);
@@ -263,13 +199,13 @@ export class Track {
     for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.7, r + 6, 0.7), M.steel); leg.position.set(sd * 9, -(r + 6) / 2 + 1, 0); leg.rotation.z = -sd * 0.3; g.add(leg); }
     g.position.set(p.x, this.groundAt(p.x, p.s) + r + 5, -p.s); g.rotation.y = 0.6; this.group.add(g);
   }
-  _castle(p) {   // a ruined keep on the hill above the track
+  _castle(p, y) {   // Nürburg: a keep and curtain wall on top of its hill
     const g = new THREE.Group(), stone = new THREE.MeshLambertMaterial({ color: 0x8b8478, flatShading: true });
     const keep = new THREE.Mesh(new THREE.CylinderGeometry(7, 8, 26, 10), stone); keep.position.y = 13; g.add(keep);
     for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2.2, 2), stone); const a = k / 10 * Math.PI * 2; m.position.set(Math.cos(a) * 6.8, 27, Math.sin(a) * 6.8); g.add(m); }
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(46, 8, 2.5), stone); wall.position.set(18, 4, 10); g.add(wall);
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(60, 30, 14), new THREE.MeshLambertMaterial({ color: 0x3f5a2e, flatShading: true })); hill.position.y = -14; g.add(hill);
-    g.position.set(p.x, this.groundAt(p.x, p.s) + 14, -p.s); this.group.add(g);
+    for (const [x, z, w, r] of [[18, 10, 46, 0], [-12, 14, 30, 1.2], [4, -16, 40, -0.4]]) { const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 9, 2.5), stone); wall.position.set(x, 3, z); wall.rotation.y = r; g.add(wall); }
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4, 14, 8), stone); tw.position.set(-22, 6, -4); g.add(tw);
+    g.position.set(p.x, y - 1.5, -p.s); this.group.add(g);
   }
 
   /* ----------------------------- queries ----------------------------- */
