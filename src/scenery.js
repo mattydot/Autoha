@@ -308,10 +308,10 @@ export function surroundings(T) {
     const cp = new Float32Array(NV * 3), cc = new Float32Array(NV * 3), cg = col(env.canopy), cidx = [];
     for (let k = 0; k < NV; k++) {
       const x = pos[k * 3], s = -pos[k * 3 + 2], nv = fbm(x / 60, s / 60, 95, 3);
-      cp[k * 3] = x; cp[k * 3 + 2] = pos[k * 3 + 2]; cp[k * 3 + 1] = GH[k] - 1 + env.canopyH * sst(0.05, 0.75, W[k]) * (0.78 + 0.4 * nv);
+      cp[k * 3] = x; cp[k * 3 + 2] = pos[k * 3 + 2]; cp[k * 3 + 1] = GH[k] - 1.5 + env.canopyH * sst(0.55, 0.95, W[k]) * (0.72 + 0.35 * nv);
       c.copy(cg).multiplyScalar(0.78 + 0.5 * nv); c.offsetHSL((fbm(x / 200, s / 200, 96, 2) - 0.5) * 0.05, 0, 0); cc[k * 3] = c.r; cc[k * 3 + 1] = c.g; cc[k * 3 + 2] = c.b;
     }
-    for (let a = 0; a < ns; a++) for (let b = 0; b < nx; b++) { const k = a * (nx + 1) + b; if (Math.max(W[k], W[k + 1], W[k + nx + 1], W[k + nx + 2]) > 0.06) cidx.push(k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1); }
+    for (let a = 0; a < ns; a++) for (let b = 0; b < nx; b++) { const k = a * (nx + 1) + b; if (Math.max(W[k], W[k + 1], W[k + nx + 1], W[k + nx + 2]) > 0.55) cidx.push(k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1); }
     if (cidx.length) { const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cgeo.setAttribute('color', new THREE.BufferAttribute(cc, 3)); cgeo.setAttribute('uv', new THREE.BufferAttribute(uv.slice(), 2)); cgeo.setIndex(cidx); cgeo.computeVertexNormals(); add(new THREE.Mesh(cgeo, M.canopy)); }
 
     // whole trees: along the edges of the woods, and single trees and hedgerows out in the fields
@@ -324,7 +324,7 @@ export function surroundings(T) {
       if (d < lim + 10) continue;
       const pd = sample(GP, tx, ts) > 0.1, e = sample(GE, tx, ts), w = woodAt(tx, ts, d, lim, e, pd);
       let p, kind = -1, hh = 1;
-      if (w > 0.8) p = 0.012; else if (w > 0.05) p = 0.85;
+      if (w > 0.94) p = 0.012; else if (w > 0.05) p = 0.88;
       else { if (pd || d > 1400) continue; const hg = hedge(tx, ts) && d > lim + 40; p = hg ? 0.55 : env.solo * (d < 500 ? 1 : 0.5); if (hg) { kind = R() < 0.6 ? 3 : 0; hh = 0.45; } }
       if (R() > p) continue;
       if (kept(tx, ts, 4)) continue;
@@ -332,7 +332,7 @@ export function surroundings(T) {
       const [h0, h1] = env.treeH, th = (h0 + (h1 - h0) * R()) * hh * (kind === 3 ? 0.35 : 1);
       trees.push({ x: tx, s: ts, y: sample(GH, tx, ts), h: th, w: 0.85 + R() * 0.35, r: R() * 6.28, b: 0.8 + R() * 0.35, t: R(), kind });
     }
-    const CAP = 9000; let list = trees; if (list.length > CAP) { const f = CAP / list.length; list = list.filter(() => R() < f); }
+    const CAP = 10000; let list = trees; if (list.length > CAP) { const f = CAP / list.length; list = list.filter(() => R() < f); }
     T.treeCount = list.length;
     add(treesMesh(list));
   }
@@ -368,11 +368,11 @@ export function surroundings(T) {
 function skyline(T, sky, cx, cs, Rt, hRef) {
   const tex = canvasTex(2048, 256, (q, w, h) => {
     q.clearRect(0, 0, w, h);
-    const amp = sky.amp, top = (x) => { const a = x / w * Math.PI * 2; return h - 30 - amp * (34 + 30 * Math.sin(a * 3 + 1) + 20 * Math.sin(a * 7 + 2) + 11 * Math.sin(a * 17) + 6 * Math.sin(a * 41 + 0.5) + (sky.snow ? 14 * Math.abs(Math.sin(a * 23)) : 0)); };
+    const amp = sky.amp, top = (x) => { const a = x / w * Math.PI * 2; return h - 30 - amp * (34 + 30 * Math.sin(a * 3 + 1) + 20 * Math.sin(a * 7 + 2) + 11 * Math.sin(a * 17) + 6 * Math.sin(a * 41 + 0.5)); };
     const shape = (dy) => { q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w; x += 4) q.lineTo(x, top(x) + dy); q.lineTo(w, h); q.closePath(); q.fill(); };
-    q.fillStyle = sky.col; shape(0);
-    if (sky.snow) { q.save(); q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w; x += 4) q.lineTo(x, top(x)); q.lineTo(w, h); q.closePath(); q.clip();
-      q.fillStyle = '#eef2f6'; q.fillRect(0, 0, w, h); q.fillStyle = sky.col; q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w; x += 4) { const t = top(x); q.lineTo(x, t + 10 + 26 * Math.max(0, (h - 30 - t) / (amp * 100) - 0.35) * 2 + 8 * Math.sin(x * 0.11)); } q.lineTo(w, h); q.closePath(); q.fill(); q.restore(); }
+    const gr = q.createLinearGradient(0, h - 30 - sky.amp * 110, 0, h - 30);
+    gr.addColorStop(0, sky.snow ? '#e6ecf2' : sky.col); gr.addColorStop(sky.snow ? 0.3 : 0.5, sky.col); gr.addColorStop(1, sky.col);
+    q.fillStyle = gr; shape(0);
   }, false);
   const from = sky.from ?? 0, to = sky.to ?? 360, rad = clamp(5650 - Rt, 3600, 5200);
   const m = thinFog(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, side: THREE.BackSide, depthWrite: false }));
