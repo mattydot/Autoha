@@ -191,3 +191,29 @@ export const CARS = [
     },
   },
 ];
+
+// Chassis numbers that decide how each car turns (src/vehicle.js).
+//  grip:     most lateral grip on dry tarmac, in g. Grip caps how fast the car can bend its path, so its
+//            turn rate falls along 1/speed: rate (rad/s) = grip * 9.81 / speed.
+//  aero:     downforce at 250 km/h as a share of the car's weight; it grows with speed squared up to
+//            aeroMax. The winged supercars and the hypercar get sharper on fast sweeps; saloons barely change.
+//  turnR:    smallest turning radius in metres (steering lock), so nothing spins on the spot at walking pace.
+//  steerLag: how quickly the wheels follow the steering (1 = a sports saloon; heavier cars are slower).
+//  yawI:     extra resistance to starting and stopping a rotation (tall, heavy SUVs feel it most).
+const CHASSIS = {
+  m3: { grip: 1.01, aero: 0.05, aeroMax: 0.08, turnR: 5.8, steerLag: 1.0, yawI: 1.0 },
+  rs6: { grip: 1.05, aero: 0.04, aeroMax: 0.07, turnR: 6.0, steerLag: 1.15, yawI: 1.05 },
+  maybach: { grip: 0.9, aero: 0.02, aeroMax: 0.04, turnR: 6.5, steerLag: 1.4, yawI: 1.2 },
+  v10: { grip: 1.12, aero: 0.17, aeroMax: 0.22, turnR: 5.7, steerLag: 0.8, yawI: 0.92 },
+  v12: { grip: 1.1, aero: 0.2, aeroMax: 0.24, turnR: 6.2, steerLag: 0.75, yawI: 0.92 },
+  w16: { grip: 1.06, aero: 0.17, aeroMax: 0.24, turnR: 6.2, steerLag: 0.9, yawI: 0.95 },
+  r6: { grip: 1.0, aero: 0.05, aeroMax: 0.08, turnR: 5.4, steerLag: 0.9, yawI: 1.0 },
+  m5b: { grip: 1.0, aero: 0.05, aeroMax: 0.08, turnR: 6.1, steerLag: 1.05, yawI: 1.05 },
+  g4: { grip: 0.79, aero: 0, aeroMax: 0, turnR: 6.8, steerLag: 1.7, yawI: 1.3 },
+  kay: { grip: 1.07, aero: 0.04, aeroMax: 0.07, turnR: 6.1, steerLag: 1.2, yawI: 1.1 },
+  xm: { grip: 0.95, aero: 0.03, aeroMax: 0.05, turnR: 6.3, steerLag: 1.35, yawI: 1.15 },
+  dakar: { grip: 0.95, aero: 0.03, aeroMax: 0.05, turnR: 5.6, steerLag: 1.0, yawI: 1.0 },
+  gt3: { grip: 1.18, aero: 0.22, aeroMax: 0.3, turnR: 5.6, steerLag: 0.75, yawI: 0.92 },
+  gtb: { grip: 1.15, aero: 0.2, aeroMax: 0.28, turnR: 5.9, steerLag: 0.8, yawI: 0.95 },
+};
+for (const c of CARS) Object.assign(c, CHASSIS[c.id] || { grip: 1, aero: 0.05, aeroMax: 0.08, turnR: 6, steerLag: 1, yawI: 1 });

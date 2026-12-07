@@ -751,7 +751,7 @@ function updateGarageUI() {
   const s = veh.spec; if (!s || !carMesh) return; const ci = settings.colors[s.id] || 0;
   $('g-index').textContent = `${settings.car + 1} / ${CARS.length}`; $('g-name').textContent = s.name; $('g-sub').textContent = s.sub; $('g-engine').textContent = s.engine;
   $('g-ps').textContent = s.ps; $('g-vmax').textContent = s.vmax; $('g-acc').textContent = s.zeroTo100.toFixed(1);
-  $('g-b1').style.width = (s.vmax / 440 * 100) + '%'; $('g-b2').style.width = clamp((5.2 - s.zeroTo100) / 3 * 100, 10, 100) + '%'; $('g-b3').style.width = clamp((s.handling - 0.6) / 0.55 * 100, 10, 100) + '%';
+  $('g-b1').style.width = (s.vmax / 440 * 100) + '%'; $('g-b2').style.width = clamp((5.2 - s.zeroTo100) / 3 * 100, 10, 100) + '%'; $('g-b3').style.width = clamp((s.grip - 0.72) / 0.48 * 100, 10, 100) + '%';
   const box = $('g-colors'); box.innerHTML = '';
   s.colors.forEach((c, i) => { const b = document.createElement('button'); b.style.background = '#' + c.toString(16).padStart(6, '0'); if (i === ci) b.className = 'on';
     const have = career.paintOwned(s.id, i); if (!have) { b.classList.add('locked'); b.title = euro(PAINT_PRICE); }

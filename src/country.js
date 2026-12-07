@@ -54,7 +54,7 @@ export class Country {
     this.B = []; this.LIM = []; this.SOLID = []; this.RAIL = []; this.marks = [];   // per point: biome, speed limit, solid centre line, guard rail sides
     this.gen = { x: 0, s: 0, th: 0, h: 0, d: 0, k: 0, thG: 0, queue: [], vName: 0, grade: 0 };
     this.loc = { i: 0 }; this.built = 0; this.village_i = (this.R() * VILLAGES.length) | 0;
-    this.bucket = new Map(); this._farC = new Map();
+    this.bucket = new Map(); this._farC = new Map(); this.gLo = 0;
     this._plan('fields', 300);
     this._extend(1400);
   }
@@ -125,15 +125,20 @@ export class Country {
   _near(x, s, r) { const out = [], R = Math.ceil(r / 60), cx = Math.floor(x / 60), cs = Math.floor(s / 60); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const l = this.bucket.get((cx + a) + ',' + (cs + b)); if (l) for (const i of l) out.push(i); } return out; }
 
   _far(x, s) {
-    const key = Math.floor(x / 160) + ',' + Math.floor(s / 160), hit = this._farC.get(key); if (hit && hit.n === this.path.n) return { i: hit.i, d: Math.hypot(this.path.X[hit.i] - x, this.path.S[hit.i] - s) };
-    const P = this.path; let bd = 1e18, bi = 0; for (let i = 0; i < P.n; i += 4) { const d = (P.X[i] - x) ** 2 + (P.S[i] - s) ** 2; if (d < bd) { bd = d; bi = i; } }
-    this._farC.set(key, { i: bi, n: P.n }); return { i: bi, d: Math.sqrt(bd) };
+    const key = Math.floor(x / 160) + ',' + Math.floor(s / 160), hit = this._farC.get(key); if (hit && hit.n === this.path.n && hit.lo === this.gLo) return { i: hit.i, d: Math.hypot(this.path.X[hit.i] - x, this.path.S[hit.i] - s) };
+    const P = this.path; let bd = 1e18, bi = this.gLo; for (let i = this.gLo; i < P.n; i += 4) { const d = (P.X[i] - x) ** 2 + (P.S[i] - s) ** 2; if (d < bd) { bd = d; bi = i; } }
+    this._farC.set(key, { i: bi, n: P.n, lo: this.gLo }); return { i: bi, d: Math.sqrt(bd) };
   }
-  /** ground height: the road's height blended over the nearby road, hills and mountains away from it */
+  /** ground height: the road's height blended over the nearby road, hills and mountains away from it.
+   *  Only the road from gLo on counts (the stretch around the car and ahead): road left far behind can
+   *  pass close by at a very different height, and must not lift or sink the ground here. */
   groundAt(x, s) {
-    const P = this.path; let ws = 0, hs = 0, dmin = 1e9, hn = 0, bi = 0;
+    const P = this.path, lo = this.gLo; let ws = 0, hs = 0, dmin = 1e9, hn = 0, bi = 0, cut = 1e9;
     // the weights fade out towards the edge of the search radius, so nothing jumps where a road point drops out of it
-    for (const i of this._near(x, s, 240)) { const d = Math.hypot(P.X[i] - x, P.S[i] - s); if (d > 240) continue; const w = clamp((240 - d) / 90, 0, 1) / (d * d + 100); ws += w; hs += w * P.H[i]; if (d < dmin) { dmin = d; hn = P.H[i]; bi = i; } }
+    for (const i of this._near(x, s, 240)) { if (i < lo) continue; const d = Math.hypot(P.X[i] - x, P.S[i] - s); if (d > 240) continue; const w = clamp((240 - d) / 90, 0, 1) / (d * d + 100); ws += w; hs += w * P.H[i]; if (d < dmin) { dmin = d; hn = P.H[i]; bi = i; }
+      // the road is cut into the hillside: within 10 m of any road the ground stays below it, then a gentle
+      // bank (about 22°, so you can see across the inside of a bend) out to 40 m, and a steep mountainside beyond
+      cut = Math.min(cut, P.H[i] - 0.6 + clamp(d - 10, 0, 30) * 0.4 + Math.max(0, d - 40) * 1.2); }
     if (dmin > 1e8) { const f = this._far(x, s); dmin = f.d; hn = P.H[f.i]; bi = f.i; }
     const w0 = 0.15 / (240 * 240); hs += w0 * hn; ws += w0;
     const base = hs / ws, biome = this.B[bi] || 'fields';
@@ -141,6 +146,7 @@ export class Country {
     const n = Math.sin(x / 170 + 1.1) * Math.sin(s / 210 + 0.3) + 0.6 * Math.sin(x / 73 - s / 91) + 0.3 * Math.sin(x / 31 + s / 37);
     let h = base + amp * n * clamp((dmin - 20) / 160, 0, 1) + (biome === 'mountain' ? 40 * clamp((dmin - 60) / 300, 0, 1) : 0);
     if (dmin < 26) h = lerp(hn - 0.5, h, clamp((dmin - 9) / 17, 0, 1));
+    h = Math.min(h, cut);
     return { h, dmin, biome, i: bi };
   }
 
@@ -236,6 +242,7 @@ export class Country {
   }
   _stream(all) {
     const P = this.path, i = this.loc.i, px = P.X[i], ps = P.S[i];
+    this.gLo = Math.max(this.gLo, i - 300);      // road more than ~1.2 km behind no longer shapes the ground
     // keep the road generated well ahead in a straight line (switchbacks fold a lot of road into little distance)
     let guard = 0; while (Math.hypot(P.X[P.n - 1] - px, P.S[P.n - 1] - ps) < 1300 && guard++ < 50) this._extend(this.gen.d + 400);
     // road chunks up to ~1 km of road ahead, dropped ~400 m behind

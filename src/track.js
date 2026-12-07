@@ -303,8 +303,9 @@ export class Track {
   }
   _speeds(spec, skill) {
     const R = this.race, n = R.n, v = new Float32Array(n), m = spec.mass, P = spec.ps * 735.5 * 0.86, vmax = spec.vmax / KMH * 0.98;
-    const mu = (1.02 + (spec.handling || 1) * 0.14) * skill;
-    for (let i = 0; i < n; i++) v[i] = Math.min(vmax, Math.sqrt(mu * G / Math.max(this.kLine[i], 1e-4)));
+    // the same grip the player's car has (src/specs.js), downforce included
+    const mu = (spec.grip ?? 1) * 1.02 * skill, aero = (q) => 1 + Math.min(spec.aeroMax ?? 0.08, (spec.aero ?? 0.05) * (q / 69.4) ** 2);
+    for (let i = 0; i < n; i++) { const k = Math.max(this.kLine[i], 1e-4); let q = Math.sqrt(mu * G / k); for (let it = 0; it < 3; it++) q = Math.sqrt(mu * aero(q) * G / k); v[i] = Math.min(vmax, q); }
     for (let pass = 0; pass < 2; pass++) {
       for (let i = n - 1; i >= 0; i--) { const j = R.idx(i + 1), ds = 6; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * mu * G * 0.95 * ds)); }
       for (let i = 0; i < n; i++) { const j = R.idx(i + 1), ds = 6, a = Math.min(mu * G * 0.8, P / (m * Math.max(v[i], 5))) * (1 - (v[i] / vmax) ** 3); v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * Math.max(0.2, a) * ds)); }

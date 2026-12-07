@@ -14,6 +14,8 @@ import { PACE } from './pace.js';
 // does lose grip and pulls the car round. A car sliding sideways fast enough
 // can trip and roll over.
 export const G = 9.81;
+// tyre-model calibration: with it a car rated 1.00 g holds about 1.0 g in a steady dry turn on the Autobahn
+export const GK = 0.9;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sgn = (v) => (v < 0 ? -1 : 1);
 // normalised lateral force: peaks at ~6.5 degrees of slip, then falls to ~60% when sliding
@@ -28,9 +30,10 @@ export class Vehicle {
     const front = spec.front ?? (b.midEngine ? 0.42 : spec.id === 'maybach' ? 0.53 : 0.51);   // static front weight share
     this.a = this.wb * (1 - front); this.b = this.wb * front;                     // CG to front / rear axle
     this.h = spec.cg ?? (b.midEngine ? 0.43 : spec.id === 'maybach' ? 0.6 : spec.id === 'rs6' ? 0.55 : 0.5);
-    this.I = this.m * (b.L * b.L + b.W * b.W) / 12;
+    this.I = this.m * (b.L * b.L + b.W * b.W) / 12 * (spec.yawI ?? 1);
     this.track = b.W - 0.32;
-    this.down = b.midEngine ? 0.22 : 0.07;            // downforce at 250 km/h, share of weight
+    this.down = spec.aero ?? 0.05; this.downMax = spec.aeroMax ?? 0.08;   // downforce at 250 km/h and its cap, share of weight
+    this.gripG = spec.grip ?? 1;                       // the car's lateral grip in g (src/specs.js)
     const n = spec.gears, v1 = (spec.vmax > 380 ? 100 : spec.vmax < 260 ? 60 : 74) / 3.6, vN = spec.vmax * 1.03 / 3.6;
     this.gearV = Array.from({ length: n }, (_, g) => v1 * Math.pow(vN / v1, g / (n - 1)));
     this.P = spec.ps * 735.5 * 0.86; this.vmax = spec.vmax / 3.6; this.kd = this.P / Math.pow(this.vmax, 3);
@@ -79,7 +82,9 @@ export class Vehicle {
     // game feel: extra grip at low speed so the car is nimble in traffic, and in the 70-150 km/h band so
     // sweeping corners and quick direction changes there are easy, the way they are in a real sports car
     const low = clamp(1 - au / 36, 0, 1), mid = clamp((au - 12) / 10, 0, 1) * clamp((52 - au) / 14, 0, 1);
-    const land = !!env.land, agile = 1 + 0.35 * low + 0.24 * mid + (land ? 0.12 + 0.1 * low : 0);
+    // each car's own grip (GK turns the tyre model's peak into that many g); a little extra in town and
+    // in the weaving band keeps traffic dodging lively, the rest follows the car's real grip
+    const land = !!env.land, agile = (1 + 0.15 * low + 0.06 * mid + (land ? 0.12 + 0.1 * low : 0)) * this.gripG * GK;
     // shredded tyres (spike strip): far less grip, and the rims drag
     const flat = 1 - 0.14 * (this.flats || 0);
     const muF = (muFL + muFR) / 2 * 1.05 * agile * flat, muR = (muRL + muRR) / 2 * 1.05 * rearBias * agile * flat;
@@ -101,9 +106,10 @@ export class Vehicle {
     this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
 
     // axle loads: weight, longitudinal load transfer, downforce
-    const down = this.down * m * G * (u / 69.4) ** 2, dz = m * this.ax * this.h / wb;
-    const FzF = Math.max(0.15 * m * G, m * G * b / wb - dz + down * 0.45);
-    const FzR = Math.max(0.15 * m * G, m * G * a / wb + dz + down * 0.55);
+    this.aeroShare = Math.min(this.downMax, this.down * (u / 69.4) ** 2);
+    const down = this.aeroShare * m * G, dz = m * this.ax * this.h / wb;
+    const FzF = Math.max(0.15 * m * G, m * G * b / wb - dz + down * 0.38);
+    const FzR = Math.max(0.15 * m * G, m * G * a / wb + dz + down * 0.62);
 
     // steering: the angle that is available shrinks with speed, but always
     // allows about 1.5x what dry tyres can hold, so yanking the wheel can
@@ -115,6 +121,8 @@ export class Vehicle {
     let dmax = clamp(((1.5 + 0.6 * low + 0.7 * mid) * G * wb / Math.max(au, 4) ** 2 + (env.steerAdd ?? 0.025 * Math.min(1, env.base * env.base)) * (1 + 0.6 * mid)) * (1 - 0.22 * hi), 0.006, 0.55);
     // country roads, ramps and off-road: a more direct rack with more lock, for hairpins and tight bends
     if (land) { const lk = clamp((2.4 + 0.8 * low) * G * wb / Math.max(au, 4) ** 2 + 0.045, 0.01, 0.62), f = clamp((42 - au) / 17, 0, 1); dmax = Math.max(dmax, dmax + (lk - dmax) * f); }   // full extra lock below ~90 km/h, none from ~150
+    // steering lock: never tighter than the car's turning circle (with the low-speed rear steer counted in)
+    dmax = Math.min(dmax, Math.atan(wb / (spec.turnR ?? 6)) / (1 + 0.45 * low * low));
     const beta = Math.atan2(w, Math.max(au, 0.5));
     let target = inp.steer * dmax + (this.flats ? Math.sin(this.s * 0.9) * 0.012 * this.flats * Math.min(1, au / 20) : 0);   // flat tyres tug the wheel
     if (env.assist && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) < 0.3 && au > 3) {
@@ -125,7 +133,7 @@ export class Vehicle {
       // hands-off in a slide: catch it with opposite lock, like a driver would
       target = clamp(beta * 0.9 - this.r * 0.08, -0.3, 0.3);
     }
-    const rate = h * Math.max(dmax, Math.abs(target)) / (0.15 - 0.08 * low);
+    const rate = h * Math.max(dmax, Math.abs(target)) / ((0.15 - 0.08 * low) * (spec.steerLag ?? 1));   // heavy cars turn the wheels in more slowly
     this.delta += clamp(target - this.delta, -rate, rate);
 
     // tyre slip angles and lateral forces
@@ -172,7 +180,7 @@ export class Vehicle {
     // stability control: damps yaw while the car is still roughly pointing where it goes.
     // It works with the grip it has, so it is much weaker in the wet.
     if (env.assist && au > 5 && Math.abs(beta) < 0.35) {
-      const rRef = clamp(au * (this.delta - dR) / wb, -this.mu * G / au, this.mu * G / au);
+      const muA = this.mu * (1 + this.aeroShare), rRef = clamp(au * (this.delta - dR) / wb, -muA * G / au, muA * G / au);
       // limited authority (it can only brake single wheels), and it loses most of it on water
       const auth = 0.1 * m * G * wb * clamp(1 - wetLoss * (env.wetEsc ?? 0.9), 0.35, 1) * (env.esc ?? 1) * (1 - 0.3 * trail) * (1 - 0.3 * power);
       Mz -= clamp((this.r - rRef) * this.I * 7 * this.mu, -auth, auth) * (1 - Math.abs(beta) / 0.35);
