@@ -49,7 +49,7 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
 ## Game modes
 
 - **Autobahn** (PLAY): the endless Autobahn with no speed limit. On Normal traffic the lanes fill with dense packs of cars at different speeds that change lanes into gaps: weave through them at speed. Passing between two cars at once scores a SQUEEZE bonus.
-- **Race track**: eight real circuits, built from measured centre lines, track widths and racing lines: Spa-Francorchamps, Monza, Silverstone, Suzuka (with the crossover bridge), Nürburgring GP, Hockenheim, Zandvoort (with its banked turns) and Spielberg. Kerbs on the corners, gravel traps where there is room, armco and concrete walls, a pit lane, grid boxes and a start gantry with five red lights. **Race** seven rivals over three laps from the back of the grid, or run a **solo** time trial; your best lap per track is saved. Layouts: TUMFTM racetrack-database (LGPL-3.0); the elevation is approximate.
+- **Race track**: eight real circuits, built from measured centre lines, track widths and racing lines: Spa-Francorchamps, Monza, Silverstone, Suzuka (with the crossover bridge), Nürburgring GP, Hockenheim, Zandvoort (with its banked turns) and Spielberg. Kerbs on the corners, gravel traps where there is room, armco and concrete walls, a pit lane, grid boxes and a start gantry with five red lights. **Race** seven rivals over three laps from the back of the grid, or run a **solo** time trial; your best lap per track is saved. Each circuit sits in landscape modelled on the real place: the Ardennes spruce forest and steep valley at Spa, the royal park and the old concrete banking at Monza, open ex-airfield farmland and the Wing at Silverstone, the Ferris wheel, coaster, mountains and bay at Suzuka, the Eifel and Nürburg castle, Hockenheim's pine forest and Motodrom stands, Zandvoort's dunes, beach and North Sea, and the Styrian mountains round Spielberg. Debris fences, tyre walls, braking boards, marshal posts and a rubbered-in racing line line the track. Layouts: TUMFTM racetrack-database (LGPL-3.0); the elevation is approximate.
 - **Landstraße**: an endless two-lane country road over hills, through forests, fields, villages and towns with an Ortstafel at each, and up into the mountains with chains of hairpins (Kehren) and guard rails on the drop side. Oncoming traffic, tractors and lorries; points for speed, hairpins, overtakes and near misses.
 
 ## What is in it
@@ -103,6 +103,7 @@ src/speedfx.js              wind streaks and radial blur at speed
 src/traffic.js              traffic AI
 src/course.js               shared pieces for the closed courses (path, road strips, materials, walls)
 src/track.js                race track mode: circuits, grid, lights, laps, AI rivals
+src/scenery.js              the land around each circuit: relief, woods, fields, towns, sea, landmarks
 src/country.js              Landstraße mode: endless country road, hills, villages, hairpins
 assets/tracks/              circuit data (from the TUMFTM racetrack-database, LGPL-3.0)
 src/sky.js                  sky, day/night, weather, precipitation

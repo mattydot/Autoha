@@ -1,8 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
-- **Every car turns like itself now** (all game modes). Each car has its own cornering grip, and its turn rate falls with speed the way grip allows: at 100 mph an M5-type saloon turns about 12.5° per second, the super SUV coupé about 13.5°, the G-wagen about 9.5°. Overall, cars corner a little less hard than before.
-- **Downforce** on the winged supercars, the GT3 RS and the hypercar: they get noticeably sharper in fast sweeps, up to about 1.3 g near top speed.
-- **Real turning circles**: no more spinning on the spot at walking pace.
-- **Heavy cars feel heavy**: SUVs, the limousine and especially the G-wagen turn in more slowly; the supercars answer almost instantly.
-- **Landstraße**: fixed the road ahead disappearing in the mountains. The hillside could cover the road at stacked hairpins, or where the road passed near an earlier stretch; the road is now always cut into the slope, with a gentler bank beside it so you can see round the bends.
-- Race rivals use the same grip and downforce as your car; the garage handling bar shows each car's grip.
+**The race tracks now look like the real places.**
+- **Spa-Francorchamps**: a steep Ardennes valley full of tall spruce forest, with grandstands at La Source and down at Eau Rouge.
+- **Monza**: the royal park's woods, the old concrete banking standing among the trees, the podium hanging over the start straight, and the Alps on the horizon.
+- **Silverstone**: flat open farmland with hedgerows, the old airfield runways, and the Wing pit building with its swept roof.
+- **Suzuka**: the Ferris wheel and a roller coaster, forested hills, mountains to the west and the bay to the east.
+- **Nürburgring**: rolling Eifel woods and fields, and Nürburg castle on its hill above a village.
+- **Hockenheim**: deep pine forest and the Motodrom stadium stands.
+- **Zandvoort**: sand dunes, the beach and the North Sea, with the town's apartment blocks beside the circuit.
+- **Spielberg**: green meadows and farmhouses with real mountains all round, forest up their sides and rock and snow on top.
+
+Around the track: full-size trees and proper woods instead of a sprinkling of small ones, debris fences behind the barriers, tyre walls at the gravel traps, 300/200/100 braking boards, marshal posts, a paddock with team trucks, a darker rubbered-in racing line, and the ground now meets the track everywhere (no more cliff around the circuit). Low and medium quality draw fewer trees to keep phones smooth.

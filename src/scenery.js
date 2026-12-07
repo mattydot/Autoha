@@ -311,8 +311,8 @@ export function surroundings(T) {
     const cp = new Float32Array(NV * 3), cc = new Float32Array(NV * 3), cg = col(env.canopy), cidx = [];
     for (let k = 0; k < NV; k++) {
       const x = pos[k * 3], s = -pos[k * 3 + 2], nv = fbm(x / 60, s / 60, 95, 3);
-      cp[k * 3] = x; cp[k * 3 + 2] = pos[k * 3 + 2]; cp[k * 3 + 1] = GH[k] - 1.5 + env.canopyH * sst(0.55, 0.95, W[k]) * (0.72 + 0.35 * nv);
-      c.copy(cg).multiplyScalar(0.78 + 0.5 * nv); c.offsetHSL((fbm(x / 200, s / 200, 96, 2) - 0.5) * 0.05, 0, 0); cc[k * 3] = c.r; cc[k * 3 + 1] = c.g; cc[k * 3 + 2] = c.b;
+      cp[k * 3] = x; cp[k * 3 + 2] = pos[k * 3 + 2]; const jt = hash(k, 3, 98); cp[k * 3 + 1] = GH[k] - 1.5 + env.canopyH * sst(0.55, 0.95, W[k]) * (0.66 + 0.3 * nv + 0.22 * jt);
+      c.copy(cg).multiplyScalar(0.62 + 0.45 * nv + 0.35 * jt); c.offsetHSL((fbm(x / 200, s / 200, 96, 2) - 0.5) * 0.05, 0, 0); cc[k * 3] = c.r; cc[k * 3 + 1] = c.g; cc[k * 3 + 2] = c.b;
     }
     for (let a = 0; a < ns; a++) for (let b = 0; b < nx; b++) { const k = a * (nx + 1) + b; if (Math.max(W[k], W[k + 1], W[k + nx + 1], W[k + nx + 2]) > 0.55) cidx.push(k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1); }
     if (cidx.length) { const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cgeo.setAttribute('color', new THREE.BufferAttribute(cc, 3)); cgeo.setAttribute('uv', new THREE.BufferAttribute(uv.slice(), 2)); cgeo.setIndex(cidx); cgeo.computeVertexNormals(); add(new THREE.Mesh(cgeo, M.canopy)); }
