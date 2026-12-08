@@ -17,6 +17,11 @@ export const G = 9.81;
 // tyre-model calibration: with it a car rated 1.00 g holds about 1.0 g in a steady dry turn on the Autobahn
 export const GK = 0.9;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// cornering grip on top of the car's rated grip, in every mode. Real road tyres hold about 1 g, which
+// in a game makes every bend feel like a crawl (Nürburgring turn 1 under 40 mph), so the tyres hold
+// 1.8x their rating sideways at low speed, rising to about 2.15x from ~215 km/h, the way downforce and
+// race rubber would. Braking and traction stay at the real numbers (the friction circle is an ellipse).
+export const cornerGrip = (u) => 1.8 + 0.35 * clamp((Math.abs(u) - 15) / 45, 0, 1);
 const sgn = (v) => (v < 0 ? -1 : 1);
 // normalised lateral force: peaks at ~6.5 degrees of slip, then falls to ~60% when sliding
 export const tyre = (alpha) => Math.sin(1.6 * Math.atan(13 * alpha));
@@ -98,7 +103,7 @@ export class Vehicle {
     else if (rpm > spec.redline * 0.965 && this.gear < this.gearV.length) { this.gear++; this.shiftT = 0.13; }
     else if (this.gear > 1 && au < this.gearV[this.gear - 2] * (inp.throttle > 0.8 ? 0.8 : 0.55)) { this.gear--; this.shiftT = 0.1; }
     rpm = clamp(spec.redline * au / this.gearV[this.gear - 1], spec.idle, spec.redline);
-    const rn = rpm / spec.redline;
+    const rn = rpm / spec.redline, cg = cornerGrip(au);
     const curve = Math.min(1, 0.25 + rn / 0.78) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
     const thr = this.shiftT > 0 ? 0 : inp.throttle;
     let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
@@ -118,9 +123,9 @@ export class Vehicle {
     // plus a fixed margin (~1.4 deg at the road wheels) so high-speed steering has real authority, like a
     // driver turning the wheel 20 degrees; enough to break traction if overdone
     const hi = clamp((au - 55) / 25, 0, 1);   // above ~200 km/h: a touch calmer, as it was before the pace change
-    let dmax = clamp(((1.5 + 0.6 * low + 0.7 * mid) * G * wb / Math.max(au, 4) ** 2 + (env.steerAdd ?? 0.025 * Math.min(1, env.base * env.base)) * (1 + 0.6 * mid)) * (1 - 0.22 * hi), 0.006, 0.55);
+    let dmax = clamp(((1.5 + 0.6 * low + 0.7 * mid) * cg * G * wb / Math.max(au, 4) ** 2 + (env.steerAdd ?? 0.025 * Math.min(1, env.base * env.base)) * (1 + 0.6 * mid)) * (1 - 0.22 * hi), 0.006, 0.55);
     // country roads, ramps and off-road: a more direct rack with more lock, for hairpins and tight bends
-    if (land) { const lk = clamp((2.4 + 0.8 * low) * G * wb / Math.max(au, 4) ** 2 + 0.045, 0.01, 0.62), f = clamp((42 - au) / 17, 0, 1); dmax = Math.max(dmax, dmax + (lk - dmax) * f); }   // full extra lock below ~90 km/h, none from ~150
+    if (land) { const lk = clamp((2.4 + 0.8 * low) * cg * G * wb / Math.max(au, 4) ** 2 + 0.045, 0.01, 0.62), f = clamp((42 - au) / 17, 0, 1); dmax = Math.max(dmax, dmax + (lk - dmax) * f); }   // full extra lock below ~90 km/h, none from ~150
     // steering lock: never tighter than the car's turning circle (with the low-speed rear steer counted in)
     dmax = Math.min(dmax, Math.atan(wb / (spec.turnR ?? 6)) / (1 + 0.45 * low * low));
     const beta = Math.atan2(w, Math.max(au, 0.5));
@@ -144,7 +149,10 @@ export class Vehicle {
     // braking moves weight forward; road cars (and their stability control) keep the rear planted
     // anyway, so the rear's cornering grip only drops a little under braking instead of letting go
     const FzR0 = m * G * a / wb, FzRy = Math.max(FzR, FzR0 * (inp.brake > 0.2 ? 1.0 : 0.9));
-    let FyF = -muF * FzF * tyre(aF), FyR = -muR * FzRy * tyre(aR) * 0.96;
+    // the extra cornering grip (cg) must not let braking's weight shift pile even more grip on the nose,
+    // or every trail-braked bend ends in a spin: the front's sideways grip counts the load shift only a little
+    const FzFy = Math.min(FzF, m * G * b / wb * 1.06 + down * 0.38);
+    let FyF = -muF * FzFy * tyre(aF), FyR = -muR * FzRy * tyre(aR) * 0.96;
 
     // longitudinal: brakes with ABS, drive with a sporty traction control
     let FxF = 0, FxR = 0;
@@ -159,12 +167,15 @@ export class Vehicle {
     }
     const split = spec.awd ? 0.4 : 0;
     FxF += Fdrive * split; FxR += Fdrive * (1 - split);
-    if (Fdrive > 0) { FxF = Math.min(FxF, 1.05 * muF * FzF); FxR = Math.min(FxR, 1.05 * muR * FzR); }
+    // traction control eases off with the wheel turned, so the bigger cornering grip does not turn every
+    // throttle-on exit into a spin; rear drive still steps out a little (and more in the wet)
+    if (Fdrive > 0) { const tc = 1.05 - (env.tcK ?? 0.2) * Math.min(1, Math.abs(inp.steer)) * clamp((au - 8) / 10, 0, 1); FxF = Math.min(FxF, tc * muF * FzF); FxR = Math.min(FxR, tc * muR * FzR); }
     this.wheelspin = Fdrive > 0 ? clamp((Fdrive * (1 - split) / (muR * FzR) - 0.85) * 3, 0, 1) : 0;
 
     // friction circle per axle
     let k = Math.hypot(FxF, FyF), lim = muF * FzF; if (k > lim) { FxF *= lim / k; FyF *= lim / k; }
     k = Math.hypot(FxR, FyR); lim = muR * FzRy; if (k > lim) { FxR *= lim / k; FyR *= lim / k; }
+    FyF *= cg; FyR *= cg * (1 + 0.07 * clamp((au - 40) / 30, 0, 1));   // the extra cornering grip, sideways only; a little more at the back at high speed keeps fast bends stable
 
     // sum in the car frame
     const cd = Math.cos(this.delta), sd = Math.sin(this.delta);
@@ -180,9 +191,9 @@ export class Vehicle {
     // stability control: damps yaw while the car is still roughly pointing where it goes.
     // It works with the grip it has, so it is much weaker in the wet.
     if (env.assist && au > 5 && Math.abs(beta) < 0.35) {
-      const muA = this.mu * (1 + this.aeroShare), rRef = clamp(au * (this.delta - dR) / wb, -muA * G / au, muA * G / au);
+      const muA = this.mu * cg * (1 + this.aeroShare), rRef = clamp(au * (this.delta - dR) / wb, -muA * G / au, muA * G / au);
       // limited authority (it can only brake single wheels), and it loses most of it on water
-      const auth = 0.1 * m * G * wb * clamp(1 - wetLoss * (env.wetEsc ?? 0.9), 0.35, 1) * (env.esc ?? 1) * (1 - 0.3 * trail) * (1 - 0.3 * power);
+      const auth = 0.1 * cg * m * G * wb * clamp(1 - wetLoss * (env.wetEsc ?? 0.9), 0.35, 1) * (env.esc ?? 1) * (1 - 0.3 * trail) * (1 - 0.3 * power);
       Mz -= clamp((this.r - rRef) * this.I * 7 * this.mu, -auth, auth) * (1 - Math.abs(beta) / 0.35);
     }
 

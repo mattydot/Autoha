@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Path, courseMats, canvasTex, courseWalls, rng, clamp, lerp } from './course.js';
 import { sat, resolve } from './physics.js';
 import { CARS } from './specs.js';
+import { cornerGrip } from './vehicle.js';
 import { surroundings } from './scenery.js';
 
 export const TRACKS = [
@@ -241,7 +242,7 @@ export class Track {
     const R = this.race, n = R.n, v = new Float32Array(n), m = spec.mass, P = spec.ps * 735.5 * 0.86, vmax = spec.vmax / KMH * 0.98;
     // the same grip the player's car has (src/specs.js), downforce included
     const mu = (spec.grip ?? 1) * 1.02 * skill, aero = (q) => 1 + Math.min(spec.aeroMax ?? 0.08, (spec.aero ?? 0.05) * (q / 69.4) ** 2);
-    for (let i = 0; i < n; i++) { const k = Math.max(this.kLine[i], 1e-4); let q = Math.sqrt(mu * G / k); for (let it = 0; it < 3; it++) q = Math.sqrt(mu * aero(q) * G / k); v[i] = Math.min(vmax, q); }
+    for (let i = 0; i < n; i++) { const k = Math.max(this.kLine[i], 1e-4); let q = Math.sqrt(mu * 1.8 * G / k); for (let it = 0; it < 4; it++) q = Math.sqrt(mu * cornerGrip(q) * aero(q) * G / k); v[i] = Math.min(vmax, q); }
     for (let pass = 0; pass < 2; pass++) {
       for (let i = n - 1; i >= 0; i--) { const j = R.idx(i + 1), ds = 6; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * mu * G * 0.95 * ds)); }
       for (let i = 0; i < n; i++) { const j = R.idx(i + 1), ds = 6, a = Math.min(mu * G * 0.8, P / (m * Math.max(v[i], 5))) * (1 - (v[i] / vmax) ** 3); v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * Math.max(0.2, a) * ds)); }
@@ -261,8 +262,12 @@ export class Track {
       for (let k = 0; k < nAi; k++) {
         const slot = this.gridSlot(k), id = NPC_CARS[(k + ((R() * NPC_CARS.length) | 0)) % NPC_CARS.length];
         const mesh = this.factory.create(id); this.group.add(mesh);
-        const q = this.race.locate(slot.x, slot.s, -1), skill = 0.8 + 0.12 * (1 - k / nAi) + R() * 0.03;
-        const c = { kind: id, mesh, d: q.along, lat: q.lat, latT: 0, v: 0, skill, speeds: this._speeds(playerSpec, skill), i: q.i, cross: 0, done: false, x: slot.x, s: slot.s, psi: slot.psi,
+        // pace is only loosely tied to the grid slot, so quicker drivers start behind slower ones and race through
+        const q = this.race.locate(slot.x, slot.s, -1), skill = 0.83 + 0.02 * (1 - k / nAi) + R() * 0.11;
+        // each driver has a line of their own (a little left or right of the ideal line, wandering a bit
+        // through the lap) and is quicker in some parts of the lap than others, so the field spreads out
+        const bias = (R() - 0.5) * 2.4;
+        const c = { kind: id, mesh, d: q.along, lat: q.lat, latT: bias, bias, ph: [R() * 6.28, R() * 6.28, R() * 6.28], passT: 0, v: 0, skill, speeds: this._speeds(playerSpec, skill), i: q.i, cross: 0, done: false, x: slot.x, s: slot.s, psi: slot.psi,
           L: mesh.userData.L, W: mesh.userData.W, m: playerSpec.mass, I: playerSpec.mass * (mesh.userData.L ** 2 + mesh.userData.W ** 2) / 12, vx: 0, vs: 0, r: 0, hitT: 0, name: AI_NAMES[(k * 3 + ((R() * 20) | 0)) % AI_NAMES.length] };
         mesh.rotation.order = 'YXZ'; this.npcs.push(c);
       }
@@ -316,18 +321,31 @@ export class Track {
     for (const c of this.npcs) {
       // where it is on the track (for its lap count and to stay on the asphalt)
       const i = Math.floor(c.d / Lr * n) % n, t = (c.d / Lr * n) % 1, j = R.idx(i + 1);
-      let vt = go && !c.done ? lerp(c.speeds[i], c.speeds[j], t) : 0;
+      const ua = c.d / Lr * 6.2832, pace = 1 + 0.04 * Math.sin(ua * 3 + c.ph[0]) + 0.025 * Math.sin(ua * 7 + c.ph[1]);
+      let vt = go && !c.done ? lerp(c.speeds[i], c.speeds[j], t) * pace : 0;
       if (c.hitT > 0) { c.hitT -= dt; vt *= 0.6; }
-      // traffic: the car ahead on the line (AI or player)
-      let gap = 1e9, lead = 0, leadLat = 0;
-      for (const o of this.npcs) { if (o === c) continue; let dd = o.d - c.d; if (dd < -Lr / 2) dd += Lr; if (dd > Lr / 2) dd -= Lr; if (dd > 0 && dd < gap && Math.abs(o.lat - c.lat) < 2.4) { gap = dd; lead = o.v; leadLat = o.lat; } }
-      R.locate(veh.x, veh.s, c.pi ?? -1, tq); c.pi = tq.i; { let dd = tq.along - c.d; if (dd < -Lr / 2) dd += Lr; if (dd > Lr / 2) dd -= Lr; if (dd > -2 && dd < gap && Math.abs(tq.lat - c.lat) < 2.4) { gap = dd; lead = veh.speed; leadLat = tq.lat; } }
+      // traffic: the car ahead on the line (AI or player), and anyone alongside
+      let gap = 1e9, lead = 0, leadLat = 0, push = 0;
+      for (const o of this.npcs) {
+        if (o === c) continue; let dd = o.d - c.d; if (dd < -Lr / 2) dd += Lr; if (dd > Lr / 2) dd -= Lr;
+        const dl = o.lat - c.lat;
+        if (dd > 0 && dd < gap && Math.abs(dl) < 2.4) { gap = dd; lead = o.v; leadLat = o.lat; }
+        if (Math.abs(dd) < 5.5 && Math.abs(dl) < 2.6) push -= Math.sign(dl || (c.bias - o.bias) || 1) * (2.6 - Math.abs(dl));   // side by side: leave room
+      }
+      R.locate(veh.x, veh.s, c.pi ?? -1, tq); c.pi = tq.i;
+      { let dd = tq.along - c.d; if (dd < -Lr / 2) dd += Lr; if (dd > Lr / 2) dd -= Lr; const dl = tq.lat - c.lat;
+        if (dd > -2 && dd < gap && Math.abs(dl) < 2.4) { gap = dd; lead = veh.speed; leadLat = tq.lat; }
+        if (Math.abs(dd) < 5.5 && Math.abs(dl) < 2.6) push -= Math.sign(dl || 1) * (2.6 - Math.abs(dl)); }
       const safe = 6 + c.v * 0.35;
-      if (gap < safe * 3 && lead < c.v) {
-        // try to go round it: pick the side with more room on the track
-        if (gap < safe * 2.2) { const tp = P.locate(c.x, c.s, c.ti ?? -1, q); c.ti = tp.i; const roomL = tp.wl + tp.lat, roomR = tp.wr - tp.lat; c.latT = leadLat >= c.lat ? (roomL > 4 ? -3 : 3) : (roomR > 4 ? 3 : -3); }
+      // slipstream: right behind another car on a straight it pulls along a little quicker
+      if (gap < 40 && gap > safe * 0.6) vt *= 1.03;
+      c.passT = Math.max(0, c.passT - dt);
+      if (gap < safe * 3 && lead < vt) {
+        // catching it: pull out to the side with more room and go round, and commit to that side for a while
+        if (gap < safe * 2.2 && c.passT <= 0) { const tp = P.locate(c.x, c.s, c.ti ?? -1, q); c.ti = tp.i; const roomL = tp.wl + tp.lat, roomR = tp.wr - tp.lat; const side = roomL - roomR > 2 ? -1 : roomR - roomL > 2 ? 1 : leadLat >= c.lat ? -1 : 1; c.latT = leadLat + side * 3.2; c.passT = 2.5; }
         if (gap < safe) vt = Math.min(vt, lead * clamp(gap / safe, 0, 1));
-      } else if (gap > safe * 4) c.latT *= Math.exp(-dt * 0.4);
+      } else if (c.passT <= 0) c.latT += (c.bias + 0.9 * Math.sin(ua * 5 + c.ph[2]) - c.latT) * Math.min(1, dt * 0.5);   // back to its own line
+      if (push) c.lat += clamp(push, -3, 3) * dt * 1.5;
       const acc = clamp((vt - c.v) * 2.2, -11 * c.skill, 7);
       c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -2;
       c.d = (c.d + c.v * dt) % Lr;
