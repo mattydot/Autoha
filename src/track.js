@@ -31,7 +31,14 @@ export class Track {
 
   async load(id) {
     if (this.def && this.def.id === id) return;
-    const data = this.cache[id] || (this.cache[id] = await (await fetch(`assets/tracks/${id}.json`)).json());
+    let data = this.cache[id];
+    if (!data) {
+      const r = await fetch(`assets/tracks/${id}.json`);
+      if (!r.ok) throw new Error(`track ${id}: HTTP ${r.status}`);
+      data = this.cache[id] = await r.json();
+    }
+    // building the circuit and its landscape takes a moment on a phone: let the loading screen draw first
+    await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 30)));
     this.clear();
     this.def = TRACKS.find((t) => t.id === id); this.data = data;
     const P = new Path(true); P.add(data.pts.map((p) => ({ x: p[0], s: p[1], wr: p[2], wl: p[3], h: p[4], sl: 0 })));
@@ -298,8 +305,8 @@ export class Track {
         else if (this.sectors === 2) {
           const t = this.clock - this.lapStart; this.lapTimes.push(t); const pb = this.best === null || t < this.best; if (pb) this.best = t;
           this.lap++; this.lapStart = this.clock; this.sectors = 0; ev.push({ type: 'lap', t, pb });
-          if (this.race_ && this.lap >= this.laps && !this.finished) { this.finished = true; ev.push({ type: 'finish', pos: this.position() }); }
-        } else { this.lapStart = this.clock; this.sectors = 0; }
+          if (this.race_ && this.lap >= this.laps && !this.finished) { this.finished = true; this.finishT = this.clock; ev.push({ type: 'finish', pos: this.position() }); }
+        } else { this.lapStart = this.clock; this.sectors = 0; ev.push({ type: 'lapreset' }); }
       }
     }
     if (this.race_ && this.lapStart === null && this.lightsOut && this.lastAlong !== null) { this.lapStart = this.clock; }
@@ -315,6 +322,14 @@ export class Track {
     let p = 1; for (const c of this.npcs) if (c.cross * L + c.along > me) p++; return p;
   }
 
+  /** the race order with each car's progress (m), for the HUD gaps and the results table */
+  standings() {
+    const L = this.path.length, me = { name: null, player: true, prog: this.cross * L + this.loc.along, finishT: this.finished ? this.finishT : null, v: 0 };
+    const all = [me, ...this.npcs.map((c) => ({ name: c.name, kind: c.kind, prog: c.cross * L + (c.along ?? 0), finishT: c.done ? c.finishT : null, v: c.v }))];
+    // finished cars first, in the order they finished; then by distance covered
+    all.sort((a, b) => (a.finishT !== null || b.finishT !== null) ? (a.finishT ?? 1e9) - (b.finishT ?? 1e9) : b.prog - a.prog);
+    return all;
+  }
   _npcs(dt, veh) {
     const R = this.race, P = this.path, n = R.n, Lr = R.length, go = this.lightsOut;
     const q = {}, tq = {};
@@ -359,7 +374,7 @@ export class Track {
       if (tp.lat < lo || tp.lat > hi) { const fix = clamp(tp.lat, lo, hi) - tp.lat; x += tp.ts * fix; s -= tp.tx * fix; c.lat += fix * 0.5; }
       c.vx = (x - c.x) / Math.max(dt, 1e-4); c.vs = (s - c.s) / Math.max(dt, 1e-4); c.x = x; c.s = s; c.psi = Math.atan2(tx, ts) + Math.atan2(c.latT - c.lat, 30) * 0.3; c.r = 0;
       if (c.along !== undefined && tp.along - c.along < -P.length / 2) c.cross++; c.along = tp.along; c.h = P.H[tp.i] + (P.H[P.idx(tp.i + 1)] - P.H[tp.i]) * tp.t + clamp(tp.lat * tp.sl, -3, 3);
-      if (this.laps && c.cross > this.laps) c.done = true;
+      if (this.laps && c.cross > this.laps && !c.done) { c.done = true; c.finishT = this.clock; }
       // mesh
       const m = c.mesh, u = m.userData; m.position.set(x, c.h, -s); m.rotation.set(0, -c.psi, 0);
       const ga = P.H[P.idx(tp.i + 2)] - P.H[P.idx(tp.i - 2)]; m.rotation.x = Math.atan2(ga, 24) * Math.cos(c.psi - P.heading(tp.i)) * 1;

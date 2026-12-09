@@ -38,6 +38,7 @@
   </div>
   <div id="radio-pop" class="radio-pop"><i class="ant"></i><b id="rp-station"></b><span id="rp-track"></span></div>
   <div id="h-police" class="police hidden"><i class="lights"></i><b>POLIZEI</b><span id="h-police-t"></span><u><i id="h-police-bar"></i></u></div>
+  <canvas id="h-map" class="minimap hidden"></canvas>
   <div id="h-race" class="race hidden"><b id="h-race-a"></b><span id="h-race-b"></span><span id="h-race-c"></span></div>
   <div id="h-lights" class="lights5 hidden"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="h-slip" class="slip hidden">SLIDE</div>
@@ -170,12 +171,15 @@
 <section id="s-over" class="screen center hidden">
   <div class="panel"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div>
     <div class="specs four"><div><b id="o-dist">0</b><small>km</small></div><div><b id="o-top">0</b><small id="o-unit">top km/h</small></div><div><b id="o-near">0</b><small>near misses</small></div><div><b id="o-fines">0</b><small>Blitzer</small></div></div>
+    <ol id="o-results" class="results hidden"></ol>
     <div class="earn"><b id="o-money" data-noi18n>+0 €</b> <span>earned</span></div>
     <button id="o-double" class="adcta alt"><span class="play">▶</span> DOUBLE MONEY <small>1 Werbung ansehen</small></button>
     <button id="o-continue" class="adcta"><span class="play">▶</span> <span>WEITERFAHREN</span> <small>1 Werbung ansehen</small></button>
     <nav class="menu small"><button data-go="play" class="primary">AGAIN</button><button data-go="garage">GARAGE</button><button data-go="main">MAIN MENU</button></nav></div>
 </section>
 
+<div id="loading" class="screen center hidden"><div class="panel loadbox"><div class="tiny">LOADING</div><h2 id="ld-name" data-noi18n></h2><div class="muted" id="ld-where" data-noi18n></div>
+  <div class="ldbar"><i></i></div><p class="muted small" id="ld-tip"></p></div></div>
 <div id="touch" class="hidden">
   <div class="steer"><button data-t="left" aria-label="Steer left"><i class="arw l"></i></button><button data-t="right" aria-label="Steer right"><i class="arw r"></i></button></div>
   <div class="pedals"><button data-t="brake" class="brake" aria-label="Brake"><span>BRAKE</span></button><button data-t="gas" class="gas" aria-label="Accelerate"><span>GAS</span></button></div>
