@@ -13,7 +13,7 @@ import { Traffic } from './traffic.js';
 import { Police } from './police.js';
 import { Ads } from './ads.js';
 import { t, applyLang, resolveLang, LANGS, LANG_NAMES } from './i18n.js';
-import { Career, priceOf, PAINT_PRICE } from './career.js';
+import { Career, priceOf, PAINT_PRICE, tunedSpec, tunePrice, TUNE_PARTS, TUNE_MAX } from './career.js';
 import { Store } from './store.js';
 import { Games } from './games.js';
 import { installErrorLog, sendErrorReport } from './errors.js';
@@ -33,12 +33,14 @@ import { setSceneryDetail } from './scenery.js';
 import { Country } from './country.js';
 import { MiniMap } from './minimap.js';
 import { Ghost } from './ghost.js';
+import { AutobahnEvents } from './events.js';
+import { newSeason, scoreRound, cupTable, thisWeek, medalFor, MEDALS, CUP_PRIZE, WEEK_PRIZE, encodeGhost, decodeGhost } from './circuits.js';
 
 const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', laps: {} };
+const DEFAULTS = { master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -85,6 +87,7 @@ const sky = new Sky(scene, renderer);
 const world = new World(scene);
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
+const events = new AutobahnEvents(traffic);
 const audio = new GameAudio();
 const cockpit = new Cockpit();
 const fx = new Fx(world);
@@ -110,16 +113,17 @@ const view = { pitch: 0, lean: 0, camYaw: 0, head: new THREE.Vector3(), headRoll
 const SPEED_FEEL = 1.5;
 let mode = 'menu', prevScreen = 'main', camMode = +settings.cam || 0, shake = 0, orbit = 0.75, orbitV = 0, revHeld = false, flashT = 0, camX = 0, touchMode = isTouch;
 
-function setCar(i) {
-  i = (i + CARS.length) % CARS.length; settings.car = i; save();
+// loaner: the weekly challenge's car, as it comes from the factory (the player's own car choice is kept)
+function setCar(i, loaner = false) {
+  i = (i + CARS.length) % CARS.length; if (!loaner) { settings.car = i; save(); }
   if (carMesh) { rig.remove(carMesh); carMesh.traverse((o) => { if (o.isMesh && o !== shadow) o.geometry.dispose(); }); }
   if (shadow) scene.remove(shadow);
-  const spec = CARS[i], ci = settings.colors[spec.id] || 0;
+  const spec = loaner ? { ...CARS[i], loaner: true } : tunedSpec(CARS[i], career.tuneOf(CARS[i].id)), ci = loaner ? 0 : settings.colors[spec.id] || 0;
   carMesh = buildPlayerCar(spec, ci); carMesh.position.y = -spec.body.H / 2; rig.add(carMesh);
   shadow = carMesh.children.find((c) => c.userData.isShadow); carMesh.remove(shadow); scene.add(shadow);
   const keep = { x: veh.x, s: veh.s, v: veh.vs }; veh.setSpec(spec); veh.reset(keep.x || LANES[1], keep.s, keep.v);
   cockpit.build(spec, carMesh);
-  audio.setEngine(spec); updateGarageUI();
+  audio.setEngine(spec); if (!loaner) updateGarageUI();
 }
 const player = veh;   // traffic and police read x, s, v, L, footW from the vehicle
 
@@ -176,17 +180,21 @@ function readInput(dt) {
 }
 
 /* ------------------------------ game flow ------------------------------ */
+let challenge = null;   // a friend's lap from a ghost code, raced on the next start
+function currentCup() { if (!settings.cup || settings.cup.done) { settings.cup = newSeason(); save(); } return settings.cup; }
 function restoreAutobahn() { document.body.classList.remove('course');
+  if (veh.spec.loaner) setCar(settings.car);
   if (!course && world.sceneObjs[0]?.visible !== false) return;
+  if (course) { applyWorldSettings(); if (settings.weather !== 'rain') sky.wet = 0; }   // the circuit's own weather ends with it
   course = null; ghost.hide(); setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); fx.ground = null; fx.reset(); carH = 0;
-  world.reset(); traffic.reset(); police.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
+  world.reset(); traffic.reset(); police.reset(); events.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
 }
 function startRun() {
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
-  world.reset(); traffic.reset(); police.reset(); fx.reset();
+  world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
   veh.reset(LANES[1], 0, 100 / KMH);
-  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0 });
+  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
   showRadioPop();
@@ -194,12 +202,17 @@ function startRun() {
 }
 // race track or Landstraße: same car, same physics, true scale
 async function startCourse() {
-  traffic.reset(); police.reset(); fx.reset(); world.setVisible(false); setPace(1); $('toasts').innerHTML = '';
+  traffic.reset(); police.reset(); events.reset(); fx.reset(); world.setVisible(false); setPace(1); $('toasts').innerHTML = '';
+  // what kind of session: solo, race, a championship round, the weekly challenge, or a friend's ghost
+  const kind = gameMode === 'track' ? (challenge ? '0' : settings.trackRace) : '', cup = kind === 'cup' ? currentCup() : null, wk = kind === 'week' ? thisWeek() : null;
+  const tid = challenge ? challenge.track : cup ? cup.order[cup.round] : wk ? wk.track : settings.trackId;
+  const wet = gameMode === 'track' && (cup ? cup.wet[cup.round] : !wk && !challenge && settings.trackWeather === '1');
   if (gameMode === 'track') {
     course = track; country?.setVisible(false);
-    if (!track.def || track.def.id !== settings.trackId) {
-      mode = 'loading'; showLoading(TRACKS.find((q) => q.id === settings.trackId));
-      try { await track.load(settings.trackId); }
+    if (wk) setCar(wk.car, true); else if (veh.spec.loaner) setCar(settings.car);
+    if (!track.def || track.def.id !== tid) {
+      mode = 'loading'; showLoading(TRACKS.find((q) => q.id === tid));
+      try { await track.load(tid); }
       catch (e) {
         // never leave the player on a blank screen: say so, and go back to the track list
         console.error(e); hideLoading(); track.def = null; course = null;
@@ -214,12 +227,26 @@ async function startCourse() {
   }
   world.s = 0; world.frame.position.z = 0; document.body.classList.add('course');
   fx.ground = (x, s) => course.heightAt(x, s);
-  const p = gameMode === 'track' ? track.start(settings.trackRace === '1', veh.spec) : country.start();
-  if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_); minimap.setTrack(track.path); } else ghost.hide();
+  if (gameMode === 'track') {   // the weather on the circuit: dry unless a rain race was chosen (or the round is wet)
+    sky.setWeatherMode(wet ? 'rain' : 'clear'); sky.setWeather(wet ? 'rain' : 'clear', true); sky.wet = wet ? 1 : 0;
+    if (wk && !(settings.weekly?.week === wk.week && settings.weekly.targets)) {   // medal times from the racing line, in the loaner
+      const sp = CARS[wk.car]; settings.weekly = { week: wk.week, best: 0, medal: 0, targets: [1.13, 1.075, 1.035].map((f, k) => Math.round(track.lapEstimate(sp, [0.9, 0.95, 1][k]) * f * 10) / 10) }; save();
+    }
+  }
+  const race = kind === '1' || kind === 'cup';
+  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : { wet }) : country.start();
+  if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else ghost.hide();
+  run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
   veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
-  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null, pos: 0, lastPos: 0, candPos: 0, candT: 0 });
+  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null, pos: 0, lastPos: 0, candPos: 0, candT: 0, cupRes: null, weekRes: null });
   camX = veh.x; view.camYaw = veh.psi; mode = 'play'; show(null);
-  if (gameMode === 'track') toast(track.def.name.toUpperCase(), track.race_ ? 'Race · 3 laps · lights out and away' : 'Time trial · go when you are ready', 'good');
+  if (gameMode === 'track') {
+    const name = track.def.name.toUpperCase(), rain = wet ? ' · 🌧' : '';
+    if (cup) toast(`CUP ${cup.round + 1}/${cup.order.length} · ${name}`, `2 laps${rain} · lights out and away`, 'good');
+    else if (wk) toast(`WEEKLY · ${name}`, `${CARS[wk.car].name} · ${MEDALS[1]} ${lapFmt(settings.weekly.targets[0])} · ${MEDALS[2]} ${lapFmt(settings.weekly.targets[1])} · ${MEDALS[3]} ${lapFmt(settings.weekly.targets[2])}`, 'good');
+    else if (run.challenge) toast('GHOST-DUELL', `${t('Beat')} ${lapFmt(run.challenge.time)}`, 'good');
+    else toast(name, track.race_ ? `Race · 3 laps${rain} · lights out and away` : `Time trial${rain} · go when you are ready`, 'good');
+  }
   else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
   showRadioPop();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
@@ -265,23 +292,92 @@ function showTutorial(done) {
   $('tut-next').onclick = () => { audio.click(); if (++i >= steps.length) finish(); else draw(); }; $('tut-skip').onclick = () => { audio.click(); finish(); };
   draw(); el.classList.remove('hidden');
 }
-function resetToCruise() { traffic.reset(); police.reset(); fx.reset(); veh.reset(LANES[1], veh.s, veh.vs); }
+function resetToCruise() { traffic.reset(); police.reset(); events.reset(); fx.reset(); veh.reset(LANES[1], veh.s, veh.vs); }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; boot();
   if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); }   // every 3rd run, between runs
   if (b.dataset.mode) gameMode = b.dataset.mode;
   go(b.dataset.go);
 });
-// race track picker
+// a championship round is over: points by the finishing order; after the last round, the trophy and the prize
+function cupFinish() {
+  const cup = settings.cup, order = track.standings().map((q) => (q.player ? 'YOU' : q.name)), round = cup.round;
+  const res = scoreRound(cup, order), me = res.find((r) => r.name === 'YOU');
+  run.cupRes = { round, pts: me.pts };
+  if (cup.done && !cup.paid) { const place = cupTable(cup).findIndex((r) => r.name === 'YOU') + 1, prize = CUP_PRIZE[place - 1] || 0;
+    cup.paid = true; cup.place = place; career.earn(prize); run.cupRes.prize = prize; run.cupRes.place = place; if (place === 1) games.unlock?.('cupWin'); }
+  save();
+}
+// a lap in the weekly challenge: personal best of the week, medals pay once each
+function weeklyLap(time) {
+  const w = settings.weekly; if (!w) return;
+  if (!w.best || time < w.best) { w.best = time; games.submit('weekly', time * 1000); }
+  const m = medalFor(time, w.targets);
+  if (m > (w.medal || 0)) { let pay = 0; for (let k = (w.medal || 0); k < m; k++) pay += WEEK_PRIZE[k]; w.medal = m; career.earn(pay); run.weekRes = { medal: m, pay };
+    setTimeout(() => { toast(`${MEDALS[m]} ${['', 'BRONZE', 'SILBER', 'GOLD'][m]}`, `+${euro(pay)}`, 'good'); audio.bonus(); }, 1400); }
+  save();
+}
+// race track picker: SOLO / RACE pick a circuit; CUP shows the season; WEEKLY shows this week's challenge
 function renderTrackList() {
-  const ul = $('tr-list'); ul.innerHTML = ''; const best = settings.laps || {};
+  const kind = settings.trackRace, info = $('tr-info'), ul = $('tr-list');
+  for (const [id, k] of [['tr-solo', '0'], ['tr-race', '1'], ['tr-cup', 'cup'], ['tr-week', 'week']]) $(id).classList.toggle('on', kind === k);
+  $('tr-dry').classList.toggle('on', settings.trackWeather !== '1'); $('tr-wet').classList.toggle('on', settings.trackWeather === '1');
+  $('tr-opts').classList.toggle('hidden', kind === 'cup' || kind === 'week'); $('tr-code').classList.toggle('hidden', kind !== '0');
+  info.innerHTML = ''; info.classList.add('hidden');
+  if (kind === 'cup') {
+    ul.innerHTML = ''; const cup = settings.cup && !settings.cup.done ? settings.cup : settings.cup?.done ? settings.cup : null, view = cup || newSeason(0);
+    view.order.forEach((id, k) => { const q = TRACKS.find((x) => x.id === id), r = cup?.results[k], li = document.createElement('li');
+      li.className = 'cup' + (r ? ' done' : k === (cup?.round || 0) && !cup?.done ? ' next' : '');
+      li.innerHTML = `<b data-noi18n>${k + 1}. ${q.flag} ${q.name}</b><small>${r ? 'P' + r.pos + ' · ' + (CUP_POINTS_OF(r.pos)) + ' ' + t('pts') : cup ? (view.wet[k] ? '🌧 ' + t('Rain') : '☀ ' + t('Dry')) : '—'}</small>`; ul.appendChild(li); });
+    if (cup) { const tab = cupTable(cup), me = tab.findIndex((r) => r.name === 'YOU');
+      info.innerHTML = `<span><b>${t(cup.done ? 'FINAL' : 'STANDINGS')}</b></span>` + tab.slice(0, 4).map((r, k) => `<span class="${r.name === 'YOU' ? 'me' : ''}">${k + 1}. ${r.name === 'YOU' ? t('YOU') : r.name} ${r.pts}</span>`).join('') + (me > 3 ? `<span class="me">${me + 1}. ${t('YOU')} ${tab[me].pts}</span>` : '') + `<button id="tr-newcup">${t('NEW SEASON')}</button>`;
+      info.classList.remove('hidden'); $('tr-newcup').onclick = () => { audio.click(); settings.cup = newSeason(); save(); renderTrackList(); };
+      requestAnimationFrame(() => ul.querySelector('.next')?.scrollIntoView({ block: 'nearest' }));
+    } else { info.innerHTML = `<span>${t('8 rounds, 7 rivals, 2 laps each. Points 25-18-15-12-10-8-6-4. Champion wins')} ${euro(CUP_PRIZE[0])}.</span>`; info.classList.remove('hidden'); }
+    return;
+  }
+  if (kind === 'week') {
+    const wk = thisWeek(), q = TRACKS.find((x) => x.id === wk.track), car = CARS[wk.car], w = settings.weekly?.week === wk.week ? settings.weekly : null;
+    const left = Math.ceil(((wk.week + 1) * 7 + 4) - Date.now() / 864e5);
+    ul.innerHTML = `<li class="cup next"><b data-noi18n>${q.flag} ${q.name}</b><small data-noi18n>${car.name} · ${t('loaner, factory spec')}</small></li>
+      <li class="cup"><b>${w?.best ? lapFmt(w.best) + ' ' + MEDALS[w.medal || 0] : '–:––.–––'}</b><small>${t('your best this week')} · ${left} ${t(left === 1 ? 'day left' : 'days left')}</small></li>`;
+    info.innerHTML = w?.targets ? [1, 2, 3].map((m) => `<span>${MEDALS[m]} ${lapFmt(w.targets[m - 1])} · +${euro(WEEK_PRIZE[m - 1])}</span>`).join('') : `<span>${MEDALS[1]} +${euro(WEEK_PRIZE[0])} · ${MEDALS[2]} +${euro(WEEK_PRIZE[1])} · ${MEDALS[3]} +${euro(WEEK_PRIZE[2])} · ${t('medal times show after the first run')}</span>`;
+    info.classList.remove('hidden'); return;
+  }
+  ul.innerHTML = ''; const best = settings.laps || {};
   for (const q of TRACKS) { const li = document.createElement('li'); li.className = q.id === settings.trackId ? 'on' : ''; li.dataset.track = q.id;
     const b = best[q.id]; li.innerHTML = `<b data-noi18n>${q.flag} ${q.name}</b><small>${t(q.country)}${b ? ' · ' + t('BEST') + ' ' + lapFmt(b) : ''}</small>`; ul.appendChild(li); }
-  $('tr-solo').classList.toggle('on', settings.trackRace !== '1'); $('tr-race').classList.toggle('on', settings.trackRace === '1');
 }
-$('tr-list').addEventListener('click', (e) => { const li = e.target.closest('li'); if (!li) return; settings.trackId = li.dataset.track; save(); audio.click(); renderTrackList(); });
+$('tr-list').addEventListener('click', (e) => { const li = e.target.closest('li'); if (!li || !li.dataset.track) return; settings.trackId = li.dataset.track; save(); audio.click(); renderTrackList(); });
 $('tr-solo').addEventListener('click', () => { settings.trackRace = '0'; save(); audio.click(); renderTrackList(); });
 $('tr-race').addEventListener('click', () => { settings.trackRace = '1'; save(); audio.click(); renderTrackList(); });
+$('tr-cup').addEventListener('click', () => { settings.trackRace = 'cup'; save(); audio.click(); renderTrackList(); });
+$('tr-week').addEventListener('click', () => { settings.trackRace = 'week'; save(); audio.click(); renderTrackList(); });
+$('tr-dry').addEventListener('click', () => { settings.trackWeather = '0'; save(); audio.click(); renderTrackList(); });
+$('tr-wet').addEventListener('click', () => { settings.trackWeather = '1'; save(); audio.click(); renderTrackList(); });
+const CUP_POINTS_OF = (pos) => [25, 18, 15, 12, 10, 8, 6, 4][pos - 1] || 0;
+// ghost codes: share the best lap on the chosen circuit, or race a friend's
+function ghostMsg(m, bad) { const el = $('gb-msg'); el.textContent = t(m); el.style.color = bad ? '#ff7a6a' : ''; }
+$('tr-code').addEventListener('click', () => { audio.click(); $('gb-text').value = ''; ghostMsg(''); $('ghostbox').classList.remove('hidden'); });
+$('gb-close').addEventListener('click', () => { audio.click(); $('ghostbox').classList.add('hidden'); });
+$('gb-share').addEventListener('click', async () => {
+  audio.click(); const id = settings.trackId, g = Ghost.saved(id), q = TRACKS.find((x) => x.id === id);
+  if (!g) { ghostMsg('No best lap on this circuit yet: drive a time trial first.', true); return; }
+  try {
+    const code = await encodeGhost(id, g); $('gb-text').value = code; $('gb-text').select();
+    const text = `Autobahn Rush · ${q.name} · ${lapFmt(g.time)}\n${code}`;
+    if (navigator.share) { try { await navigator.share({ text }); ghostMsg('Shared.'); return; } catch { /* cancelled: fall back to the clipboard */ } }
+    try { await navigator.clipboard.writeText(code); ghostMsg('Code copied. Send it to a friend.'); } catch { ghostMsg('Copy the code above and send it to a friend.'); }
+  } catch { ghostMsg('Could not make a code on this device.', true); }
+});
+$('gb-race').addEventListener('click', async () => {
+  audio.click();
+  try {
+    const g = await decodeGhost($('gb-text').value), q = TRACKS.find((x) => x.id === g.track);
+    challenge = g; settings.trackId = g.track; settings.trackRace = '0'; save(); $('ghostbox').classList.add('hidden');
+    toast('GHOST-DUELL', `${q.name} · ${lapFmt(g.time)}`, 'good'); gameMode = 'track'; go('play');
+  } catch { ghostMsg('That is not a valid ghost code.', true); }
+});
 function lapFmt(t) { if (!(t > 0)) return '–:––.–––'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}`; }
 // keep going after a crash or an arrest by watching one rewarded ad (once per run)
 $('o-continue').addEventListener('click', async (e) => {
@@ -333,7 +429,7 @@ function revive() {
   let x; if (rd) { const lo = rd.kind === 'land' ? 2.2 : rd.kind === 'kreis' ? 1.75 : 0, xc = rd.xAt(veh.s); x = rd.kind === 'area' ? clamp(veh.x, xc - rd.hwAt(veh.s) + 2, xc + rd.hwAt(veh.s) - 2) : xc + lo; }
   else x = LANES.reduce((b, l) => (Math.abs(l - veh.x) < Math.abs(b - veh.x) ? l : b), LANES[1]);
   veh.reset(x, veh.s, 16); veh.psi = h; veh.vx = Math.sin(h) * 16; veh.vs = Math.cos(h) * 16;
-  police.reset();
+  police.reset(); events.reset();
   for (const c of [...traffic.cars]) if (Math.abs(c.s - veh.s) < 140) { traffic._release(c); traffic.cars.splice(traffic.cars.indexOf(c), 1); }
   world.obstacles = world.obstacles.filter((o) => o.rock || Math.abs(o.s - veh.s) > 60 || Math.abs(o.x - veh.x) > 6);
   run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode();
@@ -368,7 +464,7 @@ function gameOver() {
   career.earn(earned); run.earned = earned; $('o-money').textContent = '+' + euro(earned); $('o-double').classList.toggle('hidden', !!run.doubled || earned < 20);
   for (const el of document.querySelectorAll('.adcta small')) el.classList.toggle('hidden', !!settings.noAds);
   if (gameMode === 'track') $('o-continue').classList.add('hidden');
-  renderResults();
+  renderResults(); renderCupBox();
   if (!course) games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
   go('over');
 }
@@ -383,6 +479,21 @@ function renderResults() {
     li.innerHTML = `<em>${k + 1}</em><b></b><small></small><span>${time}</span>`;
     li.querySelector('b').textContent = q.player ? t('YOU') : q.name; li.querySelector('small').textContent = car; ol.appendChild(li);
   });
+}
+// over screen in the championship or the weekly challenge: the points, the table, a medal
+function renderCupBox() {
+  const box = $('o-cup'), again = $('o-again'); box.innerHTML = ''; let on = false; again.textContent = t('AGAIN');
+  if (gameMode === 'track' && run.kind === 'cup' && settings.cup) {
+    const cup = settings.cup, tab = cupTable(cup), r = run.cupRes; on = true;
+    let head = r ? `${t('Round')} ${r.round + 1}/${cup.order.length} · +${r.pts} ${t('pts')}` : `${t('Round')} ${cup.round + 1}/${cup.order.length} · ${t('not finished: run it again')}`;
+    if (r && r.place) head = `<div class="trophy">${r.place === 1 ? '🏆' : MEDALS[4 - r.place] || '🏁'}</div>${t(r.place === 1 ? 'CHAMPION!' : 'Season over')} · P${r.place} · +${euro(r.prize)}`;
+    box.innerHTML = `<div>${head}</div><ol>${tab.map((q) => `<li class="${q.name === 'YOU' ? 'me' : ''}">${q.name === 'YOU' ? t('YOU') : q.name}<span>${q.pts}</span></li>`).join('')}</ol>`;
+    again.textContent = t(cup.done ? 'NEW SEASON' : r ? 'NEXT ROUND' : 'RETRY');
+  } else if (gameMode === 'track' && run.kind === 'week' && settings.weekly) {
+    const w = settings.weekly; on = true;
+    box.innerHTML = `<div>${t('WEEKLY')} · ${t('best')} ${w.best ? lapFmt(w.best) : '–'} ${MEDALS[w.medal || 0]}${run.weekRes ? ' · +' + euro(run.weekRes.pay) : ''}</div><div class="muted">${[1, 2, 3].map((m) => MEDALS[m] + ' ' + lapFmt(w.targets[m - 1])).join(' · ')}</div>`;
+  }
+  box.classList.toggle('hidden', !on);
 }
 function endRun(reason) { if (run.wreckT > 0) return; run.end = reason; run.wreckT = 0.001; }
 
@@ -405,6 +516,14 @@ function physics(dt, driving) {
   env.base = base; env.mu = (x, s) => base * world.surface(x, s);
   env.land = !world.land.onAutobahn(veh.x, veh.s);
   env.drag = (x, s) => (x > 8.9 ? world.land.drag(x, s) : 0);   // grass, mud and rough ground slow you down   // country-road steering, and no pull back to the Autobahn's heading
+  // slipstream (Windschatten): right behind a car at speed there is less air to push, up to half the drag
+  let draft = 0;
+  if (!env.land && veh.vs * KMH > 100 && !veh.wrecked) for (const c of traffic.cars) {
+    if (c.crashed || c.vs * KMH < 60 || Math.abs(c.x - veh.x) > 1.4) continue;
+    const d = (c.s - veh.s - (c.L + veh.L) / 2) / PACE;
+    if (d > 0.5 && d < 30) draft = Math.max(draft, (1 - d / 30) * clamp((veh.vs * KMH - 100) / 60, 0, 1) * (c.kind === 'truck' || c.kind === 'van' || c.kind === 'bus' ? 1.25 : 1));
+  }
+  run.draft = (run.draft || 0) + (Math.min(1, draft) - (run.draft || 0)) * Math.min(1, dt * 4); env.dragMul = 1 - 0.5 * run.draft;
   const inp = driving && !veh.wrecked ? input : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 };
   for (let k = 0; k < n; k++) {
     veh.step(h, inp, env);
@@ -491,6 +610,7 @@ function carHit(c, j, hit, pre) {
   fx.debris(hit.p[0], 0.55, hit.p[1], (veh.vx + c.vx) / 2, (veh.vs + c.vs) / 2, 2 + (strength * 10 | 0), c.mesh.userData.paint ? c.mesh.userData.paint.color.getHex() : PAINT());
   shake = Math.max(shake, strength * 0.6); run.combo = 0;
   if (mode !== 'play' || veh.wrecked) return;
+  if (c.rival) { events.hit(c); return; }   // an event car: the event decides what a touch means
   // touching another car and driving on is a crime
   // ramming a patrol car is resistance; being bumped by one is not your fault
   const myFault = c.s > veh.s + 1 || (Math.abs(veh.vx) > 2 && Math.sign(c.x - veh.x) === Math.sign(veh.vx));
@@ -534,10 +654,13 @@ function courseRules(dt) {
       if (e.type === 'lap') {
         run.laps++; const best = settings.laps[track.def.id], pb = !best || e.t < best; if (pb) { settings.laps[track.def.id] = e.t; save(); }
         ghost.lapDone(e.t, veh.spec.id); ghost.lapStart();
+        if (run.kind === 'week') weeklyLap(e.t);
+        if (run.challenge && e.t < run.challenge.time && !run.beat) { run.beat = true; run.score += 3000; setTimeout(() => toast('GHOST GESCHLAGEN!', `${lapFmt(e.t)} vs ${lapFmt(run.challenge.time)} · +3000`, 'good'), 1200); }
         run.score += 1000 + (pb ? 1500 : 0); toast(pb ? 'NEW LAP RECORD' : `LAP ${run.laps}`, lapFmt(e.t) + (best && !pb ? ` · +${(e.t - best).toFixed(3)}` : ''), pb ? 'good' : ''); audio.bonus();
       }
       if (e.type === 'finish') { const pos = e.pos; run.score += [0, 6000, 4000, 2800, 2000, 1500, 1100, 800, 500][pos] || 300; run.end = `P${pos} · ${t('RACE FINISHED')}`; run.pos = pos; run.wreckT = 0.001; run.finishT = 0;
-        toast(pos === 1 ? 'SIEG!' : `P${pos}`, t('RACE FINISHED'), pos <= 3 ? 'good' : ''); if (pos === 1) games.unlock?.('raceWin'); }
+        toast(pos === 1 ? 'SIEG!' : `P${pos}`, t('RACE FINISHED'), pos <= 3 ? 'good' : ''); if (pos === 1) games.unlock?.('raceWin');
+        if (run.kind === 'cup' && settings.cup && !settings.cup.done) cupFinish(); }
     }
     ghost.update(dt, veh, (x, s) => course.heightAt(x, s));
     // places gained in a race pay out (once the new place has held for a moment, so side by side does not flicker)
@@ -632,6 +755,11 @@ function rules(dt) {
   else if (res === 'gaveup') { run.score += 1500; toast('POLIZEI GIBT AUF', '+1500', 'good'); audio.bonus(); }
   else if (res === 'ticket') { mission('tickets', 1); games.unlock('ticket'); const fine = { RASEREI: 900, UNFALLFLUCHT: 1200 }[police.reason] || 600; run.score = Math.max(0, run.score - fine); toast('VERKEHRSKONTROLLE', `Bußgeld −${fine} · Gute Fahrt!`, ''); }
   for (const m of police.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.kind === 'bad') haptic([40, 40, 40]); }
+  // events: getaway cars, VIP escorts, night-time street races
+  run.event = events.update(dt, veh, { night: sky.night, blocked: police.active || !onA || run.wreckT > 0, running: mode === 'play' && run.wreckT <= 0, vmax: veh.vmax });
+  for (const m of events.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; run.events++; audio.bonus(); haptic([30, 30, 60]); } else if (m.ok === false) haptic([40, 40, 40]); }
+  // slipstream: points for every second tucked in behind a car at speed
+  if (run.draft > 0.15 && run.wreckT <= 0) { const p = run.draft * dt * 120; run.score += p; run.draftPts += p; }
   // stuck facing the wrong way: offer a recovery
   if (!veh.wrecked && veh.speed < 3 && Math.abs(veh.psi - roadHeading().h) > 0.5 && (run.roadKind !== 'area')) { run.recoverT += dt; if (run.recoverT > 1.2 && !run.hintShown) { run.hintShown = true; toast(touchMode ? 'TAP ↻' : 'DRÜCKE R', 'to get back on track', ''); } if (run.recoverT > 6) recover(); }
   else { run.recoverT = 0; if (veh.speed > 10) run.hintShown = false; }
@@ -802,6 +930,10 @@ function updateHUD() {
   setText('h-slip', t(veh.onSlick ? (world.spills.find((s) => s.kind === 'oil') ? 'ÖL!' : 'GLATT!') : 'SLIDE'));
   // police pill
   const pol = $('h-police'); pol.classList.toggle('hidden', !police.active);
+  // Autobahn event and slipstream pills
+  const ev = !course && mode === 'play' ? run.event : null, eb = $('h-event'); eb.classList.toggle('hidden', !ev);
+  if (ev) { const cls = 'event ' + ev.kind + (police.active ? ' low' : ''); if (eb.className !== cls) eb.className = cls; setText('h-event-a', t(ev.title)); setText('h-event-b', ev.sub); $('h-event-bar').style.width = clamp(ev.bar, 0, 1) * 100 + '%'; }
+  $('h-draft').classList.toggle('hidden', !(!course && mode === 'play' && run.draft > 0.15));
   if (police.active) { const live = police.chasing, near = live.reduce((m, c) => Math.min(m, Math.abs(c.s - veh.s)), Infinity);
     const stop = police.phase === 'stop';
     setText('h-police-t', stop ? `BITTE FOLGEN · ${isFinite(near) ? Math.round(near) + ' m' : '—'}` : `${police.phase === 'hunt' ? 'FAHNDUNG · ' : ''}${police.heliOn ? 'HELI · ' : ''}${veh.flats ? 'REIFEN PLATT · ' : ''}${live.length} · ${isFinite(near) ? Math.round(near) + ' m' : '—'} · ${Math.max(0, Math.ceil(police.heat))} s`);
@@ -827,6 +959,16 @@ function updateGarageUI() {
     const have = career.paintOwned(s.id, i); if (!have) { b.classList.add('locked'); b.title = euro(PAINT_PRICE); }
     b.onclick = () => { if (!have) { if (!career.owns(s.id) || !career.buyPaint(s.id, i)) { toast(career.owns(s.id) ? 'Not enough money' : 'LOCKED · ' + euro(priceOf(s.id)), euro(PAINT_PRICE), 'bad'); return; } toast('New paint', '−' + euro(PAINT_PRICE), 'good'); }
       settings.colors[s.id] = i; save(); setCarColor(carMesh, s, i); updateGarageUI(); audio.click(); }; box.appendChild(b); });
+  // upgrades
+  const tb = $('g-tune'); tb.innerHTML = ''; const tn = career.tuneOf(s.id);
+  for (const part of TUNE_PARTS) {
+    const lvl = tn[part], b = document.createElement('button'), max = lvl >= TUNE_MAX;
+    b.innerHTML = `<b>${t(part.toUpperCase())}</b><i>${'●'.repeat(lvl)}${'○'.repeat(TUNE_MAX - lvl)}</i><small>${max ? t('MAX') : euro(tunePrice(s.id, lvl))}</small>`;
+    b.disabled = max || !career.owns(s.id); b.className = 'tune';
+    b.onclick = () => { boot(); if (!career.buyTune(s.id, part)) { toast('Not enough money', euro(tunePrice(s.id, lvl)), 'bad'); return; }
+      toast(t(part.toUpperCase()) + ' ' + '●'.repeat(lvl + 1), '−' + euro(tunePrice(s.id, lvl)), 'good'); audio.bonus(); setCar(settings.car); };
+    tb.appendChild(b);
+  }
   const own = career.owns(s.id), price = priceOf(s.id), drive = $('g-drive');
   drive.textContent = own ? t('DRIVE') : t((settings.money >= price ? 'BUY · ' : 'LOCKED · ') + euro(price));
   drive.classList.toggle('primary', own || settings.money >= price); $('g-money').textContent = euro(settings.money);
@@ -977,6 +1119,6 @@ if (nativeApp) {
   nativeApp.addListener('appStateChange', ({ isActive }) => { if (!isActive && mode === 'play') go('pause'); audio.setHidden(!isActive); });
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
-window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, audio, settings, cockpit, fx, go, setCar,
+window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
   get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; } };
 frame();

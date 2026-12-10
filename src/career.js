@@ -20,6 +20,18 @@ const POOL = [
   { id: 'clean', stat: 'cleanKm', n: [5, 10], reward: [600, 1100], text: 'Drive {n} km in one run without damage', max: true },
 ];
 
+// upgrades: three levels each of engine, tyres and brakes, per car. Dearer on dearer cars.
+export const TUNE_PARTS = ['engine', 'tyres', 'brakes'];
+export const TUNE_MAX = 3;
+export const tunePrice = (id, lvl) => Math.round([1200, 2600, 4800][lvl] * (1 + priceOf(id) / 15000) / 50) * 50;
+/** the car with its upgrades applied: engine +7% power a level, tyres +4.5% grip, brakes +10% bite */
+export function tunedSpec(spec, t) {
+  const e = t?.engine || 0, y = t?.tyres || 0, b = t?.brakes || 0;
+  if (!e && !y && !b) return spec;
+  return { ...spec, ps: Math.round(spec.ps * (1 + 0.07 * e)), vmax: Math.round(spec.vmax * Math.cbrt(1 + 0.07 * e)), zeroTo100: Math.round(spec.zeroTo100 / (1 + 0.045 * e) * 10) / 10,
+    grip: Math.round((spec.grip ?? 1) * (1 + 0.045 * y) * 1000) / 1000, brakeMul: 1 + 0.1 * b, tuned: { engine: e, tyres: y, brakes: b } };
+}
+
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function seeded(seed) { let x = 0; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) >>> 0; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 10000) / 10000; }; }
 
@@ -34,6 +46,12 @@ export class Career {
   paintOwned(id, i) { return i === 0 || (this.st.paints[id] || []).includes(i); }
   buyCar(id) { const p = priceOf(id); if (this.owns(id) || this.st.money < p) return false; this.st.money -= p; this.st.owned.push(id); this.save(); return true; }
   buyPaint(id, i) { if (this.paintOwned(id, i) || this.st.money < PAINT_PRICE) return false; this.st.money -= PAINT_PRICE; (this.st.paints[id] ||= []).push(i); this.save(); return true; }
+  tuneOf(id) { return { engine: 0, tyres: 0, brakes: 0, ...(this.st.tune?.[id] || {}) }; }
+  buyTune(id, part) {
+    const t = this.tuneOf(id), lvl = t[part]; if (!this.owns(id) || lvl >= TUNE_MAX) return false;
+    const p = tunePrice(id, lvl); if (this.st.money < p) return false;
+    this.st.money -= p; t[part] = lvl + 1; (this.st.tune ||= {})[id] = t; this.save(); return true;
+  }
   earn(n) { this.st.money += Math.max(0, Math.round(n)); this.save(); }
   /** euros for a run: about one euro per 8 points, plus a little for distance */
   payout(score, km) { return Math.round(score / 8 + km * 20); }

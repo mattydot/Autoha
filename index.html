@@ -38,6 +38,8 @@
   </div>
   <div id="radio-pop" class="radio-pop"><i class="ant"></i><b id="rp-station"></b><span id="rp-track"></span></div>
   <div id="h-police" class="police hidden"><i class="lights"></i><b>POLIZEI</b><span id="h-police-t"></span><u><i id="h-police-bar"></i></u></div>
+  <div id="h-event" class="event hidden"><b id="h-event-a"></b><span id="h-event-b"></span><u><i id="h-event-bar"></i></u></div>
+  <div id="h-draft" class="draft hidden">WINDSCHATTEN</div>
   <canvas id="h-map" class="minimap hidden"></canvas>
   <div id="h-race" class="race hidden"><b id="h-race-a"></b><span id="h-race-b"></span><span id="h-race-c"></span></div>
   <div id="h-lights" class="lights5 hidden"><i></i><i></i><i></i><i></i><i></i></div>
@@ -74,8 +76,10 @@
 <!-- ============ RACE TRACKS ============ -->
 <section id="s-tracks" class="screen center hidden">
   <div class="panel circuits"><div class="tiny">RACE TRACK</div><h2>Rennstrecke</h2>
-    <div class="row seg"><button id="tr-solo" class="grow">SOLO<small>Time trial</small></button><button id="tr-race" class="grow">RACE<small>7 rivals · 3 laps</small></button></div>
+    <div class="row seg modes4"><button id="tr-solo" class="grow">SOLO<small>Time trial</small></button><button id="tr-race" class="grow">RACE<small>7 rivals · 3 laps</small></button><button id="tr-cup" class="grow">CUP<small>8 rounds</small></button><button id="tr-week" class="grow">WEEKLY<small>Challenge</small></button></div>
+    <div class="row seg opts" id="tr-opts"><button id="tr-dry" class="grow">☀ DRY</button><button id="tr-wet" class="grow">🌧 RAIN</button><button id="tr-code" class="grow">👻 GHOST CODE</button></div>
     <ul id="tr-list" class="trlist"></ul>
+    <div id="tr-info" class="trinfo hidden"></div>
     <nav class="menu small"><button data-go="play" data-mode="track" class="primary">START</button><button data-go="main">BACK</button></nav>
     <div class="muted tiny" data-noi18n>Track layouts: TUMFTM racetrack-database (LGPL-3.0). Elevation approximate.</div></div>
 </section>
@@ -94,6 +98,7 @@
       <label>Top speed<i><u id="g-b1"></u></i></label><label>Acceleration<i><u id="g-b2"></u></i></label><label>Handling<i><u id="g-b3"></u></i></label>
     </div>
     <div class="tiny">PAINT</div><div class="swatches" id="g-colors"></div>
+    <div class="tiny">TUNING</div><div class="tunes" id="g-tune"></div>
     <div class="row"><button id="g-prev" class="sq">‹</button><button id="g-rev" class="grow">HOLD TO REV</button><button id="g-next" class="sq">›</button></div>
     <div class="row"><button data-go="main" class="grow">BACK</button><button id="g-drive" class="grow primary">DRIVE</button></div>
   </div>
@@ -172,12 +177,18 @@
   <div class="panel"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div>
     <div class="specs four"><div><b id="o-dist">0</b><small>km</small></div><div><b id="o-top">0</b><small id="o-unit">top km/h</small></div><div><b id="o-near">0</b><small>near misses</small></div><div><b id="o-fines">0</b><small>Blitzer</small></div></div>
     <ol id="o-results" class="results hidden"></ol>
+    <div id="o-cup" class="cupbox hidden"></div>
     <div class="earn"><b id="o-money" data-noi18n>+0 €</b> <span>earned</span></div>
     <button id="o-double" class="adcta alt"><span class="play">▶</span> DOUBLE MONEY <small>1 Werbung ansehen</small></button>
     <button id="o-continue" class="adcta"><span class="play">▶</span> <span>WEITERFAHREN</span> <small>1 Werbung ansehen</small></button>
-    <nav class="menu small"><button data-go="play" class="primary">AGAIN</button><button data-go="garage">GARAGE</button><button data-go="main">MAIN MENU</button></nav></div>
+    <nav class="menu small"><button data-go="play" class="primary" id="o-again">AGAIN</button><button data-go="garage">GARAGE</button><button data-go="main">MAIN MENU</button></nav></div>
 </section>
 
+<div id="ghostbox" class="screen center hidden"><div class="panel ghostpanel"><div class="tiny">GHOST CODE</div><h2>Ghost-Duell</h2>
+  <p class="muted small" id="gb-help">Share your best lap as a code, or paste a friend's code and race their ghost.</p>
+  <textarea id="gb-text" rows="4" spellcheck="false" autocomplete="off" placeholder="AR1.…" data-noi18n></textarea>
+  <div class="muted small" id="gb-msg"></div>
+  <nav class="menu small"><button id="gb-share">SHARE MY LAP</button><button id="gb-race" class="primary">RACE THIS GHOST</button><button id="gb-close">BACK</button></nav></div></div>
 <div id="loading" class="screen center hidden"><div class="panel loadbox"><div class="tiny">LOADING</div><h2 id="ld-name" data-noi18n></h2><div class="muted" id="ld-where" data-noi18n></div>
   <div class="ldbar"><i></i></div><p class="muted small" id="ld-tip"></p></div></div>
 <div id="touch" class="hidden">

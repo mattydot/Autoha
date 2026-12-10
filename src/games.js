@@ -3,7 +3,8 @@
 // It stays switched off until you put your Play Games project id in
 // android/app/src/main/res/values/games.xml and the ids below (Play Console →
 // Play Games services → Leaderboards / Achievements).
-export const LEADERBOARDS = { score: 'CgkI_REPLACE_score', speed: 'CgkI_REPLACE_speed', distance: 'CgkI_REPLACE_distance' };
+// weekly: the weekly challenge's lap time in milliseconds (create it as "lower is better", time format)
+export const LEADERBOARDS = { score: 'CgkI_REPLACE_score', speed: 'CgkI_REPLACE_speed', distance: 'CgkI_REPLACE_distance', weekly: 'CgkI_REPLACE_weekly' };
 export const ACHIEVEMENTS = {
   firstEscape: 'CgkI_REPLACE_escape', club300: 'CgkI_REPLACE_300', club400: 'CgkI_REPLACE_400', ticket: 'CgkI_REPLACE_ticket',
   hunt: 'CgkI_REPLACE_hunt', offroad: 'CgkI_REPLACE_offroad', collector: 'CgkI_REPLACE_collector', missions: 'CgkI_REPLACE_missions',

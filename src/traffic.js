@@ -128,6 +128,7 @@ export class Traffic {
       if (c.crashed) { this._slide(c, dt); continue; }
       if (c.land) { this._landDrive(c, dt, player, active); this._visual(c, dt, night, blink, sky); continue; }
       if (c.police && this.police) { this.police.control(c, dt, player, this); this._visual(c, dt, night, blink, sky); continue; }
+      if (c.rival && this.events) { this.events.control(c, dt, player, this); this._visual(c, dt, night, blink, sky); continue; }
 
       // --- longitudinal: follow the leader --------------------------------
       let lead = null, gap = 1e9;
@@ -182,7 +183,7 @@ export class Traffic {
     // wrecks and police can run into other cars
     for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) {
       const a = this.cars[i], b = this.cars[j];
-      if (!(a.crashed || b.crashed || a.police || b.police) || Math.abs(a.s - b.s) > 20 || Math.abs(a.x - b.x) > 4) continue;
+      if (!(a.crashed || b.crashed || a.police || b.police || a.rival || b.rival) || Math.abs(a.s - b.s) > 20 || Math.abs(a.x - b.x) > 4) continue;
       const hit = sat(a, b); if (!hit) continue;
       const j0 = resolve(a, b, hit, 0.15, 0.4);
       if (j0 > 0) { this.knock(a, j0 / a.m); this.knock(b, j0 / b.m); }
@@ -199,6 +200,7 @@ export class Traffic {
     // despawn
     this.cars = this.cars.filter((c) => {
       if (c.land && (c.gone || Math.abs(c.s - player.s) > 1000)) { this._release(c); return false; }
+      if (c.rival && !c.crashed) { if (c.gone || Math.abs(c.s - player.s) > 2500) { this._release(c); return false; } return true; }
       const far = c.police ? (c.leaving && c.s < player.s - 300) || c.s < player.s - 900 || (c.crashed && c.s < player.s - 260) : c.s < player.s - 240 || c.s > player.s + 900;
       if (far) { this._release(c); return false; } return true;
     });

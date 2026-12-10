@@ -245,10 +245,10 @@ export class Track {
     const k = R.K.map((_, i) => { let a = 0; for (let q = -2; q <= 2; q++) a += R.K[R.idx(q + i)]; return Math.abs(a / 5); });
     this.kLine = k;
   }
-  _speeds(spec, skill) {
+  _speeds(spec, skill, gripMul = 1) {
     const R = this.race, n = R.n, v = new Float32Array(n), m = spec.mass, P = spec.ps * 735.5 * 0.86, vmax = spec.vmax / KMH * 0.98;
     // the same grip the player's car has (src/specs.js), downforce included
-    const mu = (spec.grip ?? 1) * 1.02 * skill, aero = (q) => 1 + Math.min(spec.aeroMax ?? 0.08, (spec.aero ?? 0.05) * (q / 69.4) ** 2);
+    const mu = (spec.grip ?? 1) * 1.02 * skill * gripMul, aero = (q) => 1 + Math.min(spec.aeroMax ?? 0.08, (spec.aero ?? 0.05) * (q / 69.4) ** 2);
     for (let i = 0; i < n; i++) { const k = Math.max(this.kLine[i], 1e-4); let q = Math.sqrt(mu * 1.8 * G / k); for (let it = 0; it < 4; it++) q = Math.sqrt(mu * cornerGrip(q) * aero(q) * G / k); v[i] = Math.min(vmax, q); }
     for (let pass = 0; pass < 2; pass++) {
       for (let i = n - 1; i >= 0; i--) { const j = R.idx(i + 1), ds = 6; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * mu * G * 0.95 * ds)); }
@@ -258,24 +258,28 @@ export class Track {
     const f = 1 - (1 - Math.min(1, skill)) * 0.3; for (let i = 0; i < n; i++) v[i] *= f;
     return v;
   }
+  /** lap time along the racing line at this skill (for the weekly challenge's medal times) */
+  lapEstimate(spec, skill) { const v = this._speeds(spec, skill); let t = 0; for (let i = 0; i < v.length; i++) t += 6 / Math.max(v[i], 5); return t; }
   /** set up a session: `race` with n AI cars, or a solo time trial */
-  start(race, playerSpec, nAi = 7) {
+  /** opts: laps, drivers (a fixed field for a championship: [{ name, kind, skill }]), wet (a rain race: the AI drives to the grip) */
+  start(race, playerSpec, opts = {}) {
     for (const c of this.npcs) this.group.remove(c.mesh); this.npcs = [];
-    this.race_ = race; this.laps = race ? 3 : 0; this.lap = 0; this.cross = 0; this.lapStart = null; this.lapTimes = []; this.best = null; this.sectors = 0; this.finished = false; this.lastAlong = null;
+    const nAi = opts.drivers ? opts.drivers.length : 7, wet = opts.wet ? 0.66 : 1;
+    this.race_ = race; this.laps = race ? opts.laps || 3 : 0; this.lap = 0; this.cross = 0; this.lapStart = null; this.lapTimes = []; this.best = null; this.sectors = 0; this.finished = false; this.lastAlong = null;
     this.clock = 0; this.countdown = race ? 5.6 : 0; this.lightsOut = !race; this.loc = { i: -1 };
     const start = this.gridSlot(race ? nAi : 0);
     if (race) {
       const R = rng(Date.now() & 0xffff);
       for (let k = 0; k < nAi; k++) {
-        const slot = this.gridSlot(k), id = NPC_CARS[(k + ((R() * NPC_CARS.length) | 0)) % NPC_CARS.length];
+        const dr = opts.drivers?.[k], slot = this.gridSlot(k), id = dr ? dr.kind : NPC_CARS[(k + ((R() * NPC_CARS.length) | 0)) % NPC_CARS.length];
         const mesh = this.factory.create(id); this.group.add(mesh);
         // pace is only loosely tied to the grid slot, so quicker drivers start behind slower ones and race through
-        const q = this.race.locate(slot.x, slot.s, -1), skill = 0.83 + 0.02 * (1 - k / nAi) + R() * 0.11;
+        const q = this.race.locate(slot.x, slot.s, -1), skill = (dr ? dr.skill : 0.83 + 0.02 * (1 - k / nAi) + R() * 0.11) * (dr ? 0.97 + R() * 0.05 : 1);
         // each driver has a line of their own (a little left or right of the ideal line, wandering a bit
         // through the lap) and is quicker in some parts of the lap than others, so the field spreads out
         const bias = (R() - 0.5) * 2.4;
-        const c = { kind: id, mesh, d: q.along, lat: q.lat, latT: bias, bias, ph: [R() * 6.28, R() * 6.28, R() * 6.28], passT: 0, v: 0, skill, speeds: this._speeds(playerSpec, skill), i: q.i, cross: 0, done: false, x: slot.x, s: slot.s, psi: slot.psi,
-          L: mesh.userData.L, W: mesh.userData.W, m: playerSpec.mass, I: playerSpec.mass * (mesh.userData.L ** 2 + mesh.userData.W ** 2) / 12, vx: 0, vs: 0, r: 0, hitT: 0, name: AI_NAMES[(k * 3 + ((R() * 20) | 0)) % AI_NAMES.length] };
+        const c = { kind: id, mesh, d: q.along, lat: q.lat, latT: bias, bias, ph: [R() * 6.28, R() * 6.28, R() * 6.28], passT: 0, v: 0, skill, speeds: this._speeds(playerSpec, skill, wet), i: q.i, cross: 0, done: false, x: slot.x, s: slot.s, psi: slot.psi,
+          L: mesh.userData.L, W: mesh.userData.W, m: playerSpec.mass, I: playerSpec.mass * (mesh.userData.L ** 2 + mesh.userData.W ** 2) / 12, vx: 0, vs: 0, r: 0, hitT: 0, name: dr ? dr.name : AI_NAMES[(k * 3 + ((R() * 20) | 0)) % AI_NAMES.length] };
         mesh.rotation.order = 'YXZ'; this.npcs.push(c);
       }
     }
@@ -403,4 +407,4 @@ export class Track {
   }
   roadHeading() { return this.path.heading(this.loc.i < 0 ? 0 : this.loc.i); }
 }
-const AI_NAMES = ['M. Weber', 'L. Hartmann', 'S. Novak', 'K. Brandt', 'A. Rossi', 'J. Lindqvist', 'T. Okada', 'R. Fischer', 'C. Dubois', 'P. Kowalski', 'D. Moreau', 'F. Bauer', 'H. Yamamoto', 'E. Varga', 'N. Schulz', 'I. Petrov', 'G. Costa', 'B. Jansen', 'V. Keller', 'O. Berg'];
+export const AI_NAMES = ['M. Weber', 'L. Hartmann', 'S. Novak', 'K. Brandt', 'A. Rossi', 'J. Lindqvist', 'T. Okada', 'R. Fischer', 'C. Dubois', 'P. Kowalski', 'D. Moreau', 'F. Bauer', 'H. Yamamoto', 'E. Varga', 'N. Schulz', 'I. Petrov', 'G. Costa', 'B. Jansen', 'V. Keller', 'O. Berg'];

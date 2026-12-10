@@ -161,14 +161,14 @@ export class Vehicle {
 
     // longitudinal: brakes with ABS, drive with a sporty traction control
     let FxF = 0, FxR = 0;
-    const brake = inp.brake * m * G * 1.1;
+    const brake = inp.brake * m * G * 1.1 * (spec.brakeMul ?? 1), bk = spec.brakeMul ?? 1;   // upgraded brakes bite harder
     // ABS: braking only uses the grip that cornering leaves over, so the car
     // stays steerable; the rear is held back further (EBD) so the tail stays put.
     // On oil there is hardly any grip to share, so the car still slides.
     if (au > 0.3 && brake > 0) {
       const leftF = Math.sqrt(Math.max(0, (muF * FzF) ** 2 - FyF * FyF)), leftR = Math.sqrt(Math.max(0, (muR * FzR) ** 2 - FyR * FyR));
-      FxF -= sgn(u) * Math.min(brake * 0.7, 0.92 * Math.max(leftF, 0.35 * muF * FzF));
-      FxR -= sgn(u) * Math.min(brake * 0.3, 0.7 * Math.max(leftR, 0.3 * muR * FzR));
+      FxF -= sgn(u) * Math.min(brake * 0.7, 0.92 * bk * Math.max(leftF, 0.35 * muF * FzF));
+      FxR -= sgn(u) * Math.min(brake * 0.3, 0.7 * bk * Math.max(leftR, 0.3 * muR * FzR));
     }
     const split = spec.awd ? 0.4 : 0;
     FxF += Fdrive * split; FxR += Fdrive * (1 - split);
@@ -185,7 +185,7 @@ export class Vehicle {
     // sum in the car frame
     const cd = Math.cos(this.delta), sd = Math.sin(this.delta);
     const cr = Math.cos(dR), sr = Math.sin(dR);
-    const FX = FxF * cd - FyF * sd + FxR * cr - FyR * sr - this.kd * u * Math.abs(u) - (au > 0.3 ? sgn(u) * (0.012 + 0.055 * (this.flats || 0) + surfDrag * (0.5 + au / 20) * Math.min(1, au / 3)) * m * G : 0);
+    const FX = FxF * cd - FyF * sd + FxR * cr - FyR * sr - this.kd * (env.dragMul ?? 1) * u * Math.abs(u) - (au > 0.3 ? sgn(u) * (0.012 + 0.055 * (this.flats || 0) + surfDrag * (0.5 + au / 20) * Math.min(1, au / 3)) * m * G : 0);
     const FY = FxF * sd + FyF * cd + FxR * sr + FyR * cr;
     // hills: gravity along the car (env.grade gives the rise per metre in the direction the car points)
     const FXg = env.grade ? -m * G * env.grade(this.x, this.s, this.psi) : 0;
