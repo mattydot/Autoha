@@ -172,7 +172,7 @@ function readInput(dt) {
   const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
   if (gp) { if (Math.abs(gp.axes[0]) > 0.12) { s = gp.axes[0]; digital = false; } t = Math.max(t, gp.buttons[7]?.value || 0, gp.buttons[0]?.value || 0); b = Math.max(b, gp.buttons[6]?.value || 0); }
   const bot = window.__bot; if (bot) { t = bot.throttle; b = bot.brake; s = bot.steer; digital = false; }   // test drivers (like a gamepad)
-  input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital); input.steer = steerState.v;
+  input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital, !course && !env.land ? 0.8 : 1); input.steer = steerState.v;
 }
 
 /* ------------------------------ game flow ------------------------------ */
@@ -392,7 +392,9 @@ function grip() {
   if (sky.cur.rain > 0.3) g *= 1 - 0.16 * clamp((veh.speed - 30) / 40, 0, 1) * sky.cur.rain;   // aquaplaning
   return Math.max(0.3, g);
 }
-const env = { mu: null, base: 1, assist: true, canRoll: true };
+// Autobahn mode: a calmer car on the Autobahn itself (less of the extra cornering grip, a slower rack); the
+// circuits, the Landstraße and the country roads off the Autobahn keep the quick steering
+const env = { mu: null, base: 1, assist: true, canRoll: true, cgMix: 0.3, steerScale: 0.8 };
 const PAINT = () => carMesh.userData.paint.color.getHex();
 const ads = new Ads();
 const adOn = () => audio.setHidden(true), adOff = () => audio.setHidden(document.hidden);

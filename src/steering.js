@@ -12,7 +12,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
  * @param {number} dt s
  * @param {boolean} digital true for buttons / keys, false for tilt or a gamepad stick
  */
-export function shapeSteer(st, raw, speed, dt, digital) {
+export function shapeSteer(st, raw, speed, dt, digital, k = 1) {   // k < 1: the button winds the wheel in more slowly
   let v = st.v;
   const kmh = speed * 3.6;
   if (!digital) {
@@ -22,7 +22,7 @@ export function shapeSteer(st, raw, speed, dt, digital) {
   }
   // how fast the wheel winds in while a button is held (full lock per second): quick in town,
   // calm at Autobahn speed so the car can be placed within a lane
-  const up = clamp(4.4 - kmh * 0.012, 1.5, 4.4);
+  const up = clamp(4.4 - kmh * 0.012, 1.5, 4.4) * k;
   // a press starts with a little angle at once, so the car answers immediately
   const kick = clamp(0.24 - kmh * 0.0006, 0.08, 0.24);
   const back = 9;                       // and it comes back to centre quickly

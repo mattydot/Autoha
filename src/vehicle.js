@@ -103,7 +103,10 @@ export class Vehicle {
     else if (rpm > spec.redline * 0.965 && this.gear < this.gearV.length) { this.gear++; this.shiftT = 0.13; }
     else if (this.gear > 1 && au < this.gearV[this.gear - 2] * (inp.throttle > 0.8 ? 0.8 : 0.55)) { this.gear--; this.shiftT = 0.1; }
     rpm = clamp(spec.redline * au / this.gearV[this.gear - 1], spec.idle, spec.redline);
-    const rn = rpm / spec.redline, cg = cornerGrip(au);
+    const rn = rpm / spec.redline;
+    // env.cgMix (Autobahn mode only, on the Autobahn itself) keeps only part of the extra cornering grip:
+    // lane changes at 250 km/h want a calmer car than the circuits do
+    const cg = land ? cornerGrip(au) : 1 + (cornerGrip(au) - 1) * (env.cgMix ?? 1);
     const curve = Math.min(1, 0.25 + rn / 0.78) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
     const thr = this.shiftT > 0 ? 0 : inp.throttle;
     let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
@@ -126,6 +129,8 @@ export class Vehicle {
     let dmax = clamp(((1.5 + 0.6 * low + 0.7 * mid) * cg * G * wb / Math.max(au, 4) ** 2 + (env.steerAdd ?? 0.025 * Math.min(1, env.base * env.base)) * (1 + 0.6 * mid)) * (1 - 0.22 * hi), 0.006, 0.55);
     // country roads, ramps and off-road: a more direct rack with more lock, for hairpins and tight bends
     if (land) { const lk = clamp((2.4 + 0.8 * low) * cg * G * wb / Math.max(au, 4) ** 2 + 0.045, 0.01, 0.62), f = clamp((42 - au) / 17, 0, 1); dmax = Math.max(dmax, dmax + (lk - dmax) * f); }   // full extra lock below ~90 km/h, none from ~150
+    // the Autobahn asks for a calmer wheel than the circuits (env.steerScale, set by the Autobahn mode only)
+    if (env.steerScale && !land) dmax *= env.steerScale;
     // steering lock: never tighter than the car's turning circle (with the low-speed rear steer counted in)
     dmax = Math.min(dmax, Math.atan(wb / (spec.turnR ?? 6)) / (1 + 0.45 * low * low));
     const beta = Math.atan2(w, Math.max(au, 0.5));
