@@ -58,36 +58,36 @@
 
 <!-- ============ MAIN MENU ============ -->
 <section id="s-main" class="screen">
-  <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>Keine Geschwindigkeitsbegrenzung. Meistens.</p></header>
+  <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>No speed limit. Mostly.</p></header>
   <nav class="menu">
-    <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · Freie Fahrt</small></button>
-    <div class="row modes"><button data-go="tracks" class="grow">RACE TRACK<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow"><span data-noi18n>LANDSTRASSE</span><small>Endless country road</small></button><button data-go="modes" class="grow">MORE MODES<small>Polizei · Cannonball · LKW · Drift</small></button></div>
+    <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · open road</small></button>
+    <div class="row modes"><button data-go="tracks" class="grow">RACE<small>9 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>Police, truck</small></button></div>
     <button data-go="garage">GARAGE<small id="m-car">—</small></button>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
-    <button data-go="settings">SETTINGS<small>Audio · graphics · world</small></button>
+    <button data-go="settings">SETTINGS<small>Audio · graphics</small></button>
     <div class="row native-only hidden" id="m-games"><button id="m-lb" class="grow">LEADERBOARDS</button><button id="m-ach" class="grow">ACHIEVEMENTS</button></div>
     <button id="m-noads" class="native-only hidden">REMOVE ADS<small id="m-noads-price"></small></button>
   </nav>
   <aside class="mside"><div class="money"><span id="m-money" data-noi18n>0 €</span></div>
     <div class="tiny">DAILY MISSIONS</div><ul id="m-missions" class="missions"></ul></aside>
-  <footer class="hint"><span id="m-best"></span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>F</kbd> Lichthupe · <kbd>H</kbd> horn · <kbd>C</kbd> camera / cockpit · <kbd>R</kbd> recover · <kbd>Q</kbd><kbd>E</kbd> radio · <kbd>Esc</kbd> pause</span></footer>
+  <footer class="hint"><span id="m-best"></span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>F</kbd> flash lights · <kbd>H</kbd> horn · <kbd>C</kbd> camera / cockpit · <kbd>R</kbd> recover · <kbd>Q</kbd><kbd>E</kbd> radio · <kbd>Esc</kbd> pause</span></footer>
 </section>
 
 <!-- ============ MORE MODES ============ -->
 <section id="s-modes" class="screen center hidden">
-  <div class="panel modespanel"><div class="tiny">MORE MODES</div><h2>Spielmodi</h2>
+  <div class="panel modespanel"><div class="tiny">MORE MODES</div><h2>Game modes</h2>
     <div class="modegrid">
-      <button data-go="play" data-mode="autobahn" data-variant="police"><b>🚓 POLIZEI</b><small>Drive the patrol car and stop the speeders. Three strikes and you are out.</small><i id="md-police"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="cannon"><b>🏁 CANNONBALL</b><small>Hamburg → München against the clock. Refuel at the Raststätten.</small><i id="md-cannon"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="truck"><b>🚛 LKW</b><small>A 40-tonne lorry. Deliver the load to its Ausfahrt on time.</small><i id="md-truck"></i></button>
-      <button data-go="play" data-mode="land" data-variant="drift"><b>💨 DRIFT</b><small>Landstraße, stability control off. Slide for points, chain them.</small><i id="md-drift"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="police"><b>🚓 POLICE</b><small>Drive the patrol car and stop the speeders. Three strikes and you are out.</small><i id="md-police"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="cannon"><b>🏁 CANNONBALL</b><small>Hamburg → Munich against the clock. Refuel at the service stations.</small><i id="md-cannon"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="truck"><b>🚛 TRUCK</b><small>A 40-tonne truck. Deliver the load to its exit on time.</small><i id="md-truck"></i></button>
+      <button data-go="play" data-mode="land" data-variant="drift"><b>💨 DRIFT</b><small>Country road, stability control off. Slide for points, chain them.</small><i id="md-drift"></i></button>
     </div>
     <nav class="menu small"><button data-go="main">BACK</button></nav></div>
 </section>
 
 <!-- ============ RACE TRACKS ============ -->
 <section id="s-tracks" class="screen center hidden">
-  <div class="panel circuits"><div class="tiny">RACE TRACK</div><h2>Rennstrecke</h2>
+  <div class="panel circuits"><div class="tiny">RACE TRACK</div><h2>Race track</h2>
     <div class="row seg modes4"><button id="tr-solo" class="grow">SOLO<small>Time trial</small></button><button id="tr-race" class="grow">RACE<small>7 rivals · 3 laps</small></button><button id="tr-cup" class="grow">CUP<small>8 rounds</small></button><button id="tr-week" class="grow">WEEKLY<small>Challenge</small></button></div>
     <div class="row seg opts" id="tr-opts"><button id="tr-dry" class="grow">☀ DRY</button><button id="tr-wet" class="grow">🌧 RAIN</button><button id="tr-code" class="grow">👻 GHOST CODE</button><button id="tr-elim" class="grow">⚡ ELIMINATION</button></div>
     <ul id="tr-list" class="trlist"></ul>
@@ -182,7 +182,7 @@
 
 <!-- ============ PAUSE / GAME OVER ============ -->
 <section id="s-pause" class="screen center hidden">
-  <div class="panel"><div class="tiny">PAUSED</div><h2>Rastplatz</h2>
+  <div class="panel"><div class="tiny">PAUSED</div><h2>Paused</h2>
     <div class="keys muted small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>C</kbd> camera · <kbd>R</kbd> recover · <kbd>F</kbd> Lichthupe · <kbd>Q</kbd><kbd>E</kbd><kbd>N</kbd> radio</div>
     <nav class="menu small"><button data-go="resume" class="primary">RESUME</button><button data-go="play">RESTART</button><button data-go="photo">📷 PHOTO</button><button data-go="music">MUSIC</button><button data-go="settings">SETTINGS</button><button data-go="main">MAIN MENU</button></nav></div>
 </section>
@@ -199,7 +199,7 @@
     <nav class="menu small"><button data-go="play" class="primary" id="o-again">AGAIN</button><button data-go="garage">GARAGE</button><button data-go="main">MAIN MENU</button></nav></div>
 </section>
 
-<div id="ghostbox" class="screen center hidden"><div class="panel ghostpanel"><div class="tiny">GHOST CODE</div><h2>Ghost-Duell</h2>
+<div id="ghostbox" class="screen center hidden"><div class="panel ghostpanel"><div class="tiny">GHOST CODE</div><h2>Ghost duel</h2>
   <p class="muted small" id="gb-help">Share your best lap as a code, or paste a friend's code and race their ghost.</p>
   <textarea id="gb-text" rows="4" spellcheck="false" autocomplete="off" placeholder="AR1.…" data-noi18n></textarea>
   <div class="muted small" id="gb-msg"></div>

@@ -26,6 +26,9 @@ const sgn = (v) => (v < 0 ? -1 : 1);
 // normalised lateral force: peaks at ~6.5 degrees of slip, then falls to ~60% when sliding
 export const tyre = (alpha) => Math.sin(1.6 * Math.atan(13 * alpha));
 
+// drift mode tuning: rear grip taken off, share of the extra cornering grip kept, front share of the drive on
+// all-wheel-drive cars, how much rear side grip wheelspin removes
+export const DRIFT = { rear: 0.16, cg: 0.35, split: 0.1, spin: 0.45 };
 export class Vehicle {
   constructor(spec) { this.events = []; this.setSpec(spec); this.reset(0, 0, 0); }
 
@@ -64,7 +67,7 @@ export class Vehicle {
   /** env: { mu(x, s) -> grip at a point, base: weather grip, assist: bool } */
   step(h, inp, env) {
     if (this.rolling) return this._tumble(h);
-    const spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb, rwd = !spec.awd;
+    const spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb, dr = env.drift || 0, rwd = !spec.awd || dr > 0;   // drift mode (env.drift): every car drives like a tail-happy rear-driver
     const fx = Math.sin(this.psi), fs = Math.cos(this.psi), rx = fs, rs = -fx;
     const u = this.vx * fx + this.vs * fs, w = this.vx * rx + this.vs * rs, au = Math.abs(u);
 
@@ -92,7 +95,7 @@ export class Vehicle {
     const land = !!env.land, agile = (1 + 0.15 * low + 0.06 * mid + (land ? 0.12 + 0.1 * low : 0)) * this.gripG * GK;
     // shredded tyres (spike strip): far less grip, and the rims drag
     const flat = 1 - 0.14 * (this.flats || 0);
-    const muF = (muFL + muFR) / 2 * 1.05 * agile * flat, muR = (muRL + muRR) / 2 * 1.05 * rearBias * agile * flat;
+    const muF = (muFL + muFR) / 2 * 1.05 * agile * flat, muR = (muRL + muRR) / 2 * 1.05 * rearBias * agile * flat * (1 - DRIFT.rear * dr);
     this.mu = (muF + muR) / 2; this.muBase = env.base;
     this.onSlick = Math.min(muFL, muFR, muRL, muRR) < env.base * 0.45;   // oil or milk, not a wheel on the grass
 
@@ -106,7 +109,7 @@ export class Vehicle {
     const rn = rpm / spec.redline;
     // env.cgMix (Autobahn mode only, on the Autobahn itself) keeps only part of the extra cornering grip:
     // lane changes at 250 km/h want a calmer car than the circuits do
-    const cg = land ? cornerGrip(au) : 1 + (cornerGrip(au) - 1) * (env.cgMix ?? 1);
+    const cg = (land ? cornerGrip(au) : 1 + (cornerGrip(au) - 1) * (env.cgMix ?? 1)) * (1 - dr) + dr * (1 + (cornerGrip(au) - 1) * DRIFT.cg);
     const curve = Math.min(1, 0.25 + rn / 0.78) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
     const thr = this.shiftT > 0 ? 0 : inp.throttle;
     let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
@@ -170,17 +173,17 @@ export class Vehicle {
       FxF -= sgn(u) * Math.min(brake * 0.7, 0.92 * bk * Math.max(leftF, 0.35 * muF * FzF));
       FxR -= sgn(u) * Math.min(brake * 0.3, 0.7 * bk * Math.max(leftR, 0.3 * muR * FzR));
     }
-    const split = spec.awd ? 0.4 : 0;
+    const split = spec.awd ? (dr ? DRIFT.split : 0.4) : 0;
     FxF += Fdrive * split; FxR += Fdrive * (1 - split);
     // traction control eases off with the wheel turned, so the bigger cornering grip does not turn every
     // throttle-on exit into a spin; rear drive still steps out a little (and more in the wet)
-    if (Fdrive > 0) { const tc = 1.05 - (env.tcK ?? 0.2) * Math.min(1, Math.abs(inp.steer)) * clamp((au - 8) / 10, 0, 1); FxF = Math.min(FxF, tc * muF * FzF); FxR = Math.min(FxR, tc * muR * FzR); }
+    if (Fdrive > 0 && !dr) { const tc = 1.05 - (env.tcK ?? 0.2) * Math.min(1, Math.abs(inp.steer)) * clamp((au - 8) / 10, 0, 1); FxF = Math.min(FxF, tc * muF * FzF); FxR = Math.min(FxR, tc * muR * FzR); }
     this.wheelspin = Fdrive > 0 ? clamp((Fdrive * (1 - split) / (muR * FzR) - 0.85) * 3, 0, 1) : 0;
 
     // friction circle per axle
     let k = Math.hypot(FxF, FyF), lim = muF * FzF; if (k > lim) { FxF *= lim / k; FyF *= lim / k; }
     k = Math.hypot(FxR, FyR); lim = muR * FzRy; if (k > lim) { FxR *= lim / k; FyR *= lim / k; }
-    FyF *= cg; FyR *= cg * (1 + 0.07 * clamp((au - 40) / 30, 0, 1));   // the extra cornering grip, sideways only; a little more at the back at high speed keeps fast bends stable
+    FyF *= cg; FyR *= cg * (1 + 0.07 * clamp((au - 40) / 30, 0, 1)) * (dr ? 1 - DRIFT.spin * clamp(Math.abs(FxR) / (muR * FzRy + 1) - 0.5, 0, 0.5) * 2 : 1);   // drift: wheelspin takes the rear's side grip   // the extra cornering grip, sideways only; a little more at the back at high speed keeps fast bends stable
 
     // sum in the car frame
     const cd = Math.cos(this.delta), sd = Math.sin(this.delta);

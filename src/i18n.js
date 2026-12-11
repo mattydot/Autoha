@@ -263,6 +263,23 @@ const D = [
   ['CLAIM REWARD', 'CLAIM REWARD', 'BELOHNUNG ABHOLEN', 'RÉCUPÉRER LA RÉCOMPENSE', 'RECLAMAR RECOMPENSA', 'RISCATTA PREMIO', 'ODBIERZ NAGRODĘ', 'ÖDÜLÜ AL', 'BELONING OPHALEN', 'RECEBER RECOMPENSA'],
   ['CLOSE', 'CLOSE', 'SCHLIESSEN', 'FERMER', 'CERRAR', 'CHIUDI', 'ZAMKNIJ', 'KAPAT', 'SLUITEN', 'FECHAR'],
   ['Skip (no reward)', 'Skip (no reward)', 'Überspringen (keine Belohnung)', 'Passer (sans récompense)', 'Saltar (sin recompensa)', 'Salta (nessun premio)', 'Pomiń (bez nagrody)', 'Atla (ödül yok)', 'Overslaan (geen beloning)', 'Saltar (sem recompensa)'],
+  // ---- 1.13 menus ----
+  ['No speed limit. Mostly.', 'No speed limit. Mostly.', 'Keine Geschwindigkeitsbegrenzung. Meistens.', 'Pas de limitation de vitesse. En général.', 'Sin límite de velocidad. Casi siempre.', 'Sin limiti di velocità. Quasi sempre.', 'Bez ograniczenia prędkości. Prawie zawsze.', 'Hız sınırı yok. Çoğunlukla.', 'Geen snelheidslimiet. Meestal.', 'Sem limite de velocidade. Quase sempre.'],
+  ['Race track', 'Race track', 'Rennstrecke', 'Circuit', 'Circuito', 'Circuito', 'Tor wyścigowy', 'Yarış pisti', 'Racecircuit', 'Circuito'],
+  ['Autobahn · open road', 'Autobahn · open road', 'Autobahn · freie Fahrt', 'Autobahn · route libre', 'Autobahn · vía libre', 'Autobahn · strada libera', 'Autobahn · wolna droga', 'Otoban · açık yol', 'Autobahn · vrije baan', 'Autobahn · estrada livre'],
+  ['RACE', 'RACE', 'RENNEN', 'COURSE', 'CARRERA', 'GARA', 'WYŚCIG', 'YARIŞ', 'RACE', 'CORRIDA'],
+  ['9 circuits', '9 circuits', '9 Strecken', '9 circuits', '9 circuitos', '9 circuiti', '9 torów', '9 pist', '9 circuits', '9 circuitos'],
+  ['COUNTRY', 'COUNTRY', 'LAND', 'CAMPAGNE', 'CAMPO', 'CAMPAGNA', 'WIEŚ', 'KÖY', 'PLATTELAND', 'CAMPO'],
+  ['Hairpins', 'Hairpins', 'Kehren', 'Épingles', 'Horquillas', 'Tornanti', 'Serpentyny', 'Virajlar', 'Haarspelden', 'Ganchos'],
+  ['MODES', 'MODES', 'MODI', 'MODES', 'MODOS', 'MODALITÀ', 'TRYBY', 'MODLAR', 'MODI', 'MODOS'],
+  ['Police, truck', 'Police, truck', 'Polizei, LKW', 'Police, camion', 'Policía, camión', 'Polizia, camion', 'Policja, TIR', 'Polis, tır', 'Politie, truck', 'Polícia, camião'],
+  ['Audio · graphics', 'Audio · graphics', 'Audio · Grafik', 'Audio · graphismes', 'Audio · gráficos', 'Audio · grafica', 'Dźwięk · grafika', 'Ses · grafik', 'Audio · graphics', 'Áudio · gráficos'],
+  ['flash lights', 'flash lights', 'Lichthupe', 'appel de phares', 'ráfagas', 'lampeggio', 'mruganie', 'selektör', 'lichtsignaal', 'sinal de luzes'],
+  ['Game modes', 'Game modes', 'Spielmodi', 'Modes de jeu', 'Modos de juego', 'Modalità di gioco', 'Tryby gry', 'Oyun modları', 'Spelmodi', 'Modos de jogo'],
+  ['Paused', 'Paused', 'Rastplatz', 'Pause', 'Pausa', 'Pausa', 'Pauza', 'Duraklatıldı', 'Gepauzeerd', 'Pausa'],
+  ['Ghost duel', 'Ghost duel', 'Ghost-Duell', 'Duel fantôme', 'Duelo fantasma', 'Duello fantasma', 'Pojedynek z duchem', 'Hayalet düellosu', 'Spookduel', 'Duelo fantasma'],
+  ['🚓 POLICE', '🚓 POLICE', '🚓 POLIZEI', '🚓 POLICE', '🚓 POLICÍA', '🚓 POLIZIA', '🚓 POLICJA', '🚓 POLİS', '🚓 POLITIE', '🚓 POLÍCIA'],
+  ['🚛 TRUCK', '🚛 TRUCK', '🚛 LKW', '🚛 CAMION', '🚛 CAMIÓN', '🚛 CAMION', '🚛 CIĘŻARÓWKA', '🚛 TIR', '🚛 VRACHTWAGEN', '🚛 CAMIÃO'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];

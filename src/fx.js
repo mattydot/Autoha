@@ -6,17 +6,24 @@ import { PACE } from './world.js';
 const pointsVert = /* glsl */`
 attribute float size; attribute float alpha; attribute vec3 tint;
 varying float vA; varying vec3 vC;
-void main(){ vA = alpha; vC = tint; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * 420.0 / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }`;
+uniform float uMax;
+// points right at the camera would be thousands of pixels wide: phone GPUs cap the point size and some then
+// draw a solid square, so the size is capped below the GPU's limit and smoke fades out close to the lens
+void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float z = -mv.z; vA = alpha * clamp((z - 1.2) / 2.5, 0.0, 1.0); vC = tint;
+  gl_PointSize = min(size * 420.0 / max(1.0, z), uMax); gl_Position = projectionMatrix * mv; }`;
 const pointsFrag = /* glsl */`
 varying float vA; varying vec3 vC;
 void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - r)); }`;
 
+// the largest point the GPU draws properly (set from the renderer at start; 256 px is safe everywhere)
+export const POINT_MAX = { value: 256 };
+export function setPointLimit(renderer) { try { const gl = renderer.getContext(), r = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); POINT_MAX.value = Math.max(32, Math.min(480, (r?.[1] || 256) * 0.8)); } catch { /* keep 256 */ } }
 class Points {
   constructor(n, additive) {
     this.n = n; this.i = 0; this.p = [];
     const g = new THREE.BufferGeometry();
     for (const [k, s] of [['position', 3], ['size', 1], ['alpha', 1], ['tint', 3]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s).setUsage(THREE.DynamicDrawUsage));
-    this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: pointsVert, fragmentShader: pointsFrag, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uMax: POINT_MAX }, vertexShader: pointsVert, fragmentShader: pointsFrag, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     for (let i = 0; i < n; i++) this.p.push({ life: 0 });
   }

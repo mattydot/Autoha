@@ -26,7 +26,7 @@ import { STATIONS } from './radio.js';
 import { Vehicle } from './vehicle.js';
 import { sat, resolve, walls } from './physics.js';
 import { Cockpit } from './cockpit.js';
-import { Fx } from './fx.js';
+import { Fx, setPointLimit } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
 import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
@@ -57,6 +57,7 @@ const euro = (n) => `${Math.round(n).toLocaleString('de-DE')} €`;
 /* ------------------------------ renderer ------------------------------ */
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+setPointLimit(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 6000);

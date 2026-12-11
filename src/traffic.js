@@ -157,7 +157,9 @@ export class Traffic {
         if (c.lc <= 0) { c.lane = c.toLane; c.x = LANES[c.lane]; c.ind = 0; }
       } else {
         if (c.hitT > 0) c.hitT -= dt;
-        c.x += (LANES[c.lane] - c.x) * Math.min(1, dt * 1.5);                 // drift back after a nudge
+        // a jam with the Rettungsgasse open: cars that have stopped there move aside (left lane left, the others right)
+        const gz = this.gasse && c.vs < 4 && c.s > this.gasse.s0 && c.s < this.gasse.s1, tx = gz ? LANES[c.lane] + (c.lane === 0 ? -1.35 : 1.25) : LANES[c.lane];
+        c.x += (tx - c.x) * Math.min(1, dt * (gz ? 0.8 : 1.5));                 // drift back after a nudge
         const blocked = lead !== null && gap < safe * 1.5 && lead < c.vd - 3;
         const playerNear = (lane, back, fwd) => active && Math.abs(LANES[lane] - player.x) < 2.9 && player.s > c.s - back - (player.v - c.vs) * 2.2 * PACE && player.s < c.s + fwd;
         const policeBehind = police.some((p) => p.s < c.s && c.s - p.s < 90 && Math.abs(p.x - c.x) < 1.8 && p.vs > c.vs)
@@ -184,7 +186,7 @@ export class Traffic {
     // wrecks and police can run into other cars
     for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) {
       const a = this.cars[i], b = this.cars[j];
-      if (!(a.crashed || b.crashed || a.police || b.police || a.rival || b.rival) || Math.abs(a.s - b.s) > 20 || Math.abs(a.x - b.x) > 4) continue;
+      if (!(a.crashed || b.crashed || a.police || b.police || a.rival || b.rival) || a.noHit || b.noHit || a.broken || b.broken || Math.abs(a.s - b.s) > 20 || Math.abs(a.x - b.x) > 4) continue;
       const hit = sat(a, b); if (!hit) continue;
       const j0 = resolve(a, b, hit, 0.15, 0.4);
       if (j0 > 0) { this.knock(a, j0 / a.m); this.knock(b, j0 / b.m); }

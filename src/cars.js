@@ -726,6 +726,26 @@ function buildSwat() {
   return car;
 }
 
+// Rettungswagen (RTW): a white van with the red-orange reflective band, RETTUNGSDIENST on the sides,
+// blue lights on the roof and in the grille (flashed by the Autobahn events while it drives)
+function buildAmbulance() {
+  const paint = new THREE.MeshStandardMaterial({ color: 0xf2f3f0, roughness: 0.45, metalness: 0.2 }), tail = tailProto.clone();
+  const b = { ...TRAFFIC_BODIES.van, grille: 'plain', head: 'slim' };
+  const car = assemble(b, { paint, roof: paint, tail, plate: plateMat('HH RK 112') }, false, false);
+  const blueA = new THREE.MeshStandardMaterial({ color: 0x1030ff, emissive: 0x2050ff, emissiveIntensity: 0.2 }), blueB = blueA.clone();
+  const hl = b.L / 2, W = b.W, band = new THREE.MeshStandardMaterial({ color: 0xff4a12, emissive: 0x401000, roughness: 0.5 });
+  car.add(box(0.5, 0.12, 0.25, blueA, -0.45, b.H + 0.06, -hl + 1.3), box(0.5, 0.12, 0.25, blueB, 0.45, b.H + 0.06, -hl + 1.3));
+  car.add(box(0.3, 0.12, 0.2, blueB, -0.55, b.H + 0.06, hl - 0.3), box(0.3, 0.12, 0.2, blueA, 0.55, b.H + 0.06, hl - 0.3));
+  car.add(box(0.12, 0.05, 0.03, blueA, -0.35, b.noseH - 0.05, -hl - 0.01), box(0.12, 0.05, 0.03, blueB, 0.35, b.noseH - 0.05, -hl - 0.01));
+  for (const sd of [-1, 1]) car.add(box(0.02, 0.2, b.L * 0.9, band, sd * (W / 2 + 0.004), 0.95, 0.1));
+  car.add(box(W * 0.9, 0.2, 0.02, band, 0, 0.95, hl + 0.005));
+  const txt = new THREE.MeshBasicMaterial({ map: textTex('RETTUNGSDIENST', '#d8201a', 768), transparent: true });
+  for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.3), txt); m.rotation.y = sd * Math.PI / 2; m.position.set(sd * (W / 2 + 0.006), 1.42, 0.3); car.add(m); }
+  car.add(shadowMesh(b.L, b.W));
+  Object.assign(car.userData, { paint, tail, blue: [blueA, blueB], isPolice: true });
+  return car;
+}
+
 // farm tractor (green, big rear wheels, glass cab, orange beacon), for the country roads
 function buildTractor() {
   const g = new THREE.Group(), h = new THREE.Group();
@@ -902,6 +922,7 @@ export class TrafficFactory {
     else if (kind === 'police') t = buildPolice();
     else if (kind === 'tractor') t = buildTractor();
     else if (kind === 'swat') t = buildSwat();
+    else if (kind === 'ambulance') t = buildAmbulance();
     else {
       const sport = CARS.find((c) => c.id === kind);
       const b = sport ? sport.body : TRAFFIC_BODIES[kind];
