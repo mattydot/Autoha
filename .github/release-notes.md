@@ -1,5 +1,9 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**Fixed in 1.12.1**
+
+- Landstraße and Drift: from the second run on, hills from the previous run stood over the new road (the car drove inside the ground). The old terrain is now cleared at every start.
+
 **New in 1.12.0**
 
 - **MORE MODES** on the main menu:

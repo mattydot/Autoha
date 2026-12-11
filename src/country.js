@@ -50,6 +50,8 @@ export class Country {
   reset(seed = (Math.random() * 1e9) | 0) {
     for (const c of this.chunks || []) this._drop(c);
     for (const c of this.cars || []) this._release(c);
+    // the last run's ground tiles were shaped round its road: remove them, or its hills cover the new road
+    for (const m of this.tiles?.values() || []) { this.group.remove(m); m.geometry.dispose(); }
     this.R = rng(seed); this.path = new Path(false); this.chunks = []; this.tiles = new Map(); this.cars = []; this.pool = this.pool || {};
     this.B = []; this.LIM = []; this.SOLID = []; this.RAIL = []; this.marks = [];   // per point: biome, speed limit, solid centre line, guard rail sides
     this.gen = { x: 0, s: 0, th: 0, h: 0, d: 0, k: 0, thG: 0, queue: [], vName: 0, grade: 0 };
