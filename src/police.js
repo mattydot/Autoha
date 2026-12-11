@@ -118,6 +118,7 @@ export class Police {
 
   /** returns true if this starts a new chase */
   trigger(reason, heat, n) {
+    if (this.off) return false;   // Polizei mode: the player is the police
     this.reason = reason;
     if (this.active) {
       if (this.phase === 'stop') { this.escalate(reason === 'WIDERSTAND' ? 'Streifenwagen gerammt' : 'Noch ein Verstoß'); return false; }

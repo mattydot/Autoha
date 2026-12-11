@@ -160,7 +160,8 @@ export class Traffic {
         c.x += (LANES[c.lane] - c.x) * Math.min(1, dt * 1.5);                 // drift back after a nudge
         const blocked = lead !== null && gap < safe * 1.5 && lead < c.vd - 3;
         const playerNear = (lane, back, fwd) => active && Math.abs(LANES[lane] - player.x) < 2.9 && player.s > c.s - back - (player.v - c.vs) * 2.2 * PACE && player.s < c.s + fwd;
-        const policeBehind = police.some((p) => p.s < c.s && c.s - p.s < 90 && Math.abs(p.x - c.x) < 1.8 && p.vs > c.vs);
+        const policeBehind = police.some((p) => p.s < c.s && c.s - p.s < 90 && Math.abs(p.x - c.x) < 1.8 && p.vs > c.vs)
+          || (this.playerSiren && player.s < c.s && c.s - player.s < 110 && Math.abs(player.x - c.x) < 1.8 && player.v > c.vs);   // Polizei mode: make way for the player
         let to = -1;
         if (dClose < 450) { // must merge out of a closed lane
           const t = c.lane === 2 ? 1 : c.lane === 0 ? 1 : (world.laneClosed(2, c.s + dClose + 5) ? 0 : 2);

@@ -1,0 +1,161 @@
+// Extra modes on the Autobahn and the Landstraße. Each one keeps its own state, returns a HUD pill
+// ({ title, sub, bar, kind }) from update(), and leaves messages for toasts in this.msgs
+// ({ title, sub, kind, pts, ok }), the same way src/events.js does.
+//  - Patrol (POLIZEI): you drive the patrol car. Speeders appear ahead; catch one and stay on it until it
+//    pulls over, or force it to stop. Hitting other traffic or letting suspects get away costs a strike.
+//  - Cannonball: Hamburg to München against the clock, in legs between cities, with a fuel tank that
+//    only fills up at the Raststätten (right lane, below 80 km/h).
+//  - Haulage (LKW): an articulated lorry and a delivery to an Ausfahrt further down the Autobahn, on time.
+//  - Drift: the Landstraße scored only on sliding: angle times speed, chained drifts multiply.
+import { LANES } from './world.js';
+import { PACE } from './pace.js';
+
+const KMH = 3.6, rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
+const SPEEDERS = ['m5b', 'rs6', 'm3', 'kay', 'r6', 'xm', 'gtb', 'v10', 'gt3'];
+
+/* ------------------------------ POLIZEI ------------------------------ */
+export class Patrol {
+  constructor(traffic) { this.T = traffic; this.msgs = []; this.reset(); }
+  reset() { if (this.car) this.car.gone = true; this.car = null; this.next = 5; this.arrests = 0; this.strikes = 0; this.ev = null; this.msgs.length = 0; this.clk = 0; this.hitT = -9; }
+  /** the player hit another car: a strike for civilians, nothing for the suspect (that is a stop) */
+  /** a light scrape is forgiven, and one pile-up counts once (3 s between strikes) */
+  hit(c, strength = 1) { if (c === this.car || c.touched || strength < 0.3 || this.clk - this.hitT < 3) return; c.touched = true; this.hitT = this.clk; this._strike('UNFALL IM DIENST', 'You hit a civilian car'); }
+  _strike(title, sub) { this.strikes++; this.msgs.push({ title, sub: `${sub} · ${this.strikes}/3`, kind: 'bad', ok: false, strike: true }); }
+  _done(ok, title, sub, pts) {
+    this.msgs.push({ title, sub, kind: ok ? 'good' : 'bad', pts, ok });
+    if (ok) this.arrests++;
+    this.ev = null; this.next = rand(6, 11);
+  }
+  update(dt, player, ctx) {
+    this.clk += dt;
+    if (!this.ev) {
+      if (!ctx.running) return null;
+      this.next -= dt;
+      if (this.next <= 0 && player.v > 50 / KMH) this._spawn(player, ctx);
+      return this.ev ? null : { title: 'STREIFE', sub: `${this.arrests} ${this.arrests === 1 ? 'Festnahme' : 'Festnahmen'} · ${3 - this.strikes} ♥`, bar: 0, kind: 'escort' };
+    }
+    const e = this.ev, c = this.car; e.t += dt;
+    if (!c || (c.gone && e.phase !== 'stopped')) { this.ev = null; this.next = 6; return null; }
+    const ds = (c.s - player.s) / PACE, dx = c.x - player.x;
+    if (e.phase === 'stopped') {   // the suspect is on the hard shoulder: the arrest takes a moment
+      e.st += dt; if (e.st > 3) { c.gone = true; this.car = null; this._done(true, 'FESTNAHME!', `${e.why} · +${e.pay}`, e.pay); return null; }
+      return { title: 'FESTNAHME', sub: 'Fahrer wird festgenommen …', bar: e.st / 3, kind: 'escort' };
+    }
+    if (c.crashed) {
+      if (Math.abs(ds) < 160) { e.phase = 'stopped'; e.st = 1.5; e.why = 'Fahrzeug gestoppt'; e.pay = 1500 + Math.round(e.speed * 4); return null; }
+      c.rival = 'leaving'; this.car = null; this._done(false, 'VERUNGLÜCKT', 'The suspect crashed out of sight', 0); return null;
+    }
+    // on its tail, close enough to read the plate: it gives up after a while and pulls over
+    const close = Math.abs(ds) < 14 && Math.abs(dx) < 4 && !player.wrecked;
+    e.got = close ? e.got + dt : Math.max(0, e.got - dt * 0.4);
+    if (e.got > 3 && !c.pull) { c.pull = true; this.msgs.push({ title: 'ER GIBT AUF', sub: 'The suspect is pulling over', kind: 'good' }); }
+    if (c.pull && c.vs < 1) { e.phase = 'stopped'; e.st = 0; e.why = `${Math.round(e.speed)} km/h`; e.pay = 2000 + Math.round(e.speed * 6) + Math.max(0, Math.round((e.limit - e.t) * 20)); return null; }
+    if (!c.pull && (ds > 1100 || e.t > e.limit)) { c.rival = 'leaving'; this.car = null; this.ev = null; this.next = rand(6, 11); this._strike('ENTKOMMEN', 'The suspect got away'); return null; }
+    return { title: c.pull ? 'ANHALTEN' : `RASER · ${Math.round(e.speed)} KM/H`, sub: `${Math.max(0, Math.round(ds))} m · ${Math.ceil(e.limit - e.t)} s`, bar: c.pull ? 1 : e.got / 3, kind: 'chase' };
+  }
+  _spawn(player, ctx) {
+    const T = this.T, s = player.s;
+    for (const d of [260, 220, 300, 340, 190, 380]) for (const l of [0, 1, 2]) {
+      const at = s + d * PACE; if (!T._free(l, at, 22, 90)) continue;
+      const vd = Math.min(ctx.vmax * rand(0.86, 0.94), rand(205, 260) / KMH);
+      this.car = T.add(SPEEDERS[(Math.random() * SPEEDERS.length) | 0], l, at, vd * 0.95, { rival: true, vd, lcDur: 1.0, passed: true, suspect: true });
+      this.ev = { t: 0, got: 0, limit: 95, speed: vd * KMH, phase: 'chase' };
+      this.msgs.push({ title: 'EINSATZ!', sub: `Raser mit ${Math.round(vd * KMH)} km/h vor Ihnen · stay on its tail`, kind: 'good' });
+      return;
+    }
+    this.next = 2;
+  }
+}
+
+/* ------------------------------ CANNONBALL ------------------------------ */
+export const LEGS = [{ name: 'HAMBURG', km: 0 }, { name: 'HANNOVER', km: 9 }, { name: 'KASSEL', km: 18 }, { name: 'WÜRZBURG', km: 27 }, { name: 'NÜRNBERG', km: 36 }, { name: 'MÜNCHEN', km: 45 }];
+export const RAST = [{ km: 5.5, name: 'Allertal' }, { km: 14.5, name: 'Göttingen' }, { km: 23, name: 'Rhön' }, { km: 31.5, name: 'Steigerwald' }, { km: 40.5, name: 'Feucht' }];
+const ZONE = 0.6;   // km of Raststätte along the right lane
+export class Cannonball {
+  constructor() { this.msgs = []; this.reset(); }
+  reset() { this.fuel = 1; this.leg = 1; this.t = 0; this.splits = []; this.done = false; this.msgs.length = 0; this.warned = 0; this.rastIn = false; }
+  /** km driven (true scale) */
+  km(player) { return player.s / PACE / 1000; }
+  update(dt, player, input, ctx) {
+    if (this.done) return null;
+    const km = this.km(player); this.t += dt;
+    // fuel: more at full throttle and at high speed
+    const v = Math.max(0, player.v), use = (0.3 + 0.7 * (input.throttle || 0)) * (0.5 + 0.5 * (v / 55) ** 2) * v * dt / 15000;
+    this.fuel = Math.max(0, this.fuel - use);
+    const r = RAST.find((q) => km >= q.km && km <= q.km + ZONE), inLane = player.x > LANES[2] - 1.4;
+    if (r && inLane && v * KMH < 80) { if (!this.rastIn) { this.rastIn = true; this.msgs.push({ title: '⛽ TANKEN', sub: `Raststätte ${r.name}`, kind: 'good' }); } this.fuel = Math.min(1, this.fuel + dt * 0.22); }
+    else this.rastIn = false;
+    if (this.fuel < 0.2 && this.warned < 1) { this.warned = 1; this.msgs.push({ title: '⛽ RESERVE', sub: 'Fuel low: stop at the next Raststätte', kind: 'bad' }); }
+    if (this.fuel > 0.5) this.warned = 0;
+    // city checkpoints
+    const next = LEGS[this.leg];
+    if (km >= next.km) {
+      this.splits.push(this.t); this.leg++;
+      if (this.leg >= LEGS.length) { this.done = true; this.msgs.push({ title: `${next.name}!`, sub: `Hamburg – München in ${fmtT(this.t)}`, kind: 'good', finish: true }); return null; }
+      this.msgs.push({ title: next.name, sub: `${fmtT(this.t)} · ${LEGS[this.leg].name} next`, kind: 'good', pts: 1500 });
+    }
+    const nr = RAST.find((q) => q.km + ZONE > km), toR = nr ? nr.km - km : null;
+    const fuelTxt = `⛽ ${Math.round(this.fuel * 100)}%`;
+    const sub = r ? (inLane ? (v * KMH < 80 ? `${fuelTxt} · tanken …` : `${fuelTxt} · below 80 to refuel`) : `${fuelTxt} · RASTSTÄTTE: right lane`) : `${fuelTxt}${toR !== null && toR > 0 ? ` · Rast ${toR.toFixed(1)} km` : ''} · ${fmtT(this.t)}`;
+    return { title: `→ ${LEGS[this.leg].name} ${(LEGS[this.leg].km - km).toFixed(1)} km`, sub, bar: this.fuel, kind: this.fuel < 0.2 ? 'warn' : r ? 'escort' : 'race' };
+  }
+}
+
+/* ------------------------------ LKW ------------------------------ */
+export class Haulage {
+  constructor() { this.msgs = []; this.reset(); }
+  reset() { this.job = null; this.msgs.length = 0; this.leftT = 0; this.fines = 0; this.done = false; }
+  /** a delivery to the first Ausfahrt at least 1.2 km ahead (the road is only built a few km ahead) */
+  start(player, land, cargo) {
+    const ahead = land.junctions.filter((j) => j.exit && j.exit.s0 > player.s + 1200 * PACE).sort((a, b) => a.exit.s0 - b.exit.s0);
+    const j = ahead[0]; if (!j) return false;
+    const km = (j.exit.s0 - player.s) / PACE / 1000;
+    this.job = { j, km, limit: Math.round(km / 78 * 3600 + 40), t: 0, cargo };
+    this.msgs.push({ title: `AUFTRAG: ${cargo}`, sub: `Ausfahrt ${j.no} ${j.name} · ${km.toFixed(1)} km`, kind: 'good' });
+    return true;
+  }
+  /** the player took an exit (main.js reports it); returns true when that was the delivery */
+  exit(j, damage) {
+    const b = this.job; if (!b || this.done) return false;
+    if (j !== b.j) return false;
+    const late = b.t > b.limit, pay = Math.max(500, Math.round((late ? 2500 : 4500 + (b.limit - b.t) * 25) * (1 - damage / 150)));
+    this.done = true; this.msgs.push({ title: late ? 'ZU SPÄT GELIEFERT' : 'GELIEFERT!', sub: `${b.cargo} · +${pay}`, kind: late ? '' : 'good', pts: pay, finish: true });
+    return true;
+  }
+  update(dt, player, ctx) {
+    const b = this.job; if (!b || this.done) return null; b.t += dt;
+    // lorries stay out of the left lane on a three-lane Autobahn
+    if (ctx.onA && player.x < LANES[0] + 1.4 && player.v > 10) { this.leftT += dt; if (this.leftT > 4) { this.leftT = -6; this.fines++; this.msgs.push({ title: 'LKW-ÜBERHOLVERBOT', sub: 'No lorries in the left lane · −300', kind: 'bad', pts: -300 }); } }
+    else this.leftT = Math.min(this.leftT, 0) + 0;
+    const left = (b.j.exit.s0 - player.s) / PACE / 1000, tl = b.limit - b.t;
+    if (left < -1.5 && ctx.onA) { this.done = true; this.msgs.push({ title: 'AUSFAHRT VERPASST', sub: `Ausfahrt ${b.j.no} is behind you`, kind: 'bad', finish: true, fail: true }); return null; }
+    return { title: `→ AUSFAHRT ${b.j.no} ${b.j.name.toUpperCase()}`, sub: `${Math.max(0, left).toFixed(1)} km · ${tl >= 0 ? fmtT(tl) : '+' + fmtT(-tl)}`, bar: clamp(1 - left / b.km, 0, 1), kind: tl < 0 ? 'warn' : 'escort' };
+  }
+}
+
+/* ------------------------------ DRIFT ------------------------------ */
+export class Drift {
+  constructor() { this.msgs = []; this.reset(); }
+  reset() { this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; }
+  /** a hit or leaving the road: the drift being built is lost */
+  fail() { if (this.cur > 0) this.msgs.push({ title: 'DRIFT VERLOREN', sub: `−${Math.round(this.cur)}`, kind: 'bad' }); this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; }
+  update(dt, veh) {
+    this.clock -= dt;
+    const sp = veh.speed, beta = Math.asin(clamp(veh.w / Math.max(sp, 1), -1, 1)), deg = Math.abs(beta) * 57.3;
+    this.angle = deg;
+    const drifting = sp > 9 && deg > 12 && deg < 100 && !veh.rolling;
+    if (drifting) { this.cur += dt * sp * Math.min(deg, 60) * 0.6 * (1 + this.chain * 0.5); this.dt += dt; this.grace = 1.1; }
+    else if (this.cur > 0) {
+      this.grace -= dt;
+      if (this.grace <= 0) {   // drift over: bank it; a short one does not count towards the chain
+        const pts = Math.round(this.cur);
+        if (this.dt > 0.7) { this.total += pts; this.best = Math.max(this.best, pts); this.chain = Math.min(5, this.chain + 1); this.clock += Math.min(4, pts / 1500);
+          this.msgs.push({ title: pts > 6000 ? 'MEGA DRIFT!' : pts > 2500 ? 'GREAT DRIFT' : 'DRIFT', sub: `+${pts}${this.chain > 1 ? ` · ×${(1 + (this.chain - 1) * 0.5).toFixed(1)} chain` : ''}`, kind: 'good', pts }); }
+        else this.chain = 0;
+        this.cur = 0; this.dt = 0;
+      }
+    } else if (sp > 9) { this.grace -= dt; if (this.grace < -2.5) this.chain = 0; }
+    return { title: this.cur > 0 ? `DRIFT ${Math.round(this.cur)}` : `DRIFT · ${Math.round(this.total).toLocaleString('en')}`, sub: `${Math.round(deg)}° · ×${(1 + this.chain * 0.5).toFixed(1)} · ${Math.max(0, Math.ceil(this.clock))} s`, bar: Math.max(0, this.clock) / 120, kind: this.cur > 0 ? 'race' : this.clock < 15 ? 'warn' : 'escort' };
+  }
+}

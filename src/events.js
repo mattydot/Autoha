@@ -124,6 +124,7 @@ export class AutobahnEvents {
     };
     const [g, lv] = gapIn(c.lane);
     // the speed it can still shed in the gap (braking at 7 m/s², keeping 8 m), so it never runs into the car ahead
+    if (c.pull) c.vd = Math.max(0, c.vd - (c.lane === 2 ? 7 : 2.5) * dt);   // caught by the police: over to the right and stop
     let vt = c.vd; const gm = g / PACE;
     vt = Math.min(vt, gm < 8 ? lv * clamp(gm / 8, 0, 1) : lv + Math.sqrt(2 * 7 * (gm - 8)));
     const acc = clamp((vt - c.vs) * 1.5, -11, 4.2);
@@ -134,6 +135,10 @@ export class AutobahnEvents {
       c.lc -= dt; const k = clamp(1 - c.lc / c.lcDur, 0, 1), e = k * k * (3 - 2 * k);
       c.x = LANES[c.lane] + (LANES[c.toLane] - LANES[c.lane]) * e;
       if (c.lc <= 0) { c.lane = c.toLane; c.x = LANES[c.lane]; c.ind = 0; }
+    } else if (c.pull) {
+      c.x += (LANES[c.lane] - c.x) * Math.min(1, dt * 2);
+      if (c.lane < 2 && T._free(c.lane + 1, c.s, 10, 14, c)) { c.toLane = c.lane + 1; c.lc = c.lcDur * 1.4; c.ind = 1; }
+      else if (c.lane === 2) c.ind = c.vs < 2 ? 0 : 1;
     } else {
       c.x += (LANES[c.lane] - c.x) * Math.min(1, dt * 2);
       const want = g < safe * 4 && lv < c.vd - 4, back = (c.lane > 0 && !want && Math.random() < dt * 0.5);

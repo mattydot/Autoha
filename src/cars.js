@@ -616,24 +616,67 @@ function paintFinish(m, spec, i) {
   const matte = spec.matte && spec.matte[i];
   m.roughness = matte ? 0.62 : 0.32; m.clearcoat = matte ? 0 : 1; m.metalness = matte ? 0.25 : 0.55; m.needsUpdate = true;
 }
-export function buildPlayerCar(spec, colorIndex = 0) {
+/* garage styling: rims, a wing and a livery (src/career.js keeps what is bought) */
+export const RIM_STYLES = ['STOCK', 'BLACK', 'GOLD', 'BRONZE', 'WHITE'];
+export const WING_STYLES = ['STOCK', 'DUCKTAIL', 'GT WING'];
+export const LIVERIES = ['NONE', 'STRIPES', 'WIDE STRIPE', 'SIDE STRIPE', 'TWO-TONE'];
+const RIM_MATS = [null, RIM_BLACK,
+  new THREE.MeshStandardMaterial({ color: 0xc9a03a, roughness: 0.28, metalness: 0.95 }),
+  new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.32, metalness: 0.85 }),
+  new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.35, metalness: 0.3 })];
+function addWing(car, b, kind, paint) {
+  const W = b.W, z = b.L / 2;
+  if (kind === 1) { const d = box(W * 0.78, 0.045, 0.2, paint, 0, b.tailH + 0.035, z - 0.14); d.rotation.x = -0.3; car.add(d); return; }
+  const carbon = MATS.black, y = b.tailH + 0.3, blade = box(W * 0.9, 0.03, 0.3, carbon, 0, y, z - 0.28); blade.rotation.x = 0.1; car.add(blade);
+  for (const sx of [-1, 1]) { car.add(box(0.03, 0.3, 0.16, carbon, sx * W * 0.24, b.tailH + 0.15, z - 0.26)); car.add(box(0.015, 0.1, 0.34, carbon, sx * W * 0.45, y + 0.01, z - 0.28)); }
+}
+// stripes and two-tone are drawn in the paint shader from the body's own coordinates, so they follow any shape
+function livery(paint, b, kind) {
+  const u = { uLiv: { value: kind }, uLivCol: { value: new THREE.Color(0xf2f2f2) }, uDim: { value: new THREE.Vector4(b.W / 2, b.noseH * 0.92, b.c + (b.beltR - b.c) * 0.5, b.c + 0.36) } };
+  paint.userData.livery = u;
+  paint.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLivPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;\nuniform float uLiv; uniform vec3 uLivCol; uniform vec4 uDim;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float ax = abs(vLivPos.x), y = vLivPos.y, m = 0.0;
+        if (uLiv > 0.5 && uLiv < 1.5) m = step(0.09, ax) * step(ax, 0.23) * step(uDim.y, y);
+        else if (uLiv > 1.5 && uLiv < 2.5) m = step(ax, 0.3) * step(uDim.y, y);
+        else if (uLiv > 2.5 && uLiv < 3.5) m = step(uDim.x * 0.78, ax) * step(uDim.z, y) * step(y, uDim.z + 0.085);
+        else if (uLiv > 3.5) m = step(y, uDim.w);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol, m); }`);
+  };
+  paint.customProgramCacheKey = () => 'livery';
+}
+function liveryColour(car) { const u = car.userData.paint.userData.livery; if (!u) return; const c = car.userData.paint.color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; u.uLivCol.value.setHex(l > 0.35 ? 0x121316 : 0xf0f0f0); }
+
+export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.colors[colorIndex], metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
   paintFinish(paint, spec, colorIndex);
   const roof = spec.twoTone ? new THREE.MeshPhysicalMaterial({ color: spec.twoTone[colorIndex], metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 }) : paint;
   const tail = tailProto.clone();
   const plates = { maybach: 'S MB 680', m3: 'M DR 3', rs6: 'IN RS 6', w16: 'W 16 SS', r6: 'WOB R 600', m5b: 'M BK 750', g4: 'GZ G 4', kay: 'S KT 640', xm: 'M XM 748', dakar: 'S DK 911', gt3: 'S RS 525', gtb: 'WN GT 730' };
   const mats = { paint, roof, tail, plate: plateMat(plates[spec.id] || 'A TR ' + spec.sound.cyl),
-    rim: spec.blackWheels ? RIM_BLACK : MATS.rim, chrome: spec.blackout ? CHROME_BLACK : null,
+    rim: RIM_MATS[style.rim || 0] || (spec.blackWheels ? RIM_BLACK : MATS.rim), chrome: spec.blackout ? CHROME_BLACK : null,
     accent: spec.id === 'r6' ? new THREE.MeshStandardMaterial({ color: 0x2a6cff, emissive: 0x0a2050, roughness: 0.4 }) : null };
+  livery(paint, spec.body, style.liv || 0);
   const car = assemble(spec.body, mats, true, true);
+  if (style.wing) addWing(car, spec.body, style.wing, paint);
   car.add(shadowMesh(spec.body.L, spec.body.W));
   Object.assign(car.userData, { paint, roof, tail, spec });
+  liveryColour(car);
   return car;
 }
 export function setCarColor(car, spec, i) {
+  if (spec.colors[i] === undefined) return;
   car.userData.paint.color.setHex(spec.colors[i]); paintFinish(car.userData.paint, spec, i);
   if (spec.twoTone) car.userData.roof.color.setHex(spec.twoTone[i]);
+  liveryColour(car);
 }
+/** Polizei mode: the patrol car, with the cabin for the cockpit view; returns { car, body } */
+export function buildPlayerPolice() { const car = buildPolice(true); car.userData.roof = car.userData.paint; return { car, body: car.userData.policeBody }; }
+/** LKW mode: an articulated lorry (no cockpit) */
+export function buildPlayerTruck(cab = 0xc8281e) { const car = buildTruck(); car.userData.paint.color.setHex(cab); return car; }
 
 function buildTruck() {
   const g = new THREE.Group();
@@ -752,12 +795,12 @@ function liveryTexture(frontAtLeft, b, len, y0, y1) {
     g.beginPath(); g.ellipse(X(f), Y(b.wheelR + 0.01), r / len * W, r / (y1 - y0) * H, 0, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-function buildPolice() {
+function buildPolice(detail = false) {
   const rs6 = CARS.find((c) => c.id === 'rs6').body;
   const b = { ...rs6, c: 0.13, wheelR: 0.375, flare: 0.075, H: rs6.H - 0.03 };
   const paint = new THREE.MeshPhysicalMaterial({ color: 0xc9cdd2, metalness: 0.65, roughness: 0.28, clearcoat: 1 });
   const tail = tailProto.clone();
-  const car = assemble(b, { paint, roof: paint, tail, plate: plateMat('NRW 4-1729') }, false, true);
+  const car = assemble(b, { paint, roof: paint, tail, plate: plateMat('NRW 4-1729') }, detail, true);
   const blueA = new THREE.MeshStandardMaterial({ color: 0x0a2aff, emissive: 0x2050ff, emissiveIntensity: 0.2, roughness: 0.3, transparent: true, opacity: 0.95 });
   const blueB = blueA.clone();
   const L = b.L, W = b.W, hl = L / 2, roofZ = -(b.roofF + b.roofR) / 2;
@@ -799,7 +842,7 @@ function buildPolice() {
   for (const sd of [-1, 1]) car.add(box(0.07, 0.07, b.wb * 0.62, carbon, sd * (W / 2 - 0.02), b.c + 0.05, -(hl - b.fo - b.wb / 2)));
   for (const x of [-0.3, -0.1, 0.1, 0.3]) car.add(box(0.025, 0.12, 0.3, carbon, x, b.c + 0.08, hl - 0.1));
   car.add(shadowMesh(L, W));
-  Object.assign(car.userData, { paint, tail, blue: [blueA, blueB], isPolice: true });
+  Object.assign(car.userData, { paint, tail, blue: [blueA, blueB], isPolice: true, policeBody: b });
   return car;
 }
 

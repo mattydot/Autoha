@@ -1,5 +1,16 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.12.0**
+
+- **MORE MODES** on the main menu:
+  - **Polizei**: you drive the patrol car. Chase down speeders, stay on their tail until they pull over, and make the arrest. Three strikes (escapes or crashes into traffic) and you are suspended.
+  - **Cannonball**: Hamburg → München, 45 km against the clock, with a fuel tank. Refuel at the Raststätten (right lane, below 80 km/h).
+  - **LKW**: a 40-tonne lorry. Deliver the load to its Ausfahrt on time without wrecking it, and stay out of the left lane.
+  - **Drift**: the Landstraße with stability control off. Slide for points, chain drifts for a multiplier.
+- **Elimination race** on the circuits: four laps, and from lap 2 the last two cars drop out each lap.
+- **Car style** in the garage: rims, a ducktail or GT wing, and liveries for every car.
+- **Photo mode** in the pause menu: orbit the car, zoom, and save the picture to your phone.
+
 **New in 1.11.0**
 
 - **Championship (CUP).** A season across all eight circuits against the same seven drivers, two laps a round, some rounds in the rain. Points 25-18-15-12-10-8-6-4; the top three win a trophy and prize money. Crash out and you run the round again.

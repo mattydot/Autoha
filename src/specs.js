@@ -217,3 +217,13 @@ const CHASSIS = {
   gtb: { grip: 1.15, aero: 0.2, aeroMax: 0.28, turnR: 5.9, steerLag: 0.8, yawI: 0.95 },
 };
 for (const c of CARS) Object.assign(c, CHASSIS[c.id] || { grip: 1, aero: 0.05, aeroMax: 0.08, turnR: 6, steerLag: 1, yawI: 1 });
+
+// LKW mode: a 40-tonne articulated lorry, driven as one long rigid body (the trailer does not swing out).
+// Limited to 90 km/h like the real thing; heavy, slow to steer, high centre of gravity.
+export const TRUCK = {
+  id: 'truck', name: 'SPEDITION 18.500', sub: 'Sattelzug · 40 t', engine: '12.8 L inline-6 diesel', ps: 500, mass: 16000, vmax: 93, zeroTo100: 30, brakeMul: 0.62,
+  handling: 0.5, awd: false, gears: 6, redline: 2300, idle: 600, colors: [0xc8281e], noCockpit: true, front: 0.45, cg: 1.35,
+  sound: { cyl: 6, f1: 42, f2: 150, bright: 0.2, decay: 40, rasp: 0.12, turbo: 0.8, pops: 0, uneven: 0.05, gain: 1.15 },
+  body: { L: 16.5, W: 2.55, H: 4, c: 0.3, wheelR: 0.52, wb: 7.5, fo: 1.4, hoodH: 1.4, noseH: 1.2, beltR: 2, tailH: 1.3 },
+  grip: 0.5, aero: 0, aeroMax: 0, turnR: 12, steerLag: 2.8, yawI: 1.1,
+};

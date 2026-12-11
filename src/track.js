@@ -265,11 +265,13 @@ export class Track {
   start(race, playerSpec, opts = {}) {
     for (const c of this.npcs) this.group.remove(c.mesh); this.npcs = [];
     const nAi = opts.drivers ? opts.drivers.length : 7, wet = opts.wet ? 0.66 : 1;
-    this.race_ = race; this.laps = race ? opts.laps || 3 : 0; this.lap = 0; this.cross = 0; this.lapStart = null; this.lapTimes = []; this.best = null; this.sectors = 0; this.finished = false; this.lastAlong = null;
+    this.race_ = race; this.laps = race ? opts.laps || 3 : 0;
+    // elimination: each time the leader crosses the line (before the last lap) the last cars are out
+    this.elim = race && !!opts.elim; this.outCars = []; this.elimAt = 2; this.elimN = opts.elimN || 2; this.lap = 0; this.cross = 0; this.lapStart = null; this.lapTimes = []; this.best = null; this.sectors = 0; this.finished = false; this.lastAlong = null;
     this.clock = 0; this.countdown = race ? 5.6 : 0; this.lightsOut = !race; this.loc = { i: -1 };
     const start = this.gridSlot(race ? nAi : 0);
     if (race) {
-      const R = rng(Date.now() & 0xffff);
+      const R = rng(Date.now() & 0xffff), names = [...AI_NAMES].sort(() => R() - 0.5);   // seven different drivers
       for (let k = 0; k < nAi; k++) {
         const dr = opts.drivers?.[k], slot = this.gridSlot(k), id = dr ? dr.kind : NPC_CARS[(k + ((R() * NPC_CARS.length) | 0)) % NPC_CARS.length];
         const mesh = this.factory.create(id); this.group.add(mesh);
@@ -279,7 +281,7 @@ export class Track {
         // through the lap) and is quicker in some parts of the lap than others, so the field spreads out
         const bias = (R() - 0.5) * 2.4;
         const c = { kind: id, mesh, d: q.along, lat: q.lat, latT: bias, bias, ph: [R() * 6.28, R() * 6.28, R() * 6.28], passT: 0, v: 0, skill, speeds: this._speeds(playerSpec, skill, wet), i: q.i, cross: 0, done: false, x: slot.x, s: slot.s, psi: slot.psi,
-          L: mesh.userData.L, W: mesh.userData.W, m: playerSpec.mass, I: playerSpec.mass * (mesh.userData.L ** 2 + mesh.userData.W ** 2) / 12, vx: 0, vs: 0, r: 0, hitT: 0, name: dr ? dr.name : AI_NAMES[(k * 3 + ((R() * 20) | 0)) % AI_NAMES.length] };
+          L: mesh.userData.L, W: mesh.userData.W, m: playerSpec.mass, I: playerSpec.mass * (mesh.userData.L ** 2 + mesh.userData.W ** 2) / 12, vx: 0, vs: 0, r: 0, hitT: 0, name: dr ? dr.name : names[k] };
         mesh.rotation.order = 'YXZ'; this.npcs.push(c);
       }
     }
@@ -314,10 +316,25 @@ export class Track {
       }
     }
     if (this.race_ && this.lapStart === null && this.lightsOut && this.lastAlong !== null) { this.lapStart = this.clock; }
+    if (this.elim && this.lightsOut && !this.finished) this._eliminate(ev);
     this.lastAlong = along;
     this._npcs(dt, veh);
     return ev;
   }
+  _eliminate(ev) {
+    let lead = this.cross; for (const c of this.npcs) lead = Math.max(lead, c.cross);
+    if (lead < this.elimAt || this.elimAt >= this.laps) return;
+    this.elimAt = lead + 1;
+    const st = this.standings().filter((q) => q.finishT === null && !q.out), cut = st.slice(-this.elimN);
+    for (const q of cut) {
+      if (q.player) { this.playerOut = true; ev.push({ type: 'eliminated', pos: st.indexOf(q) + 1 }); continue; }
+      const c = this.npcs.find((n) => n.name === q.name); if (!c) continue;
+      this.group.remove(c.mesh); this.npcs.splice(this.npcs.indexOf(c), 1); this.outCars.unshift({ name: c.name, kind: c.kind, lap: lead - 1 });
+      ev.push({ type: 'out', name: c.name });
+    }
+  }
+  /** cars still in an elimination race that would be out if the leader crossed the line now */
+  dangerZone() { if (!this.elim || this.elimAt >= this.laps) return false; const st = this.standings().filter((q) => !q.out); return st.slice(-this.elimN).some((q) => q.player); }
   lapTime() { return this.lapStart === null ? 0 : this.clock - this.lapStart; }
   /** race position: by line crossings and distance round the lap */
   position() {
@@ -332,6 +349,7 @@ export class Track {
     const all = [me, ...this.npcs.map((c) => ({ name: c.name, kind: c.kind, prog: c.cross * L + (c.along ?? 0), finishT: c.done ? c.finishT : null, v: c.v }))];
     // finished cars first, in the order they finished; then by distance covered
     all.sort((a, b) => (a.finishT !== null || b.finishT !== null) ? (a.finishT ?? 1e9) - (b.finishT ?? 1e9) : b.prog - a.prog);
+    for (const o of this.outCars || []) all.push({ name: o.name, kind: o.kind, prog: -1, finishT: null, v: 0, out: o.lap });
     return all;
   }
   _npcs(dt, veh) {

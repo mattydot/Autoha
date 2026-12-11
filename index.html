@@ -61,7 +61,7 @@
   <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>Keine Geschwindigkeitsbegrenzung. Meistens.</p></header>
   <nav class="menu">
     <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · Freie Fahrt</small></button>
-    <div class="row modes"><button data-go="tracks" class="grow">RACE TRACK<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow"><span data-noi18n>LANDSTRASSE</span><small>Endless country road</small></button></div>
+    <div class="row modes"><button data-go="tracks" class="grow">RACE TRACK<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow"><span data-noi18n>LANDSTRASSE</span><small>Endless country road</small></button><button data-go="modes" class="grow">MORE MODES<small>Polizei · Cannonball · LKW · Drift</small></button></div>
     <button data-go="garage">GARAGE<small id="m-car">—</small></button>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
     <button data-go="settings">SETTINGS<small>Audio · graphics · world</small></button>
@@ -73,11 +73,23 @@
   <footer class="hint"><span id="m-best"></span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>F</kbd> Lichthupe · <kbd>H</kbd> horn · <kbd>C</kbd> camera / cockpit · <kbd>R</kbd> recover · <kbd>Q</kbd><kbd>E</kbd> radio · <kbd>Esc</kbd> pause</span></footer>
 </section>
 
+<!-- ============ MORE MODES ============ -->
+<section id="s-modes" class="screen center hidden">
+  <div class="panel modespanel"><div class="tiny">MORE MODES</div><h2>Spielmodi</h2>
+    <div class="modegrid">
+      <button data-go="play" data-mode="autobahn" data-variant="police"><b>🚓 POLIZEI</b><small>Drive the patrol car and stop the speeders. Three strikes and you are out.</small><i id="md-police"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="cannon"><b>🏁 CANNONBALL</b><small>Hamburg → München against the clock. Refuel at the Raststätten.</small><i id="md-cannon"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="truck"><b>🚛 LKW</b><small>A 40-tonne lorry. Deliver the load to its Ausfahrt on time.</small><i id="md-truck"></i></button>
+      <button data-go="play" data-mode="land" data-variant="drift"><b>💨 DRIFT</b><small>Landstraße, stability control off. Slide for points, chain them.</small><i id="md-drift"></i></button>
+    </div>
+    <nav class="menu small"><button data-go="main">BACK</button></nav></div>
+</section>
+
 <!-- ============ RACE TRACKS ============ -->
 <section id="s-tracks" class="screen center hidden">
   <div class="panel circuits"><div class="tiny">RACE TRACK</div><h2>Rennstrecke</h2>
     <div class="row seg modes4"><button id="tr-solo" class="grow">SOLO<small>Time trial</small></button><button id="tr-race" class="grow">RACE<small>7 rivals · 3 laps</small></button><button id="tr-cup" class="grow">CUP<small>8 rounds</small></button><button id="tr-week" class="grow">WEEKLY<small>Challenge</small></button></div>
-    <div class="row seg opts" id="tr-opts"><button id="tr-dry" class="grow">☀ DRY</button><button id="tr-wet" class="grow">🌧 RAIN</button><button id="tr-code" class="grow">👻 GHOST CODE</button></div>
+    <div class="row seg opts" id="tr-opts"><button id="tr-dry" class="grow">☀ DRY</button><button id="tr-wet" class="grow">🌧 RAIN</button><button id="tr-code" class="grow">👻 GHOST CODE</button><button id="tr-elim" class="grow">⚡ ELIMINATION</button></div>
     <ul id="tr-list" class="trlist"></ul>
     <div id="tr-info" class="trinfo hidden"></div>
     <nav class="menu small"><button data-go="play" data-mode="track" class="primary">START</button><button data-go="main">BACK</button></nav>
@@ -99,6 +111,7 @@
     </div>
     <div class="tiny">PAINT</div><div class="swatches" id="g-colors"></div>
     <div class="tiny">TUNING</div><div class="tunes" id="g-tune"></div>
+    <div class="tiny">STYLE</div><div class="styles" id="g-style"></div>
     <div class="row"><button id="g-prev" class="sq">‹</button><button id="g-rev" class="grow">HOLD TO REV</button><button id="g-next" class="sq">›</button></div>
     <div class="row"><button data-go="main" class="grow">BACK</button><button id="g-drive" class="grow primary">DRIVE</button></div>
   </div>
@@ -171,8 +184,10 @@
 <section id="s-pause" class="screen center hidden">
   <div class="panel"><div class="tiny">PAUSED</div><h2>Rastplatz</h2>
     <div class="keys muted small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>C</kbd> camera · <kbd>R</kbd> recover · <kbd>F</kbd> Lichthupe · <kbd>Q</kbd><kbd>E</kbd><kbd>N</kbd> radio</div>
-    <nav class="menu small"><button data-go="resume" class="primary">RESUME</button><button data-go="play">RESTART</button><button data-go="music">MUSIC</button><button data-go="settings">SETTINGS</button><button data-go="main">MAIN MENU</button></nav></div>
+    <nav class="menu small"><button data-go="resume" class="primary">RESUME</button><button data-go="play">RESTART</button><button data-go="photo">📷 PHOTO</button><button data-go="music">MUSIC</button><button data-go="settings">SETTINGS</button><button data-go="main">MAIN MENU</button></nav></div>
 </section>
+<div id="photo" class="hidden"><button id="photo-close" aria-label="Close">✕</button><div class="ph-hint muted small">Drag to turn · pinch or scroll to zoom</div><button id="photo-save" class="primary">📷 SAVE PHOTO</button></div>
+<div id="photo-flash"></div>
 <section id="s-over" class="screen center hidden">
   <div class="panel"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div>
     <div class="specs four"><div><b id="o-dist">0</b><small>km</small></div><div><b id="o-top">0</b><small id="o-unit">top km/h</small></div><div><b id="o-near">0</b><small>near misses</small></div><div><b id="o-fines">0</b><small>Blitzer</small></div></div>

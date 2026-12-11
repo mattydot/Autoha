@@ -25,6 +25,7 @@ export const TUNE_PARTS = ['engine', 'tyres', 'brakes'];
 export const TUNE_MAX = 3;
 export const tunePrice = (id, lvl) => Math.round([1200, 2600, 4800][lvl] * (1 + priceOf(id) / 15000) / 50) * 50;
 /** the car with its upgrades applied: engine +7% power a level, tyres +4.5% grip, brakes +10% bite */
+export const STYLE_PRICE = { rim: 900, wing: 1600, liv: 1400 };
 export function tunedSpec(spec, t) {
   const e = t?.engine || 0, y = t?.tyres || 0, b = t?.brakes || 0;
   if (!e && !y && !b) return spec;
@@ -46,6 +47,14 @@ export class Career {
   paintOwned(id, i) { return i === 0 || (this.st.paints[id] || []).includes(i); }
   buyCar(id) { const p = priceOf(id); if (this.owns(id) || this.st.money < p) return false; this.st.money -= p; this.st.owned.push(id); this.save(); return true; }
   buyPaint(id, i) { if (this.paintOwned(id, i) || this.st.money < PAINT_PRICE) return false; this.st.money -= PAINT_PRICE; (this.st.paints[id] ||= []).push(i); this.save(); return true; }
+  /** garage styling per car: rim, wing and livery index (0 = stock); each choice is bought once per car */
+  styleOf(id) { return { rim: 0, wing: 0, liv: 0, ...(this.st.style?.[id] || {}) }; }
+  ownsStyle(id, key, i) { return i === 0 || !!this.st.styleOwned?.[id]?.includes(key + i); }
+  setStyle(id, key, i) {
+    if (!this.owns(id)) return false;
+    if (!this.ownsStyle(id, key, i)) { const p = STYLE_PRICE[key]; if (this.st.money < p) return false; this.st.money -= p; ((this.st.styleOwned ||= {})[id] ||= []).push(key + i); }
+    const s = this.styleOf(id); s[key] = i; (this.st.style ||= {})[id] = s; this.save(); return true;
+  }
   tuneOf(id) { return { engine: 0, tyres: 0, brakes: 0, ...(this.st.tune?.[id] || {}) }; }
   buyTune(id, part) {
     const t = this.tuneOf(id), lvl = t[part]; if (!this.owns(id) || lvl >= TUNE_MAX) return false;
