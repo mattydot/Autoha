@@ -28,7 +28,7 @@ export const tyre = (alpha) => Math.sin(1.6 * Math.atan(13 * alpha));
 
 // drift mode tuning: rear grip taken off, share of the extra cornering grip kept, front share of the drive on
 // all-wheel-drive cars, how much rear side grip wheelspin removes
-export const DRIFT = { rear: 0.16, cg: 0.35, split: 0.1, spin: 0.45 };
+export const DRIFT = { rear: 0.12, cg: 1, split: 0.1, spin: 0.3 };   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
 export class Vehicle {
   constructor(spec) { this.events = []; this.setSpec(spec); this.reset(0, 0, 0); }
 

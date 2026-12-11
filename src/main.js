@@ -614,7 +614,7 @@ function physics(dt, driving) {
 const cenv = { mu: null, base: 1, assist: true, canRoll: true, land: true, drag: null, grade: null };
 function coursePhysics(dt, driving) {
   const n = 4, h = dt / n, base = grip(), c = course;
-  cenv.assist = variant !== 'drift'; cenv.canRoll = variant !== 'drift';   // drift mode: stability control off, and a big slide does not trip the car over
+  cenv.assist = variant !== 'drift'; cenv.canRoll = variant !== 'drift'; cenv.drift = variant === 'drift' ? 1 : 0;   // drift mode: stability control off, and a big slide does not trip the car over
   cenv.base = base; cenv.mu = (x, s) => base * c.grip(x, s); cenv.drag = (x, s) => c.drag(x, s);
   cenv.grade = (x, s, psi) => { const d = 2.5, a = c.heightAt(x + Math.sin(psi) * d, s + Math.cos(psi) * d), b = c.heightAt(x - Math.sin(psi) * d, s - Math.cos(psi) * d); return (a - b) / (2 * d); };
   const held = gameMode === 'track' && !track.lightsOut;     // on the grid until the lights go out
