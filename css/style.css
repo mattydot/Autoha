@@ -496,3 +496,8 @@ body.photomode #hud, body.photomode #touch, body.photomode #speedvig, body.photo
 /* the small buttons in the main menu's rows: tighter subtitles so they fit */
 #s-main .menu .row button small, #s-main .menu > button:not(.primary) small { letter-spacing: 0.06em; }
 @media (min-width: 1100px) and (min-height: 600px) { #s-main .menu { width: min(500px, 100%); } }
+/* small phones: the menu subtitles wrap onto a second line instead of being cut off */
+@media (max-height: 500px), (orientation: portrait) {
+  #s-main .menu button small { white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; line-height: 1.15; }
+}
+@media (orientation: portrait) and (max-width: 400px) { #s-main .menu > button:not(.primary), #s-main .menu .row button { letter-spacing: 0.06em; } }
