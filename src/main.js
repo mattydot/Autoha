@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES } from './cars.js';
 import { TRUCK } from './specs.js';
 import { RANKS, rankOf } from './modes.js';
-import { Patrol, Cannonball, Haulage, Drift, Bounty, LEGS } from './modes.js';
+import { Patrol, Cannonball, Haulage, Drift, Bounty, Taxi, LEGS } from './modes.js';
 import { World, LANES, PACE } from './world.js';
 import { Sky, WEATHERS } from './sky.js';
 import { Traffic } from './traffic.js';
@@ -94,7 +94,7 @@ const world = new World(scene);
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
 const events = new AutobahnEvents(traffic);
-const patrol = new Patrol(traffic), cannon = new Cannonball(), haul = new Haulage(), drift = new Drift(), bounty = new Bounty(traffic);
+const patrol = new Patrol(traffic), cannon = new Cannonball(), haul = new Haulage(), drift = new Drift(), bounty = new Bounty(traffic), taxi = new Taxi();
 const CARGO = ['Autoteile', 'Bier', 'Möbel', 'Elektronik', 'Holz', 'Lebensmittel', 'Maschinen', 'Pakete', 'Getränke', 'Stahl'];
 const audio = new GameAudio();
 const cockpit = new Cockpit();
@@ -275,6 +275,7 @@ async function startCourse() {
   } else {
     if (!country) country = new Country(scene, traffic.factory, world.land.village);
     course = country; track.setVisible(false); country.setVisible(true); drift.reset();
+    taxi.reset(variant === 'drift' ? null : country, variant !== 'taxi');
   }
   world.s = 0; world.frame.position.z = 0; document.body.classList.add('course');
   fx.ground = (x, s) => course.heightAt(x, s);
@@ -300,6 +301,7 @@ async function startCourse() {
     else toast(name, track.race_ ? `Race · 3 laps${rain} · lights out and away` : `Time trial${rain} · go when you are ready`, 'good');
   }
   else if (variant === 'drift') toast('DRIFT', '2 minutes · ESC off · slide for points, chain them', 'good');
+  else if (variant === 'taxi') toast('TAXI', '4-minute shift · pick up fares, stop next to them', 'good');
   else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
   showRadioPop();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
@@ -346,6 +348,7 @@ function renderModes() {
   $('md-truck').textContent = settings.truckJobs ? `${settings.truckJobs} ${t('deliveries')}` : '';
   { const d = dailyDef(), done = settings.daily?.day === d.day; $('md-daily').textContent = done ? `${t('TODAY')} ${(settings.daily.score || 0).toLocaleString('en')} · ${t('come back tomorrow')}` : `${CARS[d.car].name} · ${t(WEATHERS[d.weather]?.label || d.weather)} · ${t({ dawn: 'Sunrise', day: 'Midday', sunset: 'Sunset', night: 'Night' }[d.time])}`; }
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
+  $('md-taxi').textContent = settings.taxiBest ? `${t('BEST')} ${settings.taxiBest.toLocaleString('en')} €` : '';
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
 }
 function showTutorial(done) {
@@ -559,6 +562,7 @@ function gameOver() {
   if (variant === 'truck' && !course) stat(settings.truckJobs || 0, 'deliveries', haul.fines, 'fines');
   if (variant === 'daily' && !course) { settings.daily = { ...settings.daily, score: Math.round(run.score) }; settings.dailyBest = Math.max(settings.dailyBest || 0, Math.round(run.score)); save(); stat(settings.dailyStreak || 1, 'days in a row', (settings.dailyBest || 0).toLocaleString('en'), 'best daily'); }
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }
+  if (variant === 'taxi' && course) stat(taxi.fares, 'fares', `${Math.round(settings.taxiBest || 0).toLocaleString('en')} €`, 'record');
   if (variant === 'drift' && course) stat(Math.round(drift.best).toLocaleString('en'), 'best drift', Math.round(settings.driftBest || 0).toLocaleString('en'), 'record');
   run.adDue = !settings.noAds && ads.countRun(); $('o-continue').classList.toggle('hidden', !!run.continued);
   // money for this run (once, even if the run is continued later: only the new part counts)
@@ -575,6 +579,7 @@ function gameOver() {
   if (variant === 'drift' && settings.driftBest) games.submit('drift', settings.driftBest);
   if (variant === 'cannon' && cannon.done) games.submit('cannon', cannon.t * 1000);
   if (variant === 'truck') games.submit('truck', settings.truckJobs || 0);
+  if (variant === 'taxi' && settings.taxiBest) games.submit('taxi', settings.taxiBest);
   go('over');
 }
 // race results: finishing order, each car and its time or gap to the winner
@@ -738,6 +743,7 @@ function coursePhysics(dt, driving) {
 }
 function hurt(dv, what, cap = 100) {
   if (variant === 'drift' && dv > 1) drift.fail();
+  taxi.hit(dv);
   if (run.wreckT > 0 && what !== 'car') return;
   if (course === track && track.finished) return;   // past the flag: a bump on the slowing-down lap does not wreck the car
   veh.damage = Math.min(Math.max(veh.damage, cap), veh.damage + dv * dv * 0.3 + dv * 1.2);
@@ -827,8 +833,16 @@ function courseRules(dt) {
     if (variant === 'drift') {   // drift mode: only sliding scores
       run.event = run.wreckT <= 0 && !run.doneT ? drift.update(dt, veh) : null;
       for (const m of drift.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
-      if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'ZEIT UM · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
+      if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
+    } else if (variant === 'taxi') {   // taxi: only fares pay
+      run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null;
+      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
+      if (taxi.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'SHIFT OVER · TAXI'; run.doneT = 0.001; if (run.score > (settings.taxiBest || 0)) { settings.taxiBest = Math.round(run.score); save(); } }
     } else if (run.wreckT <= 0) run.score += veh.speed * dt * 0.1 * Math.pow(veh.speed * KMH / 100, 2) * (c.biome() === 'mountain' ? 1.5 : 1);
+    if (!variant) {   // plain Landstraße: the odd hitchhiker at the roadside
+      run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null; if (!taxi.active) run.event = null;
+      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
+    }
     for (const e of ev) { if (e.type === 'village') toast(e.name.toUpperCase(), t('Ortseingang'), ''); if (e.type === 'hairpin' && veh.speed * KMH > 35 && run.wreckT <= 0) { run.score += 250; run.kehren = (run.kehren || 0) + 1; toast('KEHRE', '+250', 'good'); } }
     for (const p of c.passes(veh)) {
       if (run.wreckT > 0 || p.gap < 0.02 || variant === 'drift') continue;
@@ -1115,7 +1129,7 @@ function updateHUD() {
   // police pill
   const pol = $('h-police'); pol.classList.toggle('hidden', !police.active);
   // Autobahn event and slipstream pills
-  const ev = (!course || variant === 'drift') && mode === 'play' ? run.event : null, eb = $('h-event'); eb.classList.toggle('hidden', !ev);
+  const ev = (!course || gameMode === 'land') && mode === 'play' ? run.event : null, eb = $('h-event'); eb.classList.toggle('hidden', !ev);
   if (ev) { const cls = 'event ' + ev.kind + (police.active ? ' low' : ''); if (eb.className !== cls) eb.className = cls; setText('h-event-a', t(ev.title)); setText('h-event-b', ev.sub); $('h-event-bar').style.width = clamp(ev.bar, 0, 1) * 100 + '%'; }
   $('h-draft').classList.toggle('hidden', !(!course && mode === 'play' && run.draft > 0.15));
   if (police.active) { const live = police.chasing, near = live.reduce((m, c) => Math.min(m, Math.abs(c.s - veh.s)), Infinity);
@@ -1368,5 +1382,5 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, photo, savePhoto };
+  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, photo, savePhoto };
 frame();

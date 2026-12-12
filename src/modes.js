@@ -240,3 +240,110 @@ export class Bounty {
     this.next = 2;
   }
 }
+
+/* ------------------------------ TAXI / HITCHHIKERS ------------------------------ */
+// On the country road. A fare waits at the roadside ahead (a person and a yellow beam): pull up next
+// to them and stop. They name a place a few km on; drive there and stop at the beam. The fare pays
+// for the distance, a bonus for being quick and a tip for a smooth ride (hits, hard braking and big
+// slides cost comfort). Passenger types change the rules a little. In the plain Landstraße mode the
+// same class runs hitchhikers: no clock, no penalty for driving past.
+const FARES = [
+  { kind: 'BUSINESS', sub: 'in a hurry', time: 0.8, comfort: 0.6, pay: 1.3 },
+  { kind: 'GRANNY', sub: 'nervous passenger', time: 1.5, comfort: 2, pay: 1.1 },
+  { kind: 'TOURIST', sub: 'enjoying the view', time: 1.2, comfort: 1, pay: 1 },
+  { kind: 'STUDENT', sub: 'short of cash', time: 1.1, comfort: 0.5, pay: 0.7 },
+  { kind: 'ROCKSTAR', sub: 'wants it fast and wild', time: 0.75, comfort: -1, pay: 1.6 },
+];
+const HITCH_PLACES = ['Freiburg', 'Titisee', 'the lake', 'the next village', 'the station', 'my farm', 'the campsite', 'the ski lift'];
+const PPL = { mats: null };
+function pplMats() {
+  if (!PPL.mats) PPL.mats = { skin: new THREE.MeshStandardMaterial({ color: 0xe0b08a, roughness: 0.8 }), shirt: [0xd23b3b, 0x2d6fd6, 0x2f9e57, 0xe0a020, 0x8a4fc4].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })),
+    legs: new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.9 }), beam: new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.32, depthWrite: false }), bag: new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 0.9 }) };
+  return PPL.mats;
+}
+function person(hitch) {
+  const M = pplMats(), g = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  for (const x of [-0.11, 0.11]) add(new THREE.BoxGeometry(0.14, 0.85, 0.16), M.legs, x, 0.43, 0);
+  add(new THREE.BoxGeometry(0.42, 0.6, 0.24), M.shirt[(Math.random() * M.shirt.length) | 0], 0, 1.15, 0);
+  add(new THREE.SphereGeometry(0.13, 10, 8), M.skin, 0, 1.6, 0);
+  add(new THREE.BoxGeometry(0.11, 0.55, 0.12), M.skin, -0.27, 1.12, 0);
+  const arm = add(new THREE.BoxGeometry(0.11, 0.55, 0.12), M.skin, 0.27, 1.12, 0); arm.geometry.translate(0, -0.25, 0); arm.position.y = 1.4; g.userData.arm = arm;
+  if (hitch) add(new THREE.BoxGeometry(0.36, 0.5, 0.2), M.bag, -0.2, 1.15, 0.2);
+  const beam = add(new THREE.CylinderGeometry(0.9, 0.9, 30, 16, 1, true), M.beam, 0, 15, 0); g.userData.beam = beam;
+  return g;
+}
+function beamOnly() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 40, 20, 1, true), pplMats().beam); b.position.y = 20; g.add(b); g.userData.beam = b; return g; }
+
+export class Taxi {
+  constructor() { this.msgs = []; this.objs = []; this.reset(); }
+  reset(country = null, hitch = false) {
+    this._clear(); this.C = country; this.hitch = hitch; this.state = 'idle'; this.msgs.length = 0;
+    this.clock = 240; this.fares = 0; this.earned = 0; this.best = 0; this.next = hitch ? 900 + Math.random() * 1200 : 0; this.wait = 0; this.comfort = 100; this.fare = null;
+  }
+  _clear() { for (const o of this.objs) o.parent?.remove(o); this.objs.length = 0; this.pickup = this.dest = null; }
+  _put(obj, d, lat) {
+    const C = this.C, P = C.path, i = C._idx(d), v = P.at(i, lat);
+    obj.position.copy(v); obj.rotation.y = -P.heading(i) - Math.PI / 2; C.group.add(obj); this.objs.push(obj); return { obj, d, i };
+  }
+  /** spawn a fare at the roadside ahead */
+  _spawn(along) {
+    const f = FARES[(Math.random() * FARES.length) | 0];
+    this.fare = this.hitch ? { kind: 'HITCHHIKER', sub: 'thumb out', time: 1.3, comfort: 1, pay: 0.8 } : f;
+    this.pickup = this._put(person(this.hitch), along + (this.hitch ? 450 : 320 + Math.random() * 280), 4.25 + 1.3);
+    if (this.hitch) this.pickup.obj.userData.beam.visible = false;
+    this.state = 'seek';
+    if (!this.hitch) this.msgs.push({ title: 'NEW FARE', sub: `${this.fare.kind} · ${this.fare.sub} · ${Math.round(this.pickup.d - along)} m ahead`, kind: '' });
+  }
+  /** the player hit something or slid hard: the passenger notices */
+  hit(dv) { if (this.state !== 'ride' || dv < 1) return; const k = this.fare.comfort; if (k < 0) return; this.comfort = Math.max(0, this.comfort - Math.min(40, dv * 6) * k); if (dv > 3) this.msgs.push({ title: 'HEY!', sub: 'the passenger is not amused', kind: 'bad' }); }
+  get active() { return this.state === 'ride' || this.state === 'seek' && (!this.hitch || this.pickup && this.pickup.d - this.C.loc.along < 300); }
+  update(dt, veh) {
+    const C = this.C; if (!C) return null;
+    const along = C.loc.along, lat = C.loc.lat, kmh = veh.speed * 3.6;
+    if (!this.hitch) this.clock -= dt;
+    for (const o of this.objs) { const a = o.userData.arm; if (a) a.rotation.z = Math.PI * 0.75 + Math.sin(performance.now() / 180) * 0.35; }
+    if (this.state === 'idle') { if (this.hitch) { this.next -= veh.speed * dt; if (this.next <= 0) this._spawn(along); } else this._spawn(along); }
+    else if (this.state === 'seek') {
+      const d = this.pickup.d - along;
+      if (d < -60) {   // drove past
+        this._clear(); this.state = 'idle';
+        if (this.hitch) this.next = 1500 + Math.random() * 2000; else this.msgs.push({ title: 'MISSED FARE', sub: 'they will call someone else', kind: 'bad' });
+      } else if (Math.abs(d) < 12 && lat > -0.5 && kmh < 4) {
+        this.wait += dt;
+        if (this.wait > 1) {   // on board: name a destination
+          this.wait = 0; this.pickup.obj.parent?.remove(this.pickup.obj);
+          const dist = this.hitch ? 1400 + Math.random() * 1200 : 1500 + Math.random() * 1800, place = HITCH_PLACES[(Math.random() * HITCH_PLACES.length) | 0];
+          this.dest = this._put(beamOnly(), along + dist, 4.25 + 1.5);
+          this.start = along; this.dist = dist; this.t = 0; this.allowed = dist / 17 * this.fare.time; this.comfort = 100; this.lastV = veh.speed; this.state = 'ride';
+          this.msgs.push({ title: this.hitch ? 'HITCHHIKER ON BOARD' : 'PASSENGER ON BOARD', sub: `${this.hitch ? `to ${place}` : this.fare.sub} · ${(dist / 1000).toFixed(1)} km`, kind: 'good' });
+        }
+      } else this.wait = 0;
+    } else if (this.state === 'ride') {
+      this.t += dt;
+      const brake = (this.lastV - veh.speed) / Math.max(dt, 1e-3); this.lastV = veh.speed;
+      const k = Math.max(0, this.fare.comfort), slide = Math.abs(veh.w) > 2.2 && veh.speed > 8;
+      if (brake > 8 || slide || Math.abs(veh.ay || 0) > 7.5) this.comfort = Math.max(0, this.comfort - dt * 9 * k);
+      if (this.fare.comfort < 0 && (slide || kmh > 120)) this.comfort = Math.min(100, this.comfort + dt * 6);   // the rockstar likes it
+      const d = this.dest.d - along;
+      if (Math.abs(d) < 15 && lat > -0.5 && kmh < 4) this._drop(1);
+      else if (d < -70) { this._drop(0.6); this.msgs.push({ title: 'MISSED THE STOP', sub: 'they walk back · fare −40%', kind: 'bad' }); }
+    }
+    return this._pill(along);
+  }
+  _drop(f) {
+    const quick = clamp(1 - this.t / this.allowed, -0.5, 0.6), base = 250 + this.dist * 0.9;
+    const fare = Math.round(base * this.fare.pay * f), timeB = Math.round(Math.max(0, quick) * base * 0.8 * this.fare.pay * f), tip = Math.round(this.comfort / 100 * base * 0.5 * this.fare.pay * f);
+    const late = quick < 0 ? Math.round(-quick * base * 0.4) : 0, pts = Math.max(50, fare + timeB + tip - late);
+    this.fares++; this.earned += pts; this.best = Math.max(this.best, pts); if (!this.hitch) this.clock += 25;
+    this.msgs.push({ title: this.hitch ? 'THANKS FOR THE LIFT!' : pts > base * 1.6 ? 'GREAT RIDE!' : 'FARE PAID', sub: `+${pts}${timeB ? ` · fast +${timeB}` : late ? ` · late −${late}` : ''} · tip +${tip}`, kind: 'good', pts });
+    this._clear(); this.state = 'idle';
+    if (this.hitch) this.next = 2500 + Math.random() * 3000;
+  }
+  _pill(along) {
+    const clk = this.hitch ? '' : ` · ⏱ ${Math.max(0, Math.ceil(this.clock))} s`;
+    if (this.state === 'seek') { const d = Math.max(0, Math.round(this.pickup.d - along)); return { title: this.hitch ? 'HITCHHIKER AHEAD' : `PICK UP · ${this.fare.kind}`, sub: `${d < 20 ? 'stop next to them' : d + ' m'}${clk}`, bar: clamp(1 - d / 600, 0, 1), kind: '' }; }
+    if (this.state === 'ride') { const d = Math.max(0, Math.round(this.dest.d - along)), left = Math.ceil(this.allowed - this.t);
+      return { title: `DROP OFF · ${d < 25 ? 'STOP HERE' : (d / 1000).toFixed(1) + ' km'}`, sub: `${left >= 0 ? left + ' s' : 'late'} · 🙂 ${Math.round(this.comfort)}%${clk}`, bar: clamp(1 - d / this.dist, 0, 1), kind: this.comfort < 40 || left < 0 ? 'bad' : 'good' }; }
+    return { title: `TAXI · ${this.earned.toLocaleString('en')}`, sub: `${this.fares} fares${clk}`, bar: 0, kind: '' };
+  }
+}

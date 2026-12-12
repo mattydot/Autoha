@@ -415,7 +415,21 @@ export function applyLang(code, root = document.body) {
     if (!ORIG.has(n)) ORIG.set(n, n.nodeValue);
     const src = ORIG.get(n), lead = src.match(/^\s*/)[0], trail = src.match(/\s*$/)[0], core = src.trim();
     let out = t(core);
-    if (out === core) { const m = /^(.*?)(\s*·)$/.exec(core); if (m) { const o2 = t(m[1]); if (o2 !== m[1]) out = o2 + m[2]; } }   // "drive ·" between key labels
+    if (out === core) { const m = /^(.*?)(\s*·)$/.exec(core); if (m) { const o2 = t(m[1]); if (o2 !== m[1]) out = o2 + m[2  ['TAXI', 'TAXI', 'TAXI', 'TAXI', 'TAXI', 'TAXI', 'TAXI', 'TAKSİ', 'TAXI', 'TÁXI'],
+  ['NEW FARE', 'NEW FARE', 'NEUER FAHRGAST', 'NOUVEAU CLIENT', 'NUEVO CLIENTE', 'NUOVO CLIENTE', 'NOWY KURS', 'YENİ MÜŞTERİ', 'NIEUWE RIT', 'NOVO CLIENTE'],
+  ['PASSENGER ON BOARD', 'PASSENGER ON BOARD', 'FAHRGAST AN BORD', 'CLIENT À BORD', 'PASAJERO A BORDO', 'PASSEGGERO A BORDO', 'PASAŻER NA POKŁADZIE', 'YOLCU BİNDİ', 'PASSAGIER AAN BOORD', 'PASSAGEIRO A BORDO'],
+  ['HITCHHIKER ON BOARD', 'HITCHHIKER ON BOARD', 'ANHALTER AN BORD', 'AUTO-STOPPEUR À BORD', 'AUTOESTOPISTA A BORDO', 'AUTOSTOPPISTA A BORDO', 'AUTOSTOPOWICZ NA POKŁADZIE', 'OTOSTOPÇU BİNDİ', 'LIFTER AAN BOORD', 'CARONEIRO A BORDO'],
+  ['THANKS FOR THE LIFT!', 'THANKS FOR THE LIFT!', 'DANKE FÜRS MITNEHMEN!', 'MERCI POUR LE TRAJET !', '¡GRACIAS POR TRAERME!', 'GRAZIE DEL PASSAGGIO!', 'DZIĘKI ZA PODWÓZKĘ!', 'GETİRDİĞİN İÇİN SAĞ OL!', 'BEDANKT VOOR DE LIFT!', 'OBRIGADO PELA CARONA!'],
+  ['FARE PAID', 'FARE PAID', 'FAHRT BEZAHLT', 'COURSE PAYÉE', 'CARRERA PAGADA', 'CORSA PAGATA', 'KURS OPŁACONY', 'ÜCRET ÖDENDİ', 'RIT BETAALD', 'CORRIDA PAGA'],
+  ['GREAT RIDE!', 'GREAT RIDE!', 'SUPER FAHRT!', 'SUPER COURSE !', '¡GRAN VIAJE!', 'OTTIMA CORSA!', 'ŚWIETNY KURS!', 'HARİKA YOLCULUK!', 'GEWELDIGE RIT!', 'ÓTIMA CORRIDA!'],
+  ['MISSED FARE', 'MISSED FARE', 'FAHRGAST VERPASST', 'CLIENT RATÉ', 'CLIENTE PERDIDO', 'CLIENTE PERSO', 'KURS STRACONY', 'MÜŞTERİ KAÇTI', 'RIT GEMIST', 'CLIENTE PERDIDO'],
+  ['MISSED THE STOP', 'MISSED THE STOP', 'ZIEL VERPASST', 'ARRÊT RATÉ', 'PARADA PERDIDA', 'FERMATA MANCATA', 'MINIĘTY CEL', 'DURAK KAÇTI', 'HALTE GEMIST', 'PARADA PERDIDA'],
+  ['HITCHHIKER AHEAD', 'HITCHHIKER AHEAD', 'ANHALTER VORAUS', 'AUTO-STOPPEUR DEVANT', 'AUTOESTOPISTA DELANTE', 'AUTOSTOPPISTA AVANTI', 'AUTOSTOPOWICZ PRZED TOBĄ', 'İLERİDE OTOSTOPÇU', 'LIFTER VOORUIT', 'CARONEIRO À FRENTE'],
+  ['HEY!', 'HEY!', 'HEY!', 'HÉ !', '¡EH!', 'EHI!', 'HEJ!', 'HEY!', 'HÉ!', 'EI!'],
+  ['SHIFT OVER · TAXI', 'SHIFT OVER · TAXI', 'SCHICHT VORBEI · TAXI', 'FIN DU SERVICE · TAXI', 'FIN DEL TURNO · TAXI', 'TURNO FINITO · TAXI', 'KONIEC ZMIANY · TAXI', 'VARDİYA BİTTİ · TAKSİ', 'DIENST VOORBIJ · TAXI', 'FIM DO TURNO · TÁXI'],
+  ['TIME UP · DRIFT', 'TIME UP · DRIFT', 'ZEIT UM · DRIFT', 'TEMPS ÉCOULÉ · DRIFT', 'TIEMPO · DRIFT', 'TEMPO SCADUTO · DRIFT', 'KONIEC CZASU · DRIFT', 'SÜRE DOLDU · DRIFT', 'TIJD OP · DRIFT', 'TEMPO ESGOTADO · DRIFT'],
+  ['fares', 'fares', 'Fahrgäste', 'courses', 'carreras', 'corse', 'kursy', 'yolcu', 'ritten', 'corridas'],
+]; } }   // "drive ·" between key labels
     if (out !== core || n.nodeValue.trim() !== core) n.nodeValue = lead + out + trail;
   }
 }
