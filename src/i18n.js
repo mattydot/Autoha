@@ -268,7 +268,6 @@ const D = [
   ['Race track', 'Race track', 'Rennstrecke', 'Circuit', 'Circuito', 'Circuito', 'Tor wyścigowy', 'Yarış pisti', 'Racecircuit', 'Circuito'],
   ['Autobahn · open road', 'Autobahn · open road', 'Autobahn · freie Fahrt', 'Autobahn · route libre', 'Autobahn · vía libre', 'Autobahn · strada libera', 'Autobahn · wolna droga', 'Otoban · açık yol', 'Autobahn · vrije baan', 'Autobahn · estrada livre'],
   ['RACE', 'RACE', 'RENNEN', 'COURSE', 'CARRERA', 'GARA', 'WYŚCIG', 'YARIŞ', 'RACE', 'CORRIDA'],
-  ['9 circuits', '9 circuits', '9 Strecken', '9 circuits', '9 circuitos', '9 circuiti', '9 torów', '9 pist', '9 circuits', '9 circuitos'],
   ['COUNTRY', 'COUNTRY', 'LAND', 'CAMPAGNE', 'CAMPO', 'CAMPAGNA', 'WIEŚ', 'KÖY', 'PLATTELAND', 'CAMPO'],
   ['Hairpins', 'Hairpins', 'Kehren', 'Épingles', 'Horquillas', 'Tornanti', 'Serpentyny', 'Virajlar', 'Haarspelden', 'Ganchos'],
   ['MODES', 'MODES', 'MODI', 'MODES', 'MODOS', 'MODALITÀ', 'TRYBY', 'MODLAR', 'MODI', 'MODOS'],
@@ -322,6 +321,15 @@ const D = [
   ['DELIVERED!', 'DELIVERED!', 'GELIEFERT!', 'LIVRÉ !', '¡ENTREGADO!', 'CONSEGNATO!', 'DOSTARCZONO!', 'TESLİM EDİLDİ!', 'AFGELEVERD!', 'ENTREGUE!'],
   ['DELIVERED LATE', 'DELIVERED LATE', 'ZU SPÄT GELIEFERT', 'LIVRÉ EN RETARD', 'ENTREGADO TARDE', 'CONSEGNATO IN RITARDO', 'DOSTARCZONO ZA PÓŹNO', 'GEÇ TESLİM', 'TE LAAT AFGELEVERD', 'ENTREGUE ATRASADO'],
   ['JOB {0}: {1}', 'JOB {0}: {1}', 'AUFTRAG {0}: {1}', 'MISSION {0} : {1}', 'ENCARGO {0}: {1}', 'INCARICO {0}: {1}', 'ZLECENIE {0}: {1}', 'İŞ {0}: {1}', 'OPDRACHT {0}: {1}', 'SERVIÇO {0}: {1}'],
+  ['ABGEBROCHEN', 'CANCELLED', 'ABGEBROCHEN', 'ANNULÉ', 'CANCELADO', 'ANNULLATO', 'PRZERWANE', 'İPTAL', 'AFGEBROKEN', 'CANCELADO'],
+  ['GESTOPPT!', 'STOPPED!', 'GESTOPPT!', 'ARRÊTÉ !', '¡DETENIDO!', 'FERMATO!', 'ZATRZYMANY!', 'DURDURULDU!', 'GESTOPT!', 'PARADO!'],
+  ['VERUNGLÜCKT', 'CRASHED', 'VERUNGLÜCKT', 'ACCIDENTÉ', 'ACCIDENTADO', 'INCIDENTATO', 'ROZBITY', 'KAZA YAPTI', 'VERONGELUKT', 'ACIDENTADO'],
+  ['GESCHNAPPT!', 'CAUGHT!', 'GESCHNAPPT!', 'ATTRAPÉ !', '¡ATRAPADO!', 'PRESO!', 'ZŁAPANY!', 'YAKALANDI!', 'GEPAKT!', 'APANHADO!'],
+  ['ENTWISCHT', 'GOT AWAY', 'ENTWISCHT', 'ÉCHAPPÉ', 'SE ESCAPÓ', 'SCAPPATO', 'UCIEKŁ', 'KAÇTI', 'ONTSNAPT', 'FUGIU'],
+  ['VIP VERÄRGERT', 'VIP UPSET', 'VIP VERÄRGERT', 'VIP FÂCHÉ', 'VIP ENFADADO', 'VIP ARRABBIATO', 'VIP ZŁY', 'VIP KIZGIN', 'VIP BOOS', 'VIP ZANGADO'],
+  ['STAU AUFGELÖST', 'JAM CLEARED', 'STAU AUFGELÖST', 'BOUCHON RÉSORBÉ', 'ATASCO DISUELTO', 'CODA RISOLTA', 'KOREK ROZŁADOWANY', 'TRAFİK AÇILDI', 'FILE OPGELOST', 'FILA DESFEITA'],
+  ['PANNENHILFE', 'ROADSIDE HELP', 'PANNENHILFE', 'DÉPANNAGE', 'AYUDA EN CARRETERA', 'SOCCORSO STRADALE', 'POMOC DROGOWA', 'YOL YARDIMI', 'PECHHULP', 'ASSISTÊNCIA EM ESTRADA'],
+  ['VORBEI', 'PASSED BY', 'VORBEI', 'DÉPASSÉ', 'DE LARGO', 'SUPERATO', 'MINIĘTY', 'GEÇİLDİ', 'VOORBIJ', 'PASSOU'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];

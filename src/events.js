@@ -64,8 +64,8 @@ export class AutobahnEvents {
     if (e.type === 'pursuit') {
       const close = Math.abs(ds) < 9 && Math.abs(dx) < 3.6;
       if (close && !player.wrecked) e.got += dt; else e.got = Math.max(0, e.got - dt * 0.35);
-      if (c.crashed) return Math.abs(ds) < 150 ? (this._end(true, 'GESTOPPT!', 'Fluchtwagen gestoppt · +5000', 5000), null) : (this._end(false, 'VERUNGLÜCKT', 'The getaway car crashed on its own'), null);
-      if (e.got >= 2.5) return this._end(true, 'GESCHNAPPT!', 'Polizei übernimmt · +4000', 4000), null;
+      if (c.crashed) return Math.abs(ds) < 150 ? (this._end(true, 'GESTOPPT!', 'Getaway car stopped · +5000', 5000), null) : (this._end(false, 'VERUNGLÜCKT', 'The getaway car crashed on its own'), null);
+      if (e.got >= 2.5) return this._end(true, 'GESCHNAPPT!', 'The police take over · +4000', 4000), null;
       if (ds > 900 || e.t > e.limit) return this._end(false, 'ENTWISCHT', 'The getaway car got away'), null;
       return { title: 'FLUCHTWAGEN', sub: `${Math.max(0, Math.round(ds))} m · ${Math.ceil(e.limit - e.t)} s`, bar: e.got / 2.5, kind: 'chase' };
     }
@@ -92,7 +92,8 @@ export class AutobahnEvents {
 
   _start(type, player, ctx) {
     const T = this.T, s = player.s, pl = clamp(Math.round((player.x - LANES[0]) / (LANES[1] - LANES[0])), 0, 2);
-    const world = T.world, clear = (a, b, junc = true) => { for (let d = a; d <= b; d += 50) { if (junc && world.land?.nearJunction?.(s + d * PACE, 150)) return false; for (let l = 0; l < 3; l++) if (world.closureAhead(l, s + d * PACE, 60) < 60) return false; } return true; };
+    // clear(): no closures ahead, and (junc) no built junction; the planned-junction window is km long, so it is not checked
+    const world = T.world, clear = (a, b, junc = true) => { for (let d = a; d <= b; d += 50) { if (junc && world.land?.junctions?.some((j) => s + d * PACE > j.s0 - 150 && s + d * PACE < j.s1 + 150)) return false; for (let l = 0; l < 3; l++) if (world.closureAhead(l, s + d * PACE, 60) < 60) return false; } return true; };
     if (type === 'stau') {   // a block of stopped cars across all three lanes, ~700 m ahead
       const sJ = s + 700 * PACE; if (!clear(600, 800, false)) { this.nextS = s + 400 * PACE; return; }
       const cars = [];
@@ -105,8 +106,10 @@ export class AutobahnEvents {
       this.msgs.push({ title: 'STAU VORAUS', sub: 'Traffic jam in 700 m · form the Rettungsgasse', kind: 'good', pts: 0 });
       return;
     }
-    if (type === 'panne') {  // a broken-down car on the hard shoulder ~900 m ahead
-      const at = s + 900 * PACE; if (!clear(800, 960) || !T._free(2, at, 30, 30)) { this.nextS = s + 400 * PACE; return; }
+    if (type === 'panne') {  // a broken-down car on the hard shoulder 0.9-2 km ahead
+      const d0 = [900, 1250, 1600, 1950].find((d) => clear(d - 100, d + 60) && T._free(2, s + d * PACE, 30, 30));   // the first spot clear of junctions and roadworks
+      if (!d0) { this.nextS = s + 400 * PACE; return; }
+      const at = s + d0 * PACE;
       const c = T.add(TRAFFIC_KINDS[(Math.random() * TRAFFIC_KINDS.length) | 0], 2, at, 0, { passed: true, crashed: true, broken: true, vd: 0 });
       c.x = 7.0; c.mesh.position.x = 7.0; this._dressPanne(c);
       this.ev = { type, t: 0, c, hold: 0 };
