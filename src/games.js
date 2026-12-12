@@ -4,7 +4,10 @@
 // android/app/src/main/res/values/games.xml and the ids below (Play Console →
 // Play Games services → Leaderboards / Achievements).
 // weekly: the weekly challenge's lap time in milliseconds (create it as "lower is better", time format)
-export const LEADERBOARDS = { score: 'CgkI_REPLACE_score', speed: 'CgkI_REPLACE_speed', distance: 'CgkI_REPLACE_distance', weekly: 'CgkI_REPLACE_weekly' };
+// 1.13 modes: daily (the daily run's score), bounty (money from one contract), police (career arrests),
+// drift (best drift), cannon (Hamburg-München in ms, "lower is better"), truck (deliveries, career)
+export const LEADERBOARDS = { score: 'CgkI_REPLACE_score', speed: 'CgkI_REPLACE_speed', distance: 'CgkI_REPLACE_distance', weekly: 'CgkI_REPLACE_weekly',
+  daily: 'CgkI_REPLACE_daily', bounty: 'CgkI_REPLACE_bounty', police: 'CgkI_REPLACE_police', drift: 'CgkI_REPLACE_drift', cannon: 'CgkI_REPLACE_cannon', truck: 'CgkI_REPLACE_truck' };
 export const ACHIEVEMENTS = {
   firstEscape: 'CgkI_REPLACE_escape', club300: 'CgkI_REPLACE_300', club400: 'CgkI_REPLACE_400', ticket: 'CgkI_REPLACE_ticket',
   hunt: 'CgkI_REPLACE_hunt', offroad: 'CgkI_REPLACE_offroad', collector: 'CgkI_REPLACE_collector', missions: 'CgkI_REPLACE_missions',

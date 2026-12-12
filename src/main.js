@@ -568,6 +568,13 @@ function gameOver() {
   if (gameMode === 'track' || run.doneT) $('o-continue').classList.add('hidden');
   renderResults(); renderCupBox();
   if (!course) games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
+  // the modes' own boards (no-ops until the ids in games.js are filled in)
+  if (variant === 'daily') games.submit('daily', run.score);
+  if (variant === 'bounty') games.submit('bounty', bounty.earned);
+  if (variant === 'police') games.submit('police', settings.policeTotal || 0);
+  if (variant === 'drift' && settings.driftBest) games.submit('drift', settings.driftBest);
+  if (variant === 'cannon' && cannon.done) games.submit('cannon', cannon.t * 1000);
+  if (variant === 'truck') games.submit('truck', settings.truckJobs || 0);
   go('over');
 }
 // race results: finishing order, each car and its time or gap to the winner
