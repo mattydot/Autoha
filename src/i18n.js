@@ -340,6 +340,14 @@ const D = [
   ['FESTNAHME!', 'ARRESTED!', 'FESTNAHME!', 'ARRESTÉ !', '¡DETENIDO!', 'ARRESTATO!', 'ZATRZYMANY!', 'TUTUKLANDI!', 'GEARRESTEERD!', 'DETIDO!'],
   ['RASER · {0} KM/H', 'SPEEDER · {0} KM/H', 'RASER · {0} KM/H', 'CHAUFFARD · {0} KM/H', 'INFRACTOR · {0} KM/H', 'PIRATA · {0} KM/H', 'PIRAT · {0} KM/H', 'HIZCI · {0} KM/H', 'SNELHEIDSDUIVEL · {0} KM/H', 'ACELERA · {0} KM/H'],
   ['Fahrzeug gestoppt', 'Vehicle stopped', 'Fahrzeug gestoppt', 'Véhicule arrêté', 'Vehículo detenido', 'Veicolo fermato', 'Pojazd zatrzymany', 'Araç durduruldu', 'Voertuig gestopt', 'Veículo parado'],
+  ['Tyres', 'Tyres', 'Reifen', 'Pneus', 'Neumáticos', 'Pneumatici', 'Opony', 'Lastikler', 'Banden', 'Pneus'],
+  ['Summer', 'Summer', 'Sommer', 'Été', 'Verano', 'Estivi', 'Letnie', 'Yaz', 'Zomer', 'Verão'],
+  ['Winter', 'Winter', 'Winter', 'Hiver', 'Invierno', 'Invernali', 'Zimowe', 'Kış', 'Winter', 'Inverno'],
+  ['Snow chains', 'Snow chains', 'Schneeketten', 'Chaînes', 'Cadenas', 'Catene da neve', 'Łańcuchy', 'Kar zinciri', 'Sneeuwkettingen', 'Correntes de neve'],
+  ['On in snow · max 50', 'On in snow · max 50', 'Bei Schnee · max. 50', 'Sur neige · max 50', 'Con nieve · máx. 50', 'Con neve · max 50', 'Na śniegu · maks. 50', 'Karda · maks. 50', 'Bij sneeuw · max 50', 'Na neve · máx. 50'],
+  ['SNOW CHAINS ON', 'SNOW CHAINS ON', 'SCHNEEKETTEN DRAUF', 'CHAÎNES MONTÉES', 'CADENAS PUESTAS', 'CATENE MONTATE', 'ŁAŃCUCHY ZAŁOŻONE', 'ZİNCİRLER TAKILDI', 'KETTINGEN OM', 'CORRENTES POSTAS'],
+  ['SNOW CHAINS OFF', 'SNOW CHAINS OFF', 'SCHNEEKETTEN AB', 'CHAÎNES RETIRÉES', 'CADENAS QUITADAS', 'CATENE TOLTE', 'ŁAŃCUCHY ZDJĘTE', 'ZİNCİRLER ÇIKARILDI', 'KETTINGEN AF', 'CORRENTES TIRADAS'],
+  ['Max 50 km/h', 'Max 50 km/h', 'Max. 50 km/h', 'Max 50 km/h', 'Máx. 50 km/h', 'Max 50 km/h', 'Maks. 50 km/h', 'Maks. 50 km/s', 'Max 50 km/u', 'Máx. 50 km/h'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];

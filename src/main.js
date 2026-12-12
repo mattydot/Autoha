@@ -43,7 +43,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -554,8 +554,13 @@ function modeFinish(m) {
 function endRun(reason) { if (run.wreckT > 0) return; run.end = reason; run.wreckT = 0.001; }
 
 /* ------------------------------ physics ------------------------------ */
+// tyres (settings): winter tyres keep far more grip on snow and a little more in the wet, but give up a
+// little on a dry road; snow chains (on snow only) bite almost like a dry road, limited to 50 km/h
+const chainsOn = () => settings.chains === '1' && sky.snowCover > 0.25;
 function grip() {
-  let g = 1 - 0.38 * sky.wet - 0.12 * sky.cur.storm - 0.62 * sky.snowCover;
+  const winter = settings.tyres === 'winter', snowK = chainsOn() ? 0.12 : winter ? 0.3 : 0.62;
+  let g = 1 - (winter ? 0.34 : 0.38) * sky.wet - 0.12 * sky.cur.storm - snowK * sky.snowCover;
+  if (winter && sky.snowCover < 0.1 && sky.wet < 0.2) g *= 0.96;
   if (sky.cur.rain > 0.3) g *= 1 - 0.16 * clamp((veh.speed - 30) / 40, 0, 1) * sky.cur.rain;   // aquaplaning
   return Math.max(0.3, g);
 }
@@ -582,6 +587,7 @@ function physics(dt, driving) {
   run.draft = (run.draft || 0) + (Math.min(1, draft) - (run.draft || 0)) * Math.min(1, dt * 4); env.dragMul = 1 - 0.5 * run.draft;
   let inp = driving && !veh.wrecked ? input : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 };
   if (variant === 'cannon' && cannon.fuel <= 0) inp = { ...inp, throttle: 0 };   // out of fuel: the engine is dead
+  inp = chainLimit(inp);
   for (let k = 0; k < n; k++) {
     veh.step(h, inp, env);
     // guardrails and closures
@@ -619,13 +625,18 @@ function physics(dt, driving) {
   veh.events.length = 0;
 }
 const cenv = { mu: null, base: 1, assist: true, canRoll: true, land: true, drag: null, grade: null };
+// snow chains: no throttle above 50 km/h; say so once when they go on
+function chainLimit(inp) {
+  const on = chainsOn(); if (on !== !!run.chains) { run.chains = on; if (mode === 'play') toast(on ? 'SNOW CHAINS ON' : 'SNOW CHAINS OFF', on ? 'Max 50 km/h' : 'The road is clear', ''); }
+  return on && veh.speed * KMH > 50 ? { ...inp, throttle: 0 } : inp;
+}
 function coursePhysics(dt, driving) {
   const n = 4, h = dt / n, base = grip(), c = course;
   cenv.assist = variant !== 'drift'; cenv.canRoll = variant !== 'drift'; cenv.drift = variant === 'drift' ? 1 : 0;   // drift mode: stability control off, and a big slide does not trip the car over
   cenv.base = base; cenv.mu = (x, s) => base * c.grip(x, s); cenv.drag = (x, s) => c.drag(x, s);
   cenv.grade = (x, s, psi) => { const d = 2.5, a = c.heightAt(x + Math.sin(psi) * d, s + Math.cos(psi) * d), b = c.heightAt(x - Math.sin(psi) * d, s - Math.cos(psi) * d); return (a - b) / (2 * d); };
   const held = gameMode === 'track' && !track.lightsOut;     // on the grid until the lights go out
-  const inp = driving && !veh.wrecked && !held ? input : held ? { throttle: 0, brake: 1, steer: 0 } : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 };
+  const inp = chainLimit(driving && !veh.wrecked && !held ? input : held ? { throttle: 0, brake: 1, steer: 0 } : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 });
   for (let k = 0; k < n; k++) {
     veh.step(h, inp, cenv);
     const hw = c.walls(veh);
