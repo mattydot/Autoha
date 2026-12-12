@@ -414,6 +414,8 @@ const D = [
   ['RETTUNGSGASSE BLOCKIERT', 'CORRIDOR BLOCKED', 'RETTUNGSGASSE BLOCKIERT', 'COULOIR BLOQUÉ', 'CORREDOR BLOQUEADO', 'CORRIDOIO BLOCCATO', 'KORYTARZ ZABLOKOWANY', 'KORİDOR TIKANDI', 'VLUCHTSTROOK GEBLOKKEERD', 'CORREDOR BLOQUEADO'],
   ['DURCH DIE RETTUNGSGASSE', 'DROVE DOWN THE CORRIDOR', 'DURCH DIE RETTUNGSGASSE', 'DANS LE COULOIR DE SECOURS', 'POR EL CORREDOR', 'NEL CORRIDOIO DI EMERGENZA', 'PRZEZ KORYTARZ ŻYCIA', 'KORİDORDAN GEÇTİN', 'DOOR DE VLUCHTSTROOK', 'PELO CORREDOR'],
   ['Wagen repariert', 'Car repaired', 'Wagen repariert', 'Voiture réparée', 'Coche reparado', 'Auto riparata', 'Auto naprawione', 'Araba onarıldı', 'Auto gerepareerd', 'Carro reparado'],
+  ['HANDBRAKE', 'HANDBRAKE', 'HANDBREMSE', 'FREIN À MAIN', 'FRENO DE MANO', 'FRENO A MANO', 'RĘCZNY', 'EL FRENİ', 'HANDREM', 'TRAVÃO DE MÃO'],
+  ['Brake = handbrake · throttle holds the slide · chain drifts', 'Brake = handbrake · throttle holds the slide · chain drifts', 'Bremse = Handbremse · Gas hält den Drift · Drifts verketten', 'Frein = frein à main · l\'accélérateur tient la glisse · enchaînez', 'Freno = freno de mano · el gas mantiene el derrape · encadena', 'Freno = freno a mano · il gas tiene la derapata · concatena', 'Hamulec = ręczny · gaz trzyma poślizg · łącz drifty', 'Fren = el freni · gaz kaymayı tutar · driftleri bağla', 'Rem = handrem · gas houdt de drift · koppel drifts', 'Travão = travão de mão · o acelerador segura a derrapagem · encadeia'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];

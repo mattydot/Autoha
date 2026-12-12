@@ -227,6 +227,7 @@ function restoreAutobahn() { document.body.classList.remove('course');
 }
 function startRun() {
   replay.clear();
+  { const sp = document.querySelector('#touch .brake span'); if (sp) sp.textContent = t(gameMode === 'land' && variant === 'drift' ? 'HANDBRAKE' : 'BRAKE'); }   // in Drift the brake is the handbrake
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
@@ -304,7 +305,7 @@ async function startCourse() {
     else if (track.elim) toast(name, `${t('Elimination')} · 4 laps${rain} · ${t('last two out every lap')}`, 'good');
     else toast(name, track.race_ ? `Race · 3 laps${rain} · lights out and away` : `Time trial${rain} · go when you are ready`, 'good');
   }
-  else if (variant === 'drift') toast('DRIFT', '2 minutes · ESC off · slide for points, chain them', 'good');
+  else if (variant === 'drift') toast('DRIFT', 'Brake = handbrake · throttle holds the slide · chain drifts', 'good');
   else if (variant === 'taxi') toast('TAXI', '4-minute shift · pick up fares, stop next to them', 'good');
   else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
   showRadioPop();

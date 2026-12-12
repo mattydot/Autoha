@@ -28,7 +28,12 @@ export const tyre = (alpha) => Math.sin(1.6 * Math.atan(13 * alpha));
 
 // drift mode tuning: rear grip taken off, share of the extra cornering grip kept, front share of the drive on
 // all-wheel-drive cars, how much rear side grip wheelspin removes
-export const DRIFT = { rear: 0.12, cg: 1, split: 0.1, spin: 0.3 };   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
+export const DRIFT = { rear: 0.12, cg: 1, split: 0.1, spin: 0.3 };
+// the drift-mode handling model (Vehicle._drift): grip scale, front grip over the rear, steering lock (rad)
+// and speed (rad/s), auto counter-steer share, wheelspin (where it starts and how far the engine can push
+// past the rear's grip, how much side grip it takes), handbrake side-grip loss, speed kept in a slide,
+// yaw damping, and the angle (rad) past which the car is helped back before it spins
+export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 0.9, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.45, yawDamp: 1.2, spinAt: 0.8, catchK: 3 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
 export class Vehicle {
   constructor(spec) { this.events = []; this.setSpec(spec); this.reset(0, 0, 0); }
 
@@ -64,9 +69,99 @@ export class Vehicle {
   get sideways() { return Math.abs(this.w) / Math.max(this.speed, 1); }              // 0 straight .. 1 fully sideways
   get footW() { return Math.abs(this.L * Math.sin(this.psi)) + Math.abs(this.W * Math.cos(this.psi)); }
 
+  /**
+   * Drift mode: its own handling model, made for buttons and a phone as much as for a stick.
+   * - the brake is a handbrake: it locks the rear wheels, so the tail lets go and the car slows
+   * - throttle sets the angle: wheelspin takes the rear's side grip, lifting gives it back; the
+   *   throttle ramps in, so a button press is not an all-or-nothing yank (and huge engines are capped)
+   * - the front wheels counter-steer on their own as the slide builds (DRIFT_FEEL.assist), so holding
+   *   the wheel into the bend with the throttle on holds the drift; let go and the car straightens
+   * - a slide keeps most of its speed while on the throttle, and past ~80 degrees it still spins
+   */
+  _drift(h, inp, env) {
+    const D = DRIFT_FEEL, spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb;
+    const fx = Math.sin(this.psi), fs = Math.cos(this.psi), rx = fs, rs = -fx;
+    const u = this.vx * fx + this.vs * fs, w = this.vx * rx + this.vs * rs, au = Math.abs(u), sp = Math.hypot(u, w);
+    // grip
+    const t2 = this.track / 2, mu = env.mu;
+    const pFx = this.x + fx * a, pFs = this.s + fs * a, pRx = this.x - fx * b, pRs = this.s - fs * b;
+    const muFL = mu(pFx - rx * t2, pFs - rs * t2), muFR = mu(pFx + rx * t2, pFs + rs * t2);
+    const muRL = mu(pRx - rx * t2, pRs - rs * t2), muRR = mu(pRx + rx * t2, pRs + rs * t2);
+    const g0 = this.gripG * GK * D.grip * (1 - 0.14 * (this.flats || 0));
+    const muF = (muFL + muFR) / 2 * g0 * D.front, muR = (muRL + muRR) / 2 * g0;
+    this.mu = (muF + muR) / 2; this.muBase = env.base; this.onSlick = Math.min(muFL, muFR, muRL, muRR) < env.base * 0.45;
+    const surfDrag = (env.drag ? env.drag(this.x, this.s) : 0) * (spec.body.offroad ? 0.5 : 1);
+    // throttle and handbrake ramp in (buttons are on/off)
+    this.dThr = (this.dThr || 0) + clamp(inp.throttle - (this.dThr || 0), -h * 6, h * 4);
+    this.dHb = (this.dHb || 0) + clamp(inp.brake - (this.dHb || 0), -h * 8, h * 10);
+    const thrIn = this.dThr, hb = this.dHb;
+    const beta = Math.atan2(w, Math.max(au, 0.5)), slide = clamp((Math.abs(beta) - 0.08) / 0.3, 0, 1) * clamp(sp / 6, 0, 1);
+    // gearbox: in a slide the wheels spin faster than the car goes, so the revs sit higher
+    const spinV = au + slide * thrIn * 14;
+    let rpm = Math.max(spec.idle, spec.redline * spinV / this.gearV[this.gear - 1]);
+    if (this.shiftT > 0) this.shiftT -= h;
+    else if (rpm > spec.redline * 0.965 && this.gear < this.gearV.length && au > this.gearV[this.gear - 1] * 0.8) { this.gear++; this.shiftT = 0.13; }
+    else if (this.gear > 1 && au < this.gearV[this.gear - 2] * 0.55) { this.gear--; this.shiftT = 0.1; }
+    rpm = clamp(spec.redline * spinV / this.gearV[this.gear - 1], spec.idle, spec.redline);
+    const rn = rpm / spec.redline, curve = Math.min(1, 0.25 + rn / 0.78) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
+    const thr = this.shiftT > 0 ? thrIn * 0.4 : thrIn;
+    let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
+    if (thrIn < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);
+    this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
+    // axle loads
+    this.aeroShare = Math.min(this.downMax, this.down * (u / 69.4) ** 2);
+    const down = this.aeroShare * m * G, dz = clamp(m * this.ax * this.h / wb, -0.25 * m * G, 0.25 * m * G);
+    const FzF = Math.max(0.2 * m * G, m * G * b / wb - dz + down * 0.4), FzR = Math.max(0.2 * m * G, m * G * a / wb + dz + down * 0.6);
+    // steering: quick, plenty of lock, and it counter-steers into the slide by itself
+    const dmax = clamp(D.lock - au * 0.0035, 0.3, D.lock);
+    const target = clamp(inp.steer * dmax + D.assist * beta * clamp(sp / 5, 0, 1), -0.75, 0.75);
+    this.delta += clamp(target - this.delta, -h * D.steerRate, h * D.steerRate);
+    // tyres
+    const uu = Math.max(au, 3);
+    const aF = Math.atan2(w + a * this.r, uu) - this.delta * sgn(u), aR = Math.atan2(w - b * this.r, uu);
+    let FyF = -muF * FzF * tyre(aF), FyR = -muR * FzR * tyre(aR);
+    // rear: drive (all-wheel-drive cars send a little to the front), wheelspin, handbrake
+    const split = spec.awd ? 0.15 : 0, capR = muR * FzR;
+    const FdR = Fdrive * (1 - split), spin = Fdrive > 0 ? clamp(Math.min(FdR, capR * D.powerCap) / capR - D.spinFrom, 0, 1) : 0;
+    let FxF = Fdrive * split, FxR = Fdrive > 0 ? Math.min(FdR, capR * 0.95) : FdR;
+    FyR *= 1 - D.spinLoss * Math.min(1, spin / (D.powerCap - D.spinFrom));
+    if (hb > 0.05 && au > 0.5) {   // locked rear wheels: they slide, so little side grip and a steady drag
+      FyR *= 1 - D.hbLoss * hb; FxR = -sgn(u) * capR * 0.8 * hb + FxR * (1 - hb);
+      FxF -= sgn(u) * muF * FzF * 0.45 * hb * (1 - Math.min(1, Math.abs(inp.steer) * 1.5));   // with the wheel straight it brakes the fronts too, so it still stops
+    }
+    // friction circle (front)
+    let k = Math.hypot(FxF, FyF), lim = muF * FzF; if (k > lim) { FxF *= lim / k; FyF *= lim / k; }
+    this.wheelspin = clamp(spin * 1.6, 0, 1);
+    // sum in the car frame
+    const cd = Math.cos(this.delta), sd = Math.sin(this.delta);
+    let FX = FxF * cd - FyF * sd + FxR - this.kd * (env.dragMul ?? 1) * u * Math.abs(u) - (au > 0.3 ? sgn(u) * (0.012 + 0.055 * (this.flats || 0) + surfDrag * (0.5 + au / 20) * Math.min(1, au / 3)) * m * G : 0);
+    let FY = FxF * sd + FyF * cd + FyR;
+    const FXg = env.grade ? -m * G * env.grade(this.x, this.s, this.psi) : 0;
+    let Mz = a * (FxF * sd + FyF * cd) - b * FyR;
+    // momentum: on the throttle, a slide scrubs off much less speed than the tyres alone would
+    if (slide > 0 && sp > 3) {
+      const ex = u / sp, ey = w / sp, along = FX * ex + FY * ey;
+      if (along < 0) { const keep = D.keep * slide * clamp(thrIn * 1.4, 0, 1) * (1 - hb); FX -= along * keep * ex; FY -= along * keep * ey; }
+    }
+    // yaw: a little damping, and a soft limit past ~70 degrees so big angles stay catchable
+    Mz -= this.I * this.r * D.yawDamp;
+    const over = Math.abs(beta) - D.spinAt;
+    if (over > 0 && sp > 4) Mz += sgn(beta) * Math.min(over, 0.6) * this.I * D.catchK * clamp(sp / 10, 0, 1);
+    // integrate
+    this.vx += ((FX + FXg) * fx + FY * rx) / m * h; this.vs += ((FX + FXg) * fs + FY * rs) / m * h; this.r += Mz / this.I * h;
+    if (this.speed < 0.3 && inp.throttle < 0.05) { this.vx *= 0.8; this.vs *= 0.8; this.r *= 0.8; }
+    this.psi += this.r * h; if (this.psi > Math.PI) this.psi -= 2 * Math.PI; else if (this.psi < -Math.PI) this.psi += 2 * Math.PI;
+    this.x += this.vx * h * PACE; this.s += this.vs * h * PACE;
+    this.ax = FX / m; this.ay = FY / m;
+    this.skid = Math.max(clamp((Math.abs(aR) - 0.1) / 0.25, 0, 1) * clamp(sp / 8, 0, 1), this.wheelspin * 0.8, hb > 0.3 && au > 3 ? 0.8 * hb : 0);
+    this.sliding = Math.abs(beta) > 0.2 && sp > 5;
+    this.trail = 0;
+  }
+
   /** env: { mu(x, s) -> grip at a point, base: weather grip, assist: bool } */
   step(h, inp, env) {
     if (this.rolling) return this._tumble(h);
+    if (env.drift) return this._drift(h, inp, env);
     const spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb, dr = env.drift || 0, rwd = !spec.awd || dr > 0;   // drift mode (env.drift): every car drives like a tail-happy rear-driver
     const fx = Math.sin(this.psi), fs = Math.cos(this.psi), rx = fs, rs = -fx;
     const u = this.vx * fx + this.vs * fs, w = this.vx * rx + this.vs * rs, au = Math.abs(u);
