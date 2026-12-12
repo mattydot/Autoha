@@ -118,7 +118,7 @@ export class Police {
 
   /** returns true if this starts a new chase */
   trigger(reason, heat, n) {
-    if (this.off) return false;   // Polizei mode: the player is the police
+    if (this.disabled) return false;   // Polizei, bounty and convoy modes: no chases of the player
     this.reason = reason;
     if (this.active) {
       if (this.phase === 'stop') { this.escalate(reason === 'WIDERSTAND' ? 'Streifenwagen gerammt' : 'Noch ein Verstoß'); return false; }

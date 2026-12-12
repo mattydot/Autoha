@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES } from './cars.js';
 import { TRUCK } from './specs.js';
 import { RANKS, rankOf } from './modes.js';
-import { Patrol, Cannonball, Haulage, Drift, Bounty, Taxi, LEGS } from './modes.js';
+import { Patrol, Cannonball, Haulage, Drift, Bounty, Taxi, Convoy, LEGS } from './modes.js';
 import { World, LANES, PACE } from './world.js';
 import { Sky, WEATHERS } from './sky.js';
 import { Traffic } from './traffic.js';
@@ -94,7 +94,7 @@ const world = new World(scene);
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
 const events = new AutobahnEvents(traffic);
-const patrol = new Patrol(traffic), cannon = new Cannonball(), haul = new Haulage(), drift = new Drift(), bounty = new Bounty(traffic), taxi = new Taxi();
+const patrol = new Patrol(traffic), cannon = new Cannonball(), haul = new Haulage(), drift = new Drift(), bounty = new Bounty(traffic), taxi = new Taxi(), convoy = new Convoy(traffic);
 const CARGO = ['Autoteile', 'Bier', 'Möbel', 'Elektronik', 'Holz', 'Lebensmittel', 'Maschinen', 'Pakete', 'Getränke', 'Stahl'];
 const audio = new GameAudio();
 const cockpit = new Cockpit();
@@ -216,7 +216,7 @@ let challenge = null;   // a friend's lap from a ghost code, raced on the next s
 function currentCup() { if (!settings.cup || settings.cup.done) { settings.cup = newSeason(); save(); } return settings.cup; }
 function restoreAutobahn() { document.body.classList.remove('course');
   if (veh.spec.loaner) setCar(settings.car);
-  police.off = false; traffic.playerSiren = false;
+  police.disabled = false; traffic.playerSiren = false;
   if (!course && world.sceneObjs[0]?.visible !== false) return;
   if (course) { applyWorldSettings(); if (settings.weather !== 'rain') sky.wet = 0; }   // the circuit's own weather ends with it
   if (run.daily) { run.daily = false; applyWorldSettings(); sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true); }   // the daily run's conditions end with it
@@ -227,7 +227,7 @@ function startRun() {
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
-  patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); bounty.reset(); police.off = variant === 'police' || variant === 'bounty';
+  patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); bounty.reset(); convoy.reset(); police.disabled = variant === 'police' || variant === 'bounty' || variant === 'convoy';
   if (variant === 'police' || variant === 'truck') setSpecial(variant);
   if (meetCar) {   // a friend's build from a car code, driven as a loaner for this run
     const m = meetCar, spec = { ...tunedSpec(CARS[m.i], m.tune), loaner: true }; meetCar = null;
@@ -246,6 +246,7 @@ function startRun() {
   else if (variant === 'cannon') toast('CANNONBALL', `Hamburg → München · ${LEGS[LEGS.length - 1].km} km · fuel up at the Raststätten`, 'good');
   else if (variant === 'truck') toast('SPEDITION', 'Your load is on the way', 'good');
   else if (variant === 'daily') toast('DAILY RUN', `${veh.spec.name} · 3 minutes · one try · day ${settings.dailyStreak} in a row`, 'good');
+  else if (variant === 'convoy') toast('CONVOY', 'Your crew follows your lane · lead them 20 km to the meet', 'good');
   else if (variant === 'bounty') toast('BOUNTY HUNTER', 'Five wanted cars · ram them off the road · leave the others alone', 'good');
   else toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
   showRadioPop();
@@ -347,6 +348,7 @@ function renderModes() {
   $('md-cannon').textContent = settings.cannonBest ? `${t('BEST')} ${timeFmt(settings.cannonBest)}` : '';
   $('md-truck').textContent = settings.truckJobs ? `${settings.truckJobs} ${t('deliveries')}` : '';
   { const d = dailyDef(), done = settings.daily?.day === d.day; $('md-daily').textContent = done ? `${t('TODAY')} ${(settings.daily.score || 0).toLocaleString('en')} · ${t('come back tomorrow')}` : `${CARS[d.car].name} · ${t(WEATHERS[d.weather]?.label || d.weather)} · ${t({ dawn: 'Sunrise', day: 'Midday', sunset: 'Sunset', night: 'Night' }[d.time])}`; }
+  $('md-convoy').textContent = settings.convoyBest ? `${t('BEST')} ${settings.convoyBest.toLocaleString('en')}` : '';
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
   $('md-taxi').textContent = settings.taxiBest ? `${t('BEST')} ${settings.taxiBest.toLocaleString('en')} €` : '';
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
@@ -561,6 +563,7 @@ function gameOver() {
   if (variant === 'cannon' && !course) stat(`${cannon.leg - 1}/${LEGS.length - 1}`, 'cities', cannon.done ? timeFmt(cannon.t) : '–', settings.cannonBest ? t('time') + ' · ' + t('best') + ' ' + timeFmt(settings.cannonBest) : 'time');
   if (variant === 'truck' && !course) stat(settings.truckJobs || 0, 'deliveries', haul.fines, 'fines');
   if (variant === 'daily' && !course) { settings.daily = { ...settings.daily, score: Math.round(run.score) }; settings.dailyBest = Math.max(settings.dailyBest || 0, Math.round(run.score)); save(); stat(settings.dailyStreak || 1, 'days in a row', (settings.dailyBest || 0).toLocaleString('en'), 'best daily'); }
+  if (variant === 'convoy' && !course) { stat(`${convoy.alive}/3`, 'crew', `${Math.min(convoy.goal, convoy.km).toFixed(1)} km`, 'distance'); if (run.score > (settings.convoyBest || 0)) { settings.convoyBest = Math.round(run.score); save(); } }
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }
   if (variant === 'taxi' && course) stat(taxi.fares, 'fares', `${Math.round(settings.taxiBest || 0).toLocaleString('en')} €`, 'record');
   if (variant === 'drift' && course) stat(Math.round(drift.best).toLocaleString('en'), 'best drift', Math.round(settings.driftBest || 0).toLocaleString('en'), 'record');
@@ -575,6 +578,7 @@ function gameOver() {
   // the modes' own boards (no-ops until the ids in games.js are filled in)
   if (variant === 'daily') games.submit('daily', run.score);
   if (variant === 'bounty') games.submit('bounty', bounty.earned);
+  if (variant === 'convoy') games.submit('convoy', run.score);
   if (variant === 'police') games.submit('police', settings.policeTotal || 0);
   if (variant === 'drift' && settings.driftBest) games.submit('drift', settings.driftBest);
   if (variant === 'cannon' && cannon.done) games.submit('cannon', cannon.t * 1000);
@@ -615,7 +619,7 @@ function modeFinish(m) {
   if (run.doneT || run.wreckT > 0) return;
   if (variant === 'cannon') { const tm = cannon.t, bonus = 10000 + Math.max(0, Math.round((1200 - tm) * 25)); run.score += bonus;
     if (!settings.cannonBest || tm < settings.cannonBest) { settings.cannonBest = tm; save(); toast('NEUER REKORD', timeFmt(tm), 'good'); } run.end = `MÜNCHEN · ${timeFmt(tm)}`; }
-  else if (variant === 'bounty') run.end = m.title;
+  else if (variant === 'bounty' || variant === 'convoy') run.end = m.title;
   else if (variant === 'truck') { run.end = m.fail ? 'AUSFAHRT VERPASST' : m.title; settings.truckJobs = (settings.truckJobs || 0) + haul.drops; save(); }
   run.doneT = 0.001;
 }
@@ -761,7 +765,8 @@ function carHit(c, j, hit, pre) {
   fx.debris(hit.p[0], 0.55, hit.p[1], (veh.vx + c.vx) / 2, (veh.vs + c.vs) / 2, 2 + (strength * 10 | 0), c.mesh.userData.paint ? c.mesh.userData.paint.color.getHex() : PAINT());
   shake = Math.max(shake, strength * 0.6); run.combo = 0;
   if (mode !== 'play' || veh.wrecked) return;
-  if (variant === 'bounty') { bounty.hit(c, strength); return; }   // ramming the target is the job, anyone else costs money
+  if (variant === 'bounty') { bounty.hit(c, strength); return; }
+  if (c.crew) { convoy.hit(c, strength); return; }   // ramming the target is the job, anyone else costs money
   if (c.rival) { events.hit(c); return; }   // an event car: the event decides what a touch means
   if (variant === 'police') { patrol.hit(c, strength); return; }
   // touching another car and driving on is a crime
@@ -931,6 +936,7 @@ function rules(dt) {
   if (variant === 'police') { run.event = patrol.update(dt, veh, { running, vmax: veh.vmax }); src = patrol; traffic.playerSiren = !!patrol.ev; }
   else if (variant === 'cannon') { run.event = running ? cannon.update(dt, veh, input) : null; src = cannon; }
   else if (variant === 'bounty') { run.event = bounty.update(dt, veh, { running, vmax: veh.vmax }); src = bounty; }
+  else if (variant === 'convoy') { run.event = convoy.update(dt, veh, { running, time: run.time }); src = convoy; }
   else if (variant === 'truck') { if (!haul.job && run.time > 1 && running) haul.start(veh, world.land, CARGO[(Math.random() * CARGO.length) | 0]); run.event = running ? haul.update(dt, veh, { onA }) : null; src = haul; }
   else run.event = events.update(dt, veh, { night: sky.night, blocked: police.active || !onA || run.wreckT > 0, running, vmax: veh.vmax });
   if (variant === 'daily' && !course) {   // the clock; the pill shows it while no event is running
@@ -1382,5 +1388,5 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, photo, savePhoto };
+  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, photo, savePhoto };
 frame();

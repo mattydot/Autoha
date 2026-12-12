@@ -511,3 +511,6 @@ body.photomode #hud .hpause { display: none; }
 
 /* tyre wear and engine temperature under the chassis bar */
 #hud .wear { margin-top: 2px; opacity: 0.8; } #hud .wear.bad { color: #ff6a5a; opacity: 1; }
+/* eight modes: three columns on wide screens, and on short landscape phones the descriptions go */
+@media (min-width: 700px) { .modespanel { width: min(900px, 100%); } .modegrid { grid-template-columns: 1fr 1fr 1fr; } }
+@media (max-height: 520px) and (min-width: 560px) { .modespanel { width: min(900px, 100%); } .modegrid { grid-template-columns: repeat(4, 1fr); gap: 6px; } .modegrid small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 10.5px; } .modegrid b { font-size: 13px; letter-spacing: 0.08em; } }
