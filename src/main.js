@@ -27,6 +27,7 @@ import { STATIONS } from './radio.js';
 import { Vehicle } from './vehicle.js';
 import { sat, resolve, walls } from './physics.js';
 import { Cockpit } from './cockpit.js';
+import { Replay, CAMS } from './replay.js';
 import { Fx, setPointLimit } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
 import { shapeSteer } from './steering.js';
@@ -94,7 +95,7 @@ const world = new World(scene);
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
 const events = new AutobahnEvents(traffic);
-const patrol = new Patrol(traffic), cannon = new Cannonball(), haul = new Haulage(), drift = new Drift(), bounty = new Bounty(traffic), taxi = new Taxi(), convoy = new Convoy(traffic);
+const patrol = new Patrol(traffic), cannon = new Cannonball(), haul = new Haulage(), drift = new Drift(), bounty = new Bounty(traffic), taxi = new Taxi(), convoy = new Convoy(traffic), replay = new Replay();
 const CARGO = ['Autoteile', 'Bier', 'Möbel', 'Elektronik', 'Holz', 'Lebensmittel', 'Maschinen', 'Pakete', 'Getränke', 'Stahl'];
 const audio = new GameAudio();
 const cockpit = new Cockpit();
@@ -154,6 +155,7 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys[e.code] = true; boot();
+  if (mode === 'replay') { if (e.code === 'Escape' || e.code === 'Backspace') endReplay(); if (e.code === 'KeyC') replayCam(1); if (e.code === 'Space') replayPause(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play') go('pause'); else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume'); else if (mode !== 'over') go('main'); }
   if (e.code === 'KeyQ') audio.radio?.cycle(-1); if (e.code === 'KeyE') audio.radio?.cycle(1); if (e.code === 'KeyN') audio.radio?.next();
   if (e.code === 'KeyM') audio.radio?.stop();
@@ -224,6 +226,7 @@ function restoreAutobahn() { document.body.classList.remove('course');
   world.reset(); traffic.reset(); police.reset(); events.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
 }
 function startRun() {
+  replay.clear();
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
@@ -1233,6 +1236,32 @@ function savePhoto() {
 }
 function flashPhoto() { const f = $('photo-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 $('photo-save').onclick = (e) => { e.stopPropagation(); savePhoto(); };
+// replay of the last seconds, from the results screen
+function replayMeshes() {
+  const out = [], near = (s) => Math.abs(s - veh.s) < 320;
+  if (!course) { for (const c of traffic.cars) if (near(c.s)) out.push(c.mesh); }
+  else if (course === country) { for (const c of country.cars) if (c.mesh && Math.hypot(c.mesh.position.x - veh.x, -c.mesh.position.z - veh.s) < 320) out.push(c.mesh); }
+  else for (const c of track.npcs || []) if (c.mesh?.parent) out.push(c.mesh);
+  return out;
+}
+function startReplay() {
+  if (mode !== 'over' || !replay.start(rig, world.s)) { toast(t('NO REPLAY'), '', ''); return; }
+  mode = 'replay'; show(null); cockpit.setVisible(false); $('replay').classList.remove('hidden'); document.body.classList.add('photomode');
+  photo.yaw = veh.psi + Math.PI + 0.6; photo.pitch = 0.25; photo.dist = Math.max(6, veh.L * 1.4); replayCam(0);
+}
+function endReplay() { replay.stop(); photo.on = false; photo.pts.clear(); $('replay').classList.add('hidden'); document.body.classList.remove('photomode'); mode = 'over'; show('over'); }
+function replayCam(d) { replay.cam = (replay.cam + d + CAMS.length) % CAMS.length; replay.camPos = null; replay.tv = null; photo.on = CAMS[replay.cam] === 'FREE'; setText('rp-cam', '🎥 ' + t(CAMS[replay.cam])); $('replay').classList.toggle('free', photo.on); }
+function replayPause() { if (replay.paused && replay.t >= replay.length - 0.05) replay.t = 0; replay.paused = !replay.paused; }
+function updateReplayUI() {
+  setText('rp-play', replay.paused ? '▶' : '❚❚'); setText('rp-speed', replay.speed === 1 ? '1×' : replay.speed === 0.5 ? '½×' : '¼×');
+  $('rp-bar').style.width = (replay.t / Math.max(0.1, replay.length - 1 / 30)) * 100 + '%';
+}
+$('o-replay').onclick = (e) => { e.stopPropagation(); startReplay(); };
+$('rp-close').onclick = (e) => { e.stopPropagation(); endReplay(); };
+$('rp-cam').onclick = (e) => { e.stopPropagation(); replayCam(1); };
+$('rp-play').onclick = (e) => { e.stopPropagation(); replayPause(); };
+$('rp-restart').onclick = (e) => { e.stopPropagation(); replay.t = 0; replay.paused = false; };
+$('rp-speed').onclick = (e) => { e.stopPropagation(); replay.speed = replay.speed === 1 ? 0.5 : replay.speed === 0.5 ? 0.25 : 1; };
 $('h-pause').onclick = (e) => { e.stopPropagation(); if (mode === 'play') go('pause'); };
 $('photo-close').onclick = (e) => { e.stopPropagation(); go('pause'); };
 addEventListener('pointerdown', (e) => { if (photo.on && !e.target.closest('button')) photo.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
@@ -1336,6 +1365,7 @@ function sirenState() {
   return { level: polite ? 0 : Math.pow(clamp(1 - bd / 550, 0, 1), 1.4), pan: clamp((best.x - veh.x) / 14, -1, 1), cents: 1200 * Math.log2(343 / (343 - clamp(approach, -60, 60))) };
 }
 function simulate(dt) {
+  if (mode === 'replay') { const f = replay.step(dt, carMesh); replay.camera(camera, dt, f, carMesh, veh.L, photoCam); sky.update(dt, camera, 0, veh.s); updateReplayUI(); audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   if (mode === 'paused') { if (photo.on) photoCam(); audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   if (mode === 'play' && veh.rolling) dt *= 0.6;            // a little slow motion while the car tumbles
   elapsed += dt; readInput(dt);
@@ -1354,6 +1384,7 @@ function simulate(dt) {
   else if (mode === 'over') course.update(dt, veh, input);
   fx.update(dt);
   updateCar(dt); updateCamera(dt, elapsed);
+  if (mode === 'play') replay.record(dt, rig, world.s, { psi: veh.psi, u: veh.u, steer: input.steer }, replayMeshes());
   sky.update(dt, camera, veh.speed, veh.s);
   const info = audio.radio?.info || {};
   cockpit.update(dt, { speed: veh.speed, speedText: fmtSpeed(veh.speed), unit: settings.units === 'mph' ? 'MPH' : 'KM/H', rpm: veh.rpm, redline: veh.spec.redline, gear: veh.gear, steer: input.steer,
@@ -1381,6 +1412,7 @@ if (nativeApp) {
   nativeApp.addListener('backButton', () => {
     if (mode === 'play') go('pause');
     else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume');
+    else if (mode === 'replay') endReplay();
     else if (mode === 'menu' && !document.querySelector('#s-main.hidden')) nativeApp.minimizeApp();
     else go('main');
   });
@@ -1388,5 +1420,5 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, photo, savePhoto };
+  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, replay, photo, savePhoto };
 frame();

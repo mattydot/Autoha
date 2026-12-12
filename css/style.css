@@ -514,3 +514,14 @@ body.photomode #hud .hpause { display: none; }
 /* eight modes: three columns on wide screens, and on short landscape phones the descriptions go */
 @media (min-width: 700px) { .modespanel { width: min(900px, 100%); } .modegrid { grid-template-columns: 1fr 1fr 1fr; } }
 @media (max-height: 520px) and (min-width: 560px) { .modespanel { width: min(900px, 100%); } .modegrid { grid-template-columns: repeat(4, 1fr); gap: 6px; } .modegrid small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 10.5px; } .modegrid b { font-size: 13px; letter-spacing: 0.08em; } }
+/* replay */
+#replay { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+#replay button { pointer-events: auto; }
+#rp-close { position: absolute; top: calc(12px + var(--st)); right: calc(16px + var(--sr)); width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
+#replay .rp-hint { position: absolute; top: calc(22px + var(--st)); left: 50%; transform: translateX(-50%); display: none; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+#replay.free .rp-hint { display: block; }
+#replay .rp-bar { position: absolute; left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); bottom: calc(76px + var(--sb)); height: 4px; border-radius: 2px; background: rgba(255,255,255,0.22); }
+#replay .rp-bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--accent); }
+#replay .rp-ctl { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--sb)); display: flex; gap: 8px; }
+#replay .rp-ctl button { min-height: 46px; min-width: 52px; padding: 0 14px; white-space: nowrap; }
+.replaybtn { width: 100%; margin-top: 8px; }
