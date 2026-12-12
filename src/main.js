@@ -199,6 +199,18 @@ function readInput(dt) {
   input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital, !course && !env.land ? 0.8 : 1); input.steer = steerState.v;
 }
 
+/* ------------------------------ daily run ------------------------------ */
+// the same conditions for everyone on a given (UTC) day: car, weather, time of day and traffic, picked from
+// the date; three minutes on the Autobahn, one try per day
+const DAILY_LEN = 180;
+function dailyDef() {
+  const day = new Date().toISOString().slice(0, 10);
+  let h = 2166136261; for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => { h += 0x6d2b79f5; let x = h; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const pick = (a) => a[(rnd() * a.length) | 0];
+  return { day, car: (rnd() * CARS.length) | 0, weather: pick(['clear', 'clear', 'cloudy', 'rain', 'mist', 'storm', 'snow']), time: pick(['dawn', 'day', 'day', 'sunset', 'night']), traffic: pick(['1', '1', '1.5']) };
+}
+
 /* ------------------------------ game flow ------------------------------ */
 let challenge = null;   // a friend's lap from a ghost code, raced on the next start
 function currentCup() { if (!settings.cup || settings.cup.done) { settings.cup = newSeason(); save(); } return settings.cup; }
@@ -207,6 +219,7 @@ function restoreAutobahn() { document.body.classList.remove('course');
   police.off = false; traffic.playerSiren = false;
   if (!course && world.sceneObjs[0]?.visible !== false) return;
   if (course) { applyWorldSettings(); if (settings.weather !== 'rain') sky.wet = 0; }   // the circuit's own weather ends with it
+  if (run.daily) { run.daily = false; applyWorldSettings(); sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true); }   // the daily run's conditions end with it
   course = null; ghost.hide(); setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); fx.ground = null; fx.reset(); carH = 0;
   world.reset(); traffic.reset(); police.reset(); events.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
 }
@@ -216,12 +229,19 @@ function startRun() {
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
   patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); bounty.reset(); police.off = variant === 'police' || variant === 'bounty';
   if (variant === 'police' || variant === 'truck') setSpecial(variant);
+  if (variant === 'daily' && settings.daily?.day === dailyDef().day) { variant = ''; setTimeout(() => toast('ALREADY PLAYED', 'One try per day · this one is a free run', ''), 2500); }   // a restart is not a second try
+  if (variant === 'daily') {   // today's conditions; the try counts from the start
+    const d = dailyDef(), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    setCar(d.car, true); sky.setTimeMode(d.time); sky.setWeatherMode(d.weather); sky.setWeather(d.weather, true); traffic.density = +d.traffic;
+    settings.dailyStreak = settings.daily?.day === y ? (settings.dailyStreak || 0) + 1 : 1; settings.daily = { day: d.day, score: 0 }; save();
+  }
   veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : 100) / KMH);
-  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0 });
+  Object.assign(run, { dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   if (variant === 'police') toast('POLIZEI · STREIFE', `${t(RANKS[patrol.rank].name)}${patrol.heli ? ' · 🚁' : ''} · catch the speeders, don't hit anyone`, 'good');
   else if (variant === 'cannon') toast('CANNONBALL', `Hamburg → München · ${LEGS[LEGS.length - 1].km} km · fuel up at the Raststätten`, 'good');
   else if (variant === 'truck') toast('SPEDITION', 'Your load is on the way', 'good');
+  else if (variant === 'daily') toast('DAILY RUN', `${veh.spec.name} · 3 minutes · one try · day ${settings.dailyStreak} in a row`, 'good');
   else if (variant === 'bounty') toast('BOUNTY HUNTER', 'Five wanted cars · ram them off the road · leave the others alone', 'good');
   else toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
   showRadioPop();
@@ -320,6 +340,7 @@ function renderModes() {
   { const n = settings.policeTotal || 0, r = rankOf(n), nx = RANKS[r + 1]; $('md-police').textContent = `${t(RANKS[r].name)} · ${n} ${t('arrests')}${nx ? ` · ${t(nx.name)} ${nx.at}` : ''}`; }
   $('md-cannon').textContent = settings.cannonBest ? `${t('BEST')} ${timeFmt(settings.cannonBest)}` : '';
   $('md-truck').textContent = settings.truckJobs ? `${settings.truckJobs} ${t('deliveries')}` : '';
+  { const d = dailyDef(), done = settings.daily?.day === d.day; $('md-daily').textContent = done ? `${t('TODAY')} ${(settings.daily.score || 0).toLocaleString('en')} · ${t('come back tomorrow')}` : `${CARS[d.car].name} · ${t(WEATHERS[d.weather]?.label || d.weather)} · ${t({ dawn: 'Sunrise', day: 'Midday', sunset: 'Sunset', night: 'Night' }[d.time])}`; }
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
 }
@@ -334,6 +355,7 @@ function resetToCruise() { traffic.reset(); police.reset(); events.reset(); fx.r
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; boot();
   if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); }   // every 3rd run, between runs
+  if (b.dataset.variant === 'daily' && settings.daily?.day === dailyDef().day) { toast('ALREADY PLAYED', 'One try per day · come back tomorrow', ''); return; }
   if (b.dataset.mode) { gameMode = b.dataset.mode; variant = b.dataset.variant || ''; }
   go(b.dataset.go);
 });
@@ -502,6 +524,7 @@ function gameOver() {
   if (variant === 'police' && !course) { stat(patrol.arrests, 'arrests', `${patrol.strikes}/3`, 'strikes'); if (patrol.arrests > (settings.policeBest || 0)) { settings.policeBest = patrol.arrests; save(); } }
   if (variant === 'cannon' && !course) stat(`${cannon.leg - 1}/${LEGS.length - 1}`, 'cities', cannon.done ? timeFmt(cannon.t) : '–', settings.cannonBest ? t('time') + ' · ' + t('best') + ' ' + timeFmt(settings.cannonBest) : 'time');
   if (variant === 'truck' && !course) stat(settings.truckJobs || 0, 'deliveries', haul.fines, 'fines');
+  if (variant === 'daily' && !course) { settings.daily = { ...settings.daily, score: Math.round(run.score) }; settings.dailyBest = Math.max(settings.dailyBest || 0, Math.round(run.score)); save(); stat(settings.dailyStreak || 1, 'days in a row', (settings.dailyBest || 0).toLocaleString('en'), 'best daily'); }
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }
   if (variant === 'drift' && course) stat(Math.round(drift.best).toLocaleString('en'), 'best drift', Math.round(settings.driftBest || 0).toLocaleString('en'), 'record');
   run.adDue = !settings.noAds && ads.countRun(); $('o-continue').classList.toggle('hidden', !!run.continued);
@@ -844,6 +867,12 @@ function rules(dt) {
   else if (variant === 'bounty') { run.event = bounty.update(dt, veh, { running, vmax: veh.vmax }); src = bounty; }
   else if (variant === 'truck') { if (!haul.job && run.time > 1 && running) haul.start(veh, world.land, CARGO[(Math.random() * CARGO.length) | 0]); run.event = running ? haul.update(dt, veh, { onA }) : null; src = haul; }
   else run.event = events.update(dt, veh, { night: sky.night, blocked: police.active || !onA || run.wreckT > 0, running, vmax: veh.vmax });
+  if (variant === 'daily' && !course) {   // the clock; the pill shows it while no event is running
+    if (running) run.dailyT = (run.dailyT || 0) + dt;
+    const left = Math.max(0, DAILY_LEN - (run.dailyT || 0));
+    if (!run.event) run.event = { title: 'DAILY RUN', sub: `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} · ${Math.round(run.score).toLocaleString('en')}`, bar: left / DAILY_LEN, kind: left < 20 ? 'warn' : 'race' };
+    if (left <= 0 && running) { run.end = 'TIME UP'; run.doneT = 0.001; toast('TIME UP', `${Math.round(run.score).toLocaleString('en')} points`, 'good'); }
+  }
   for (const m of src.msgs.splice(0)) {
     toast(m.title, m.sub, m.kind);
     if (m.pts) { run.score = Math.max(0, run.score + m.pts); if (m.pts > 0) { run.events++; audio.bonus(); haptic([30, 30, 60]); } } else if (m.ok === false) haptic([40, 40, 40]);
