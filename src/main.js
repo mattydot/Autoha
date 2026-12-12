@@ -139,7 +139,7 @@ function installCar(spec, mesh) {
   carMesh = mesh; carMesh.position.y = -spec.body.H / 2; rig.add(carMesh);
   shadow = carMesh.children.find((c) => c.userData.isShadow); if (shadow) { carMesh.remove(shadow); scene.add(shadow); }
   const keep = { x: veh.x, s: veh.s, v: veh.vs }; veh.setSpec(spec); veh.reset(keep.x || LANES[1], keep.s, keep.v);
-  if (spec.noCockpit) cockpit.dispose(); else cockpit.build(spec, carMesh);
+  if (spec.noCockpit) cockpit.dispose(); else cockpit.build(spec.cockpit ? { ...spec, body: { ...spec.body, ...spec.cockpit } } : spec, carMesh);
   audio.setEngine(spec);
 }
 const player = veh;   // traffic and police read x, s, v, L, footW from the vehicle
@@ -541,7 +541,7 @@ function modeFinish(m) {
   if (run.doneT || run.wreckT > 0) return;
   if (variant === 'cannon') { const tm = cannon.t, bonus = 10000 + Math.max(0, Math.round((1200 - tm) * 25)); run.score += bonus;
     if (!settings.cannonBest || tm < settings.cannonBest) { settings.cannonBest = tm; save(); toast('NEUER REKORD', timeFmt(tm), 'good'); } run.end = `MÜNCHEN · ${timeFmt(tm)}`; }
-  else if (variant === 'truck') { run.end = m.fail ? 'AUSFAHRT VERPASST' : m.title; if (!m.fail) { settings.truckJobs = (settings.truckJobs || 0) + 1; save(); } }
+  else if (variant === 'truck') { run.end = m.fail ? 'AUSFAHRT VERPASST' : m.title; settings.truckJobs = (settings.truckJobs || 0) + haul.drops; save(); }
   run.doneT = 0.001;
 }
 function endRun(reason) { if (run.wreckT > 0) return; run.end = reason; run.wreckT = 0.001; }

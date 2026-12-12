@@ -675,37 +675,129 @@ export function setCarColor(car, spec, i) {
 }
 /** Polizei mode: the patrol car, with the cabin for the cockpit view; returns { car, body } */
 export function buildPlayerPolice() { const car = buildPolice(true); car.userData.roof = car.userData.paint; return { car, body: car.userData.policeBody }; }
-/** LKW mode: an articulated lorry (no cockpit) */
-export function buildPlayerTruck(cab = 0xc8281e) { const car = buildTruck(); car.userData.paint.color.setHex(cab); return car; }
+/** LKW mode: the articulated lorry, with a hollow cab for the cockpit view */
+export function buildPlayerTruck(cab = 0xc8281e) { const car = buildTruck(true); car.userData.paint.color.setHex(cab); return car; }
 
-function buildTruck() {
+// curtain-sider decal: strap lines, the haulier's name and a swoosh, drawn over any trailer colour
+let trailerDecal = null;
+function trailerDecalMat() {
+  if (trailerDecal) return trailerDecal;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+  g.clearRect(0, 0, 1024, 256);
+  for (let x = 18; x < 1024; x += 37) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(x, 6, 3, 244); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 3, 6, 2, 244); }   // tensioning straps
+  for (let x = 0; x < 1024; x += 9) { g.fillStyle = `rgba(0,0,0,${0.025 + 0.02 * Math.sin(x * 0.7)})`; g.fillRect(x, 0, 5, 256); }   // curtain folds
+  g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 0, 1024, 7); g.fillRect(0, 249, 1024, 7);
+  g.fillStyle = 'rgba(14,26,48,0.9)'; g.font = 'bold 96px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillText('NORDFRACHT', 300, 118);
+  g.font = 'bold 30px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.fillStyle = 'rgba(14,26,48,0.75)'; g.fillText('LOGISTIK · HAMBURG · MÜNCHEN', 304, 186);
+  g.strokeStyle = 'rgba(214,40,30,0.9)'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); g.moveTo(170, 190); g.quadraticCurveTo(220, 60, 290, 56); g.stroke();
+  g.strokeStyle = 'rgba(14,26,48,0.85)'; g.lineWidth = 10; g.beginPath(); g.moveTo(140, 200); g.quadraticCurveTo(200, 90, 262, 84); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (trailerDecal = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+}
+
+// a modern tractor unit (high roof cab, chrome grille, roof lamps, side fairings) pulling a 13.6 m curtain-sider
+// with contour markings, side guards and a triple-axle bogie. cockpit = true: the cab's glass is its own
+// group (userData.body) that the cockpit view hides, so the driver looks out through open windows.
+function buildTruck(cockpit = false) {
   const g = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.2 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.35 });
   const boxM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.7, metalness: 0.2 });
+  const alu = new THREE.MeshStandardMaterial({ color: 0xb4b8be, roughness: 0.35, metalness: 0.85 });
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xffc400, emissive: 0x332200, roughness: 0.4 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xd01010, emissive: 0x300000, roughness: 0.4 });
   const tail = tailProto.clone();
-  const L = 16.5, W = 2.55;
-  const h = new THREE.Group();
+  const L = 16.5, W = 2.55, hw = W / 2;
+  const h = new THREE.Group(), glassG = new THREE.Group();
   // coordinates here: z = -forward directly
-  const front = -L / 2;
-  h.add(box(W, 2.75, 2.2, paint, 0, 2.0, front + 1.1));                 // cab
-  h.add(box(W * 0.9, 0.9, 0.06, MATS.glass, 0, 2.55, front - 0.01));     // windscreen
-  h.add(box(W * 0.8, 0.5, 0.08, MATS.black, 0, 1.0, front - 0.01));      // grille
-  for (const s of [-1, 1]) { h.add(box(0.36, 0.16, 0.08, MATS.head, s * 0.95, 0.72, front - 0.01)); h.add(box(0.1, 0.4, 0.2, MATS.black, s * (W / 2 + 0.12), 2.6, front + 0.3)); }
-  h.add(box(W, 0.35, L, MATS.black, 0, 0.78, 0));                        // chassis
-  h.add(box(W, 2.75, 13.4, boxM, 0, 2.55, front + 2.5 + 6.7));           // trailer
-  h.add(box(W, 0.5, 0.1, MATS.black, 0, 0.55, L / 2));                   // underride bar
-  for (const s of [-1, 1]) h.add(box(0.3, 0.14, 0.08, tail, s * 0.95, 0.9, L / 2 + 0.01));
-  h.add(box(0.52, 0.115, 0.02, MATS.plate, 0, 0.62, L / 2 + 0.06));
+  const zF = -L / 2, cabL = 2.35, zB = zF + cabL, cz = (zF + zB) / 2;
+  /* ---- cab ---- */
+  h.add(box(W, 1.4, 0.08, paint, 0, 1.6, zF + 0.04));                                     // front panel up to the windscreen
+  h.add(box(1.8, 0.92, 0.04, MATS.black, 0, 1.62, zF - 0.01));                            // grille
+  for (let k = 0; k < 5; k++) h.add(box(1.74, 0.05, 0.05, MATS.chrome, 0, 1.24 + k * 0.19, zF - 0.035));
+  h.add(box(0.5, 0.09, 0.05, MATS.chrome, 0, 2.18, zF - 0.03));                           // badge bar
+  h.add(box(W + 0.04, 0.42, 0.28, dark, 0, 0.74, zF + 0.06));                            // bumper
+  h.add(box(W * 0.7, 0.08, 0.3, MATS.black, 0, 0.5, zF + 0.1));                          // spoiler lip
+  for (const sd of [-1, 1]) {
+    h.add(box(0.56, 0.2, 0.06, MATS.lampHouse, sd * 0.88, 0.88, zF - 0.09));              // headlight cluster
+    h.add(box(0.36, 0.13, 0.03, MATS.head, sd * 0.95, 0.89, zF - 0.115));
+    h.add(box(0.5, 0.025, 0.03, MATS.head, sd * 0.88, 0.99, zF - 0.115));                 // daytime running light
+    h.add(box(0.14, 0.09, 0.03, MATS.head, sd * 0.98, 0.62, zF - 0.06));                  // fog light
+    h.add(box(0.1, 0.75, 0.12, paint, sd * (hw - 0.05), 2.66, zF + 0.1));                 // A-pillar
+    // side: lower panel, door seams, handle, window, rear quarter
+    h.add(box(0.06, 1.15, cabL, paint, sd * (hw - 0.03), 1.725, cz));
+    h.add(box(0.012, 1.78, 0.02, MATS.black, sd * (hw + 0.002), 2.06, zF + 1.32));
+    h.add(box(0.03, 0.05, 0.22, MATS.chrome, sd * (hw + 0.01), 2.18, zF + 1.05));
+    h.add(box(0.06, 0.72, 1.0, paint, sd * (hw - 0.03), 2.66, zF + 1.82));               // rear quarter beside the bunk
+    h.add(box(0.06, 0.06, 1.25, paint, sd * (hw - 0.03), 2.97, zF + 0.75));               // above the door glass
+    h.add(box(0.14, 0.12, 1.25, dark, sd * (hw + 0.02), 1.12, zF + 1.4));                 // wheel arch
+    h.add(box(0.42, 0.05, 0.42, dark, sd * (hw - 0.12), 0.62, zF + 2.0));                 // steps behind the front wheel
+    h.add(box(0.42, 0.05, 0.42, dark, sd * (hw - 0.12), 0.98, zF + 2.0));
+    h.add(box(0.05, 2.25, 0.55, paint, sd * (hw - 0.025), 2.75, zB + 0.24));              // fairing to the trailer
+    // big mirrors on arms
+    h.add(box(0.36, 0.05, 0.05, MATS.black, sd * (hw + 0.16), 2.75, zF + 0.2));
+    h.add(box(0.1, 0.55, 0.2, MATS.black, sd * (hw + 0.34), 2.55, zF + 0.2));
+    h.add(box(0.012, 0.5, 0.16, MATS.chrome, sd * (hw + 0.34), 2.55, zF + 0.31));
+    // side glass (hidden in the cockpit view)
+    glassG.add(box(0.03, 0.66, 1.18, MATS.glass, sd * (hw - 0.02), 2.63, zF + 0.72));
+  }
+  glassG.add(box(W - 0.18, 0.7, 0.04, MATS.glass, 0, 2.65, zF + 0.1));                    // windscreen
+  h.add(box(W - 0.1, 0.07, 0.24, MATS.black, 0, 3.04, zF - 0.05));                        // sun visor
+  h.add(box(W, 0.12, 0.1, paint, 0, 3.02, zF + 0.1));
+  // high roof (bunk + headroom), rounded at the front, roof lamps
+  h.add(box(W - 0.06, 0.63, 0.24, paint, 0, 3.4, zF + 0.2));
+  { const c = new THREE.CylinderGeometry(0.22, 0.22, W - 0.06, 14); c.rotateZ(Math.PI / 2); h.add(mesh(c, paint, 0, 3.71, zF + 0.3)); }
+  h.add(box(W - 0.06, 0.93, cabL - 0.3, paint, 0, 3.465, zF + 0.3 + (cabL - 0.3) / 2));
+  h.add(box(W, 0.1, cabL, paint, 0, 3.05, cz));
+  for (let k = 0; k < 5; k++) h.add(box(0.13, 0.07, 0.05, k === 0 || k === 4 ? MATS.amber : MATS.head, (k - 2) * 0.42, 3.98, zF + 0.32));
+  h.add(box(W, 2.95, 0.08, paint, 0, 2.43, zB - 0.04));                                   // back wall
+  h.add(box(0.12, 0.1, 0.12, MATS.amber, -hw + 0.12, 3.94, zF + 0.32));
+  /* ---- chassis, tanks, fifth wheel ---- */
+  h.add(box(0.95, 0.3, L - 0.6, MATS.black, 0, 0.82, 0.1));
+  { const t = new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16); t.rotateX(Math.PI / 2); h.add(mesh(t, alu, -(hw - 0.36), 0.78, zB + 0.62)); }
+  h.add(box(0.5, 0.45, 0.6, MATS.black, hw - 0.3, 0.8, zB + 0.62));                      // AdBlue + battery box
+  h.add(box(0.06, 0.03, 0.62, MATS.chrome, hw - 0.04, 0.95, zB + 0.62));
+  h.add(box(1.3, 0.12, 1.1, dark, 0, 1.08, zB + 1.5));                                    // fifth wheel
+  for (const sd of [-1, 1]) h.add(box(0.5, 0.5, 0.03, MATS.black, sd * (hw - 0.3), 0.55, zF + 5.0));   // mud flaps behind the drive axle
+  /* ---- trailer ---- */
+  const zT0 = zB + 0.45, zT1 = L / 2, tz = (zT0 + zT1) / 2, tl = zT1 - zT0;
+  h.add(box(W, 2.75, tl, boxM, 0, 2.6, tz));
+  const decal = trailerDecalMat();
+  for (const sd of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(tl - 0.2, 2.62), decal); pl.rotation.y = sd * Math.PI / 2; pl.position.set(sd * (hw + 0.006), 2.6, tz); g.add(pl); }
+  h.add(box(W + 0.03, 0.2, tl, alu, 0, 1.18, tz));                                        // bottom rail
+  h.add(box(W + 0.03, 0.1, tl, alu, 0, 4.0, tz));                                         // roof rail
+  for (const sd of [-1, 1]) {
+    h.add(box(0.012, 0.06, tl - 0.4, yellow, sd * (hw + 0.018), 1.16, tz));               // contour marking
+    h.add(box(0.012, 0.06, tl - 0.4, yellow, sd * (hw + 0.012), 3.92, tz));
+    h.add(box(0.03, 0.06, 5.4, alu, sd * (hw - 0.06), 0.62, tz - 1.2));                   // side guards
+    h.add(box(0.03, 0.06, 5.4, alu, sd * (hw - 0.06), 0.88, tz - 1.2));
+    h.add(box(0.1, 0.85, 0.1, dark, sd * 0.85, 0.66, zT0 + 2.6));                         // landing legs
+    h.add(box(0.26, 0.04, 0.26, dark, sd * 0.85, 0.24, zT0 + 2.6));
+    h.add(box(0.5, 0.5, 0.03, MATS.black, sd * (hw - 0.3), 0.55, L / 2 - 1.0));           // mud flaps
+    for (const z of [zT0 + 1.5, tz, zT1 - 5.3]) h.add(box(0.03, 0.06, 0.1, MATS.amber, sd * (hw + 0.012), 1.0, z));   // side markers
+    h.add(box(0.05, 2.7, 0.06, red, sd * (hw - 0.04), 2.6, zT1 + 0.01));                  // rear contour
+  }
+  h.add(box(W - 0.06, 0.06, 0.06, red, 0, 3.92, zT1 + 0.01));
+  h.add(box(0.02, 2.6, 0.03, MATS.black, 0, 2.6, zT1 + 0.01));                            // door seam
+  for (const x of [-0.95, -0.35, 0.35, 0.95]) h.add(box(0.035, 2.5, 0.04, alu, x, 2.6, zT1 + 0.03));   // locking bars
+  h.add(box(W, 0.25, 13.0, MATS.black, 0, 1.0, tz));
+  h.add(box(W - 0.2, 0.15, 0.12, MATS.black, 0, 0.55, L / 2 - 0.15));                    // underride bar
+  for (const sd of [-1, 1]) { h.add(box(0.46, 0.17, 0.06, MATS.tailHouse, sd * 0.92, 0.9, L / 2 - 0.12)); h.add(box(0.2, 0.12, 0.08, tail, sd * 0.84, 0.9, L / 2 - 0.1)); }
+  h.add(box(0.52, 0.115, 0.02, MATS.plate, 0, 0.62, L / 2 - 0.08));
   const baked = bake(h); g.add(baked);
+  const glass = bake(glassG); g.add(glass);
   const wheels = [];
-  for (const z of [front + 1.4, front + 5.2, L / 2 - 4.4, L / 2 - 3.1, L / 2 - 1.8]) for (const s of [-1, 1]) {
-    const w = buildWheel(0.52, 0.32, false, false, s); w.rotation.y = Math.PI / 2; w.position.set(s * (W / 2 - 0.19), 0.52, z); g.add(w); wheels.push(w.userData.spin);
+  for (const z of [zF + 1.4, zF + 4.35, L / 2 - 4.4, L / 2 - 3.1, L / 2 - 1.8]) for (const sd of [-1, 1]) {
+    const w = buildWheel(0.52, 0.32, false, false, sd); w.rotation.y = Math.PI / 2; w.position.set(sd * (hw - 0.19), 0.52, z); g.add(w); wheels.push(w.userData.spin);
   }
   const ind = { l: [], r: [] };
-  for (const [s, k] of [[-1, 'l'], [1, 'r']]) { const a = box(0.16, 0.14, 0.08, MATS.amber, s * 1.12, 0.9, L / 2 + 0.01); a.visible = false; g.add(a); ind[k].push(a);
-    const f = box(0.12, 0.1, 0.08, MATS.amber, s * 1.2, 0.72, front - 0.01); f.visible = false; g.add(f); ind[k].push(f); }
+  for (const [sd, k] of [[-1, 'l'], [1, 'r']]) { const a = box(0.16, 0.12, 0.08, MATS.amber, sd * 1.1, 0.9, L / 2 - 0.06); a.visible = false; g.add(a); ind[k].push(a);
+    const f = box(0.12, 0.1, 0.08, MATS.amber, sd * 1.15, 0.89, zF - 0.12); f.visible = false; g.add(f); ind[k].push(f); }
   g.add(shadowMesh(L, W + 0.3));
-  g.userData = { wheels, front: [], ind, L, W, H: 4, wheelR: 0.52, paint, boxM, tail, isTruck: true };
+  // cockpit view: the glass group is the "body" it hides; nothing extra to show in its place
+  const cabin = cockpit ? new THREE.Group() : null; if (cabin) { cabin.visible = false; g.add(cabin); }
+  g.userData = { wheels, front: [], ind, L, W, H: 4, wheelR: 0.52, paint, boxM, tail, isTruck: true, ...(cockpit ? { body: glass, cabinBody: cabin } : {}) };
   return g;
 }
 

@@ -97,30 +97,34 @@ export class Cannonball {
     }
     const nr = RAST.find((q) => q.km + ZONE > km), toR = nr ? nr.km - km : null;
     const fuelTxt = `⛽ ${Math.round(this.fuel * 100)}%`;
-    const sub = r ? (inLane ? (v * KMH < 80 ? `${fuelTxt} · tanken …` : `${fuelTxt} · below 80 to refuel`) : `${fuelTxt} · RASTSTÄTTE: right lane`) : `${fuelTxt}${toR !== null && toR > 0 ? ` · Rast ${toR.toFixed(1)} km` : ''} · ${fmtT(this.t)}`;
+    const sub = r ? (inLane ? (v * KMH < 80 ? `${fuelTxt} · refuelling …` : `${fuelTxt} · below 80 to refuel`) : `${fuelTxt} · REST STOP: right lane`) : `${fuelTxt}${toR !== null && toR > 0 ? ` · rest stop ${toR.toFixed(1)} km` : ''} · ${fmtT(this.t)}`;
     return { title: `→ ${LEGS[this.leg].name} ${(LEGS[this.leg].km - km).toFixed(1)} km`, sub, bar: this.fuel, kind: this.fuel < 0.2 ? 'warn' : r ? 'escort' : 'race' };
   }
 }
 
 /* ------------------------------ LKW ------------------------------ */
 export class Haulage {
-  constructor() { this.msgs = []; this.reset(); }
-  reset() { this.job = null; this.msgs.length = 0; this.leftT = 0; this.fines = 0; this.done = false; }
-  /** a delivery to the first Ausfahrt at least 1.2 km ahead (the road is only built a few km ahead) */
+  constructor() { this.msgs = []; this.shift = 3; this.reset(); }
+  reset() { this.job = null; this.msgs.length = 0; this.leftT = 0; this.fines = 0; this.done = false; this.drops = 0; this.misses = 0; this.earned = 0; }
+  /** the next drop: the first Ausfahrt at least 1.2 km ahead (the road is only built a few km ahead) */
   start(player, land, cargo) {
     const ahead = land.junctions.filter((j) => j.exit && j.exit.s0 > player.s + 1200 * PACE).sort((a, b) => a.exit.s0 - b.exit.s0);
     const j = ahead[0]; if (!j) return false;
     const km = (j.exit.s0 - player.s) / PACE / 1000;
-    this.job = { j, km, limit: Math.round(km / 78 * 3600 + 40), t: 0, cargo };
-    this.msgs.push({ title: `JOB: ${cargo}`, sub: `Exit ${j.no} ${j.name} · ${km.toFixed(1)} km`, kind: 'good' });
+    this.job = { j, km, limit: Math.round(km / 92 * 3600 + 35), t: 0, cargo };
+    this.msgs.push({ title: `JOB ${this.drops + 1}/${this.shift}: ${cargo}`, sub: `Exit ${j.no} ${j.name} · ${km.toFixed(1)} km`, kind: 'good' });
     return true;
   }
-  /** the player took an exit (main.js reports it); returns true when that was the delivery */
+  /** the player took an exit (main.js reports it); returns true when that was the drop */
   exit(j, damage) {
     const b = this.job; if (!b || this.done) return false;
     if (j !== b.j) return false;
     const late = b.t > b.limit, pay = Math.max(500, Math.round((late ? 2500 : 4500 + (b.limit - b.t) * 25) * (1 - damage / 150)));
-    this.done = true; this.msgs.push({ title: late ? 'ZU SPÄT GELIEFERT' : 'GELIEFERT!', sub: `${b.cargo} · +${pay}`, kind: late ? '' : 'good', pts: pay, finish: true });
+    this.drops++; this.earned += pay; this.job = null;
+    if (this.drops >= this.shift) {
+      const bonus = 3000 + (this.misses ? 0 : 2000);
+      this.done = true; this.msgs.push({ title: 'SHIFT COMPLETE!', sub: `${this.drops} drops · bonus +${bonus}`, kind: 'good', pts: pay + bonus, finish: true });
+    } else this.msgs.push({ title: late ? 'DELIVERED LATE' : 'DELIVERED!', sub: `${b.cargo} · +${pay} · on-ramp back to the A 9`, kind: late ? '' : 'good', pts: pay });
     return true;
   }
   update(dt, player, ctx) {
@@ -129,8 +133,13 @@ export class Haulage {
     if (ctx.onA && player.x < LANES[0] + 1.4 && player.v > 10) { this.leftT += dt; if (this.leftT > 4) { this.leftT = -6; this.fines++; this.msgs.push({ title: 'LKW-ÜBERHOLVERBOT', sub: 'No lorries in the left lane · −300', kind: 'bad', pts: -300 }); } }
     else this.leftT = Math.min(this.leftT, 0) + 0;
     const left = (b.j.exit.s0 - player.s) / PACE / 1000, tl = b.limit - b.t;
-    if (left < -1.5 && ctx.onA) { this.done = true; this.msgs.push({ title: 'AUSFAHRT VERPASST', sub: `Exit ${b.j.no} is behind you`, kind: 'bad', finish: true, fail: true }); return null; }
-    return { title: `→ EXIT ${b.j.no} ${b.j.name.toUpperCase()}`, sub: `${Math.max(0, left).toFixed(1)} km · ${tl >= 0 ? fmtT(tl) : '+' + fmtT(-tl)}`, bar: clamp(1 - left / b.km, 0, 1), kind: tl < 0 ? 'warn' : 'escort' };
+    if (left < -1.5 && ctx.onA) {   // missed the drop: one more chance with the next exit, the second miss ends the shift
+      this.misses++; this.job = null;
+      if (this.misses >= 2) { this.done = true; this.msgs.push({ title: 'AUSFAHRT VERPASST', sub: `Exit ${b.j.no} is behind you · shift over`, kind: 'bad', finish: true, fail: true }); }
+      else this.msgs.push({ title: 'AUSFAHRT VERPASST', sub: `Exit ${b.j.no} is behind you · −1000, next drop coming`, kind: 'bad', pts: -1000 });
+      return null;
+    }
+    return { title: `→ EXIT ${b.j.no} ${b.j.name.toUpperCase()}`, sub: `${this.drops + 1}/${this.shift} · ${Math.max(0, left).toFixed(1)} km · ${tl >= 0 ? fmtT(tl) : '+' + fmtT(-tl)}`, bar: clamp(1 - left / b.km, 0, 1), kind: tl < 0 ? 'warn' : 'escort' };
   }
 }
 
