@@ -43,6 +43,7 @@ export class Career {
     if (!this.owns(CARS[settings.car]?.id)) settings.car = CARS.findIndex((c) => c.id === 'm3');
     this.daily();
   }
+  spend(n) { if (this.st.money < n) return false; this.st.money -= n; this.save(); return true; }
   owns(id) { return priceOf(id) === 0 || this.st.owned.includes(id); }
   paintOwned(id, i) { return i === 0 || (this.st.paints[id] || []).includes(i); }
   buyCar(id) { const p = priceOf(id); if (this.owns(id) || this.st.money < p) return false; this.st.money -= p; this.st.owned.push(id); this.save(); return true; }

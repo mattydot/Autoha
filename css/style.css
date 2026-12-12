@@ -508,3 +508,6 @@ body.photomode #hud, body.photomode #touch, body.photomode #speedvig, body.photo
 body.touch #hud .hpause { display: none; }
 body:not(.touch) #hud .hud-tr { right: calc(64px + var(--sr)); }
 body.photomode #hud .hpause { display: none; }
+
+/* tyre wear and engine temperature under the chassis bar */
+#hud .wear { margin-top: 2px; opacity: 0.8; } #hud .wear.bad { color: #ff6a5a; opacity: 1; }

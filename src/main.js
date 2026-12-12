@@ -240,7 +240,7 @@ function startRun() {
     settings.dailyStreak = settings.daily?.day === y ? (settings.dailyStreak || 0) + 1 : 1; settings.daily = { day: d.day, score: 0 }; save();
   }
   veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : 100) / KMH);
-  Object.assign(run, { dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0 });
+  Object.assign(run, { temp: 90, hot: false, tyreWarn: false, dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   if (variant === 'police') toast('POLIZEI · STREIFE', `${t(RANKS[patrol.rank].name)}${patrol.heli ? ' · 🚁' : ''} · catch the speeders, don't hit anyone`, 'good');
   else if (variant === 'cannon') toast('CANNONBALL', `Hamburg → München · ${LEGS[LEGS.length - 1].km} km · fuel up at the Raststätten`, 'good');
@@ -624,6 +624,7 @@ function grip() {
   const winter = settings.tyres === 'winter', snowK = chainsOn() ? 0.12 : winter ? 0.3 : 0.62;
   let g = 1 - (winter ? 0.34 : 0.38) * sky.wet - 0.12 * sky.cur.storm - snowK * sky.snowCover;
   if (winter && sky.snowCover < 0.1 && sky.wet < 0.2) g *= 0.96;
+  if (!veh.spec.loaner) g *= 1 - 0.15 * (settings.wear?.[veh.spec.id] || 0);   // worn tyres
   if (sky.cur.rain > 0.3) g *= 1 - 0.16 * clamp((veh.speed - 30) / 40, 0, 1) * sky.cur.rain;   // aquaplaning
   return Math.max(0.3, g);
 }
@@ -650,7 +651,7 @@ function physics(dt, driving) {
   run.draft = (run.draft || 0) + (Math.min(1, draft) - (run.draft || 0)) * Math.min(1, dt * 4); env.dragMul = 1 - 0.5 * run.draft;
   let inp = driving && !veh.wrecked ? input : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 };
   if (variant === 'cannon' && cannon.fuel <= 0) inp = { ...inp, throttle: 0 };   // out of fuel: the engine is dead
-  inp = chainLimit(inp);
+  inp = chainLimit(inp, dt);
   for (let k = 0; k < n; k++) {
     veh.step(h, inp, env);
     // guardrails and closures
@@ -688,9 +689,20 @@ function physics(dt, driving) {
   veh.events.length = 0;
 }
 const cenv = { mu: null, base: 1, assist: true, canRoll: true, land: true, drag: null, grade: null };
-// snow chains: no throttle above 50 km/h; say so once when they go on
-function chainLimit(inp) {
+// snow chains: no throttle above 50 km/h; say so once when they go on.
+// wear: the tyres wear with distance and much faster when sliding or spinning (kept per car until a service in
+// the garage; loaners do not wear); the engine heats up when held near the redline and loses power when it overheats
+function chainLimit(inp, dt = 0) {
   const on = chainsOn(); if (on !== !!run.chains) { run.chains = on; if (mode === 'play') toast(on ? 'SNOW CHAINS ON' : 'SNOW CHAINS OFF', on ? 'Max 50 km/h' : 'The road is clear', ''); }
+  if (mode === 'play' && dt > 0 && !veh.wrecked) {
+    const id = veh.spec.id, w = settings.wear || (settings.wear = {});
+    if (!veh.spec.loaner) { const k = veh.speed / 120000 + 0.006 * veh.skid + 0.004 * (veh.wheelspin || 0); w[id] = Math.min(1, (w[id] || 0) + k * dt); if (w[id] > 0.8 && !run.tyreWarn) { run.tyreWarn = true; toast('TYRES WORN', 'Less grip · service them in the garage', 'bad'); } }
+    const rn = veh.rpm / veh.spec.redline, target = 90 + 36 * clamp((rn - 0.82) / 0.16, 0, 1) * inp.throttle;
+    run.temp = run.temp || 90; run.temp += (target - run.temp) * (target > run.temp ? 0.035 : 0.09) * dt * 1.0;
+    if (run.temp > 118 && !run.hot) { run.hot = true; toast('ENGINE OVERHEATING', 'Ease off · power reduced until it cools', 'bad'); haptic([60, 40, 60]); }
+    else if (run.hot && run.temp < 104) { run.hot = false; toast('ENGINE COOL', 'Full power again', 'good'); }
+  }
+  if (run.hot) inp = { ...inp, throttle: inp.throttle * 0.6 };
   return on && veh.speed * KMH > 50 ? { ...inp, throttle: 0 } : inp;
 }
 function coursePhysics(dt, driving) {
@@ -699,7 +711,7 @@ function coursePhysics(dt, driving) {
   cenv.base = base; cenv.mu = (x, s) => base * c.grip(x, s); cenv.drag = (x, s) => c.drag(x, s);
   cenv.grade = (x, s, psi) => { const d = 2.5, a = c.heightAt(x + Math.sin(psi) * d, s + Math.cos(psi) * d), b = c.heightAt(x - Math.sin(psi) * d, s - Math.cos(psi) * d); return (a - b) / (2 * d); };
   const held = gameMode === 'track' && !track.lightsOut;     // on the grid until the lights go out
-  const inp = chainLimit(driving && !veh.wrecked && !held ? input : held ? { throttle: 0, brake: 1, steer: 0 } : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 });
+  const inp = chainLimit(driving && !veh.wrecked && !held ? input : held ? { throttle: 0, brake: 1, steer: 0 } : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 }, dt);
   for (let k = 0; k < n; k++) {
     veh.step(h, inp, cenv);
     const hw = c.walls(veh);
@@ -1091,6 +1103,7 @@ function updateHUD() {
     if (!track.lightsOut) { const on = Math.min(5, Math.floor(5.6 - track.countdown)); $('h-lights').querySelectorAll('i').forEach((el, k) => el.classList.toggle('on', k < on)); }
   }
   setText('h-combo', run.combo > 1 ? `COMBO ×${run.combo}` : '');
+  { const wr = veh.spec.loaner ? 0 : settings.wear?.[veh.spec.id] || 0, el = $('h-wear'), tp = Math.round(run.temp || 90); setText('h-wear', `${t('TYRES')} ${Math.round((1 - wr) * 100)}% · ${tp}°C`); el.classList.toggle('bad', wr > 0.8 || tp > 112); }
   const d = $('h-damage'); d.style.width = (100 - veh.damage) + '%'; d.style.background = veh.damage > 66 ? '#ff5a4f' : veh.damage > 33 ? '#ffd60a' : '#4ade80';
   const sign = $('h-sign'), over = limit && vk > limit + 5, cls = 'sign' + (limit ? '' : ' free') + (over ? ' over' : '') + (tr ? ' hidden' : '');
   if (sign.className !== cls) sign.className = cls; setText('h-sign', limit ? String(settings.units === 'mph' ? Math.round(limit / 1.609) : limit) : '');
@@ -1159,6 +1172,11 @@ function updateGarageUI() {
   drive.classList.toggle('primary', own || settings.money >= price); $('g-money').textContent = euro(settings.money);
   if (own) { settings.lastCar = settings.car; save(); }
   updateMainUI();
+  // service: new tyres (wear is kept per car)
+  { const wr = settings.wear?.[s.id] || 0, price = Math.max(50, Math.round(wr * 600 / 10) * 10), b = document.createElement('button');
+    b.innerHTML = `<b>${t('SERVICE')}</b><i data-noi18n>${t('TYRES')} ${Math.round((1 - wr) * 100)}%</i><small data-noi18n>${wr < 0.02 ? t('as new') : euro(price)}</small>`;
+    b.onclick = () => { if (wr < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.wear[s.id] = 0; save(); toast('NEW TYRES', s.name, 'good'); audio.click(); updateGarageUI(); };
+    tb.appendChild(b); }
 }
 $('g-drive').onclick = () => { boot(); const s = veh.spec;
   if (career.owns(s.id)) { go('play'); return; }

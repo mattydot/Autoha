@@ -374,6 +374,13 @@ const D = [
   ['SHARE MY CAR', 'SHARE MY CAR', 'MEIN AUTO TEILEN', 'PARTAGER MA VOITURE', 'COMPARTIR MI COCHE', 'CONDIVIDI LA MIA AUTO', 'UDOSTĘPNIJ AUTO', 'ARACIMI PAYLAŞ', 'DEEL MIJN AUTO', 'PARTILHAR O MEU CARRO'],
   ['TEST DRIVE', 'TEST DRIVE', 'PROBEFAHRT', 'ESSAI', 'PRUEBA', 'PROVA SU STRADA', 'JAZDA PRÓBNA', 'TEST SÜRÜŞÜ', 'PROEFRIT', 'TEST DRIVE'],
   ['That is not a valid car code.', 'That is not a valid car code.', 'Das ist kein gültiger Auto-Code.', 'Ce code n\'est pas valide.', 'Ese código no es válido.', 'Codice non valido.', 'To nie jest prawidłowy kod.', 'Geçerli bir kod değil.', 'Dat is geen geldige code.', 'Esse código não é válido.'],
+  ['TYRES', 'TYRES', 'REIFEN', 'PNEUS', 'NEUMÁTICOS', 'GOMME', 'OPONY', 'LASTİK', 'BANDEN', 'PNEUS'],
+  ['SERVICE', 'SERVICE', 'SERVICE', 'ENTRETIEN', 'SERVICIO', 'TAGLIANDO', 'SERWIS', 'BAKIM', 'ONDERHOUD', 'REVISÃO'],
+  ['as new', 'as new', 'wie neu', 'comme neuf', 'como nuevo', 'come nuove', 'jak nowe', 'yeni gibi', 'als nieuw', 'como novo'],
+  ['NEW TYRES', 'NEW TYRES', 'NEUE REIFEN', 'PNEUS NEUFS', 'NEUMÁTICOS NUEVOS', 'GOMME NUOVE', 'NOWE OPONY', 'YENİ LASTİKLER', 'NIEUWE BANDEN', 'PNEUS NOVOS'],
+  ['TYRES WORN', 'TYRES WORN', 'REIFEN ABGEFAHREN', 'PNEUS USÉS', 'NEUMÁTICOS GASTADOS', 'GOMME USURATE', 'OPONY ZUŻYTE', 'LASTİKLER AŞINDI', 'BANDEN VERSLETEN', 'PNEUS GASTOS'],
+  ['ENGINE OVERHEATING', 'ENGINE OVERHEATING', 'MOTOR ÜBERHITZT', 'MOTEUR EN SURCHAUFFE', 'MOTOR SOBRECALENTADO', 'MOTORE SURRISCALDATO', 'SILNIK SIĘ PRZEGRZEWA', 'MOTOR AŞIRI ISINIYOR', 'MOTOR OVERVERHIT', 'MOTOR SOBREAQUECIDO'],
+  ['ENGINE COOL', 'ENGINE COOL', 'MOTOR ABGEKÜHLT', 'MOTEUR REFROIDI', 'MOTOR FRÍO', 'MOTORE RAFFREDDATO', 'SILNIK OCHŁODZONY', 'MOTOR SOĞUDU', 'MOTOR AFGEKOELD', 'MOTOR ARREFECIDO'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];
