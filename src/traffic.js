@@ -203,6 +203,8 @@ export class Traffic {
     // despawn
     this.cars = this.cars.filter((c) => {
       if (c.land && (c.gone || Math.abs(c.s - player.s) > 1000)) { this._release(c); return false; }
+      // a wreck that has sat still for half a minute is towed away (never right in front of the player), so a pile-up cannot block the road for good
+      if (c.crashed && c.stillT > 30 && !c.police && Math.abs(c.s - player.s) > 25 * PACE) { c.gone = true; this._release(c); return false; }
       if (c.rival && !c.crashed) { if (c.gone || Math.abs(c.s - player.s) > 2500) { this._release(c); return false; } return true; }
       const far = c.police ? (c.leaving && c.s < player.s - 300) || c.s < player.s - 900 || (c.crashed && c.s < player.s - 260) : c.s < player.s - 240 || c.s > player.s + 900;
       if (far) { this._release(c); return false; } return true;
@@ -249,7 +251,7 @@ export class Traffic {
   // a car out of control: tyres locked, sliding and spinning to a stop
   _slide(c, dt) {
     const sp = Math.hypot(c.vx, c.vs);
-    if (sp > 0.05) { const d = Math.min(sp, 7.5 * dt); c.vx -= c.vx / sp * d; c.vs -= c.vs / sp * d; } else { c.vx = c.vs = 0; c.stopped = true; }
+    if (sp > 0.05) { const d = Math.min(sp, 7.5 * dt); c.vx -= c.vx / sp * d; c.vs -= c.vs / sp * d; } else { c.vx = c.vs = 0; c.stopped = true; c.stillT = (c.stillT || 0) + dt; }
     c.r *= Math.exp(-dt * 1.8); c.psi += c.r * dt; c.x += c.vx * dt * PACE; c.s += c.vs * dt * PACE;
     const b = this.world.bounds(c.s, c.x), hw = (Math.abs(c.L * Math.sin(c.psi)) + Math.abs(c.W * Math.cos(c.psi))) / 2;
     if (c.x + hw > b.max) { c.x = b.max - hw; c.vx = -Math.abs(c.vx) * 0.2; c.r *= 0.6; }
