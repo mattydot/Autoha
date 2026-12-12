@@ -1,5 +1,18 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.14.0**
+
+- **Drift mode rebuilt**: new slide physics. Counter-steer helps you hold the angle, the throttle keeps the slide going, the car keeps its speed while sliding and no longer spins out at the slightest touch.
+- **Brake = handbrake in Drift mode**: it locks the rear wheels to start a slide. With the wheel straight it slows the car like a normal brake.
+- **Towns and villages on the Landstraße**:
+  - Small towns with a terraced high street, shops with signs and awnings, pavements with kerbs, street lamps and a bus stop.
+  - A market square with a fountain, a maypole, benches, trees and the church.
+  - Villages have more houses, closer together, with front gardens, hedges and fences.
+  - House fronts and fences now line the street: you can drive up onto the pavement, but not through the buildings.
+- Fixed: a black square could still appear on some phones. Smoke and sparks are now drawn in a way that avoids it.
+- Fixed: the road edge on the inside of tight hairpins folded over itself (zigzag edge).
+- Truck: after "keep going" the lorry always keeps its delivery job. If the drop is already behind you, you get the next one at no penalty, and the job banner never just disappears.
+
 **New in 1.13.0**
 
 - **New modes** under MORE MODES:

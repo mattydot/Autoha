@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Path, courseMats, canvasTex, forest, courseWalls, rng, clamp, lerp } from './course.js';
 import { sat, resolve } from './physics.js';
-import { placeSign } from './village.js';
+import { placeSign, bake } from './village.js';
 import { EVERYDAY, setFar } from './cars.js';
 
 const STEP = 4, HW = 4.25, LANE = 1.85, KMH = 3.6;
@@ -53,7 +53,7 @@ export class Country {
     // the last run's ground tiles were shaped round its road: remove them, or its hills cover the new road
     for (const m of this.tiles?.values() || []) { this.group.remove(m); m.geometry.dispose(); }
     this.R = rng(seed); this.path = new Path(false); this.chunks = []; this.tiles = new Map(); this.cars = []; this.pool = this.pool || {};
-    this.B = []; this.LIM = []; this.SOLID = []; this.RAIL = []; this.marks = [];   // per point: biome, speed limit, solid centre line, guard rail sides
+    this.B = []; this.LIM = []; this.SOLID = []; this.RAIL = []; this.VIL = []; this.SQ = []; this.marks = [];   // per point: biome, speed limit, solid centre line, guard rail sides
     this.gen = { x: 0, s: 0, th: 0, h: 0, d: 0, k: 0, thG: 0, queue: [], vName: 0, grade: 0 };
     this.loc = { i: 0 }; this.built = 0; this.village_i = (this.R() * VILLAGES.length) | 0;
     this.bucket = new Map(); this._farC = new Map(); this.gLo = 0;
@@ -72,8 +72,16 @@ export class Country {
     else if (biome === 'hills') { let used = 0; while (used < len) { const L = 120 + R() * 200; straight(L, 100, { grade: (R() < 0.5 ? 1 : -1) * (0.05 + R() * 0.04) }); curve(150 + R() * 300, 0.3 + R() * 0.8, back(), 100, { grade: (R() - 0.5) * 0.1 }); used += L + 260; } }
     else if (biome === 'village') {
       const name = VILLAGES[this.village_i++ % VILLAGES.length];
-      straight(60, 70, { grade: 0 }); straight(Math.min(len, 260 + R() * 260), 50, { grade: (R() - 0.5) * 0.03, village: name, solid: true, enter: true });
-      if (R() < 0.6) curve(90 + R() * 80, 0.4 + R() * 0.5, back(), 50, { village: name, solid: true }); straight(140 + R() * 120, 50, { village: name, solid: true, exit: true }); straight(80, 70, {});
+      straight(60, 70, { grade: 0 });
+      if (R() < 0.45) {   // a small town: outskirts, a terraced high street with shops, a market square, outskirts
+        const v = { village: name, solid: true, grade: (R() - 0.5) * 0.02 };
+        straight(100, 50, { ...v, enter: true, vil: 1 }); straight(120 + R() * 140, 50, { ...v, vil: 2 }); straight(56, 50, { ...v, vil: 2, square: R() < 0.5 ? -1 : 1 });
+        if (R() < 0.5) curve(120 + R() * 80, 0.3 + R() * 0.4, back(), 50, { ...v, vil: 2 }); straight(120 + R() * 140, 50, { ...v, vil: 2 }); straight(100, 50, { ...v, vil: 1, exit: true });
+      } else {
+        straight(Math.min(len, 260 + R() * 260), 50, { grade: (R() - 0.5) * 0.03, village: name, solid: true, enter: true, vil: 1 });
+        if (R() < 0.6) curve(90 + R() * 80, 0.4 + R() * 0.5, back(), 50, { village: name, solid: true, vil: 1 }); straight(140 + R() * 120, 50, { village: name, solid: true, exit: true, vil: 1 });
+      }
+      straight(80, 70, {});
     } else if (biome === 'mountain') {
       // a pass: climb a valley side on switchbacks (legs ~75° off the way ahead, hairpins between),
       // then wind over the top, then down the other side the same way
@@ -113,8 +121,8 @@ export class Country {
       // height: ease towards the section's grade, never steeper than 10 %
       const gt = clamp(c.grade ?? 0, -0.1, 0.1) * (G.h > 700 ? (c.grade > 0 ? 0.3 : 1.3) : G.h < -50 ? (c.grade < 0 ? 0.3 : 1.3) : 1);
       G.grade += (gt - G.grade) * 0.06; G.h += G.grade * STEP;
-      pts.push({ x: G.x, s: G.s, wl: HW, wr: HW, h: G.h, sl: clamp(-G.k * 6, -0.06, 0.06) });   // a little crossfall into bends
-      this.B.push(c.biome); this.LIM.push(c.limit); this.SOLID.push(!!c.solid || Math.abs(G.k) > 1 / 90); this.RAIL.push(c.rail || 0);
+      pts.push({ x: G.x, s: G.s, wl: HW, wr: HW, h: G.h, sl: c.vil ? 0 : clamp(-G.k * 6, -0.06, 0.06) });   // a little crossfall into bends
+      this.B.push(c.biome); this.LIM.push(c.limit); this.SOLID.push(!!c.solid || Math.abs(G.k) > 1 / 90); this.RAIL.push(c.rail || 0); this.VIL.push(c.vil || 0); this.SQ.push(c.square || 0);
       if (c.village) { this.marks.push({ i: this.B.length - 1, village: c.village, enter: c.enter && G.t === 0, exit: c.exit && G.t + STEP >= c.len }); }
       if (c.hairpin && G.t === 0) this.marks.push({ i: this.B.length - 1, hairpin: c.hairpin });
       G.t += STEP; if (G.t >= c.len) G.cur = null;
@@ -147,6 +155,7 @@ export class Country {
     const amp = biome === 'mountain' ? 70 : biome === 'hills' ? 16 : biome === 'forest' ? 10 : 5;
     const n = Math.sin(x / 170 + 1.1) * Math.sin(s / 210 + 0.3) + 0.6 * Math.sin(x / 73 - s / 91) + 0.3 * Math.sin(x / 31 + s / 37);
     let h = base + amp * n * clamp((dmin - 20) / 160, 0, 1) + (biome === 'mountain' ? 40 * clamp((dmin - 60) / 300, 0, 1) : 0);
+    if (this.VIL[bi]) return { h: lerp(hn - 0.15, h, clamp((dmin - 34) / 16, 0, 1)), dmin, biome, i: bi };   // villages sit on level ground at the road's height
     if (dmin < 26) h = lerp(hn - 0.5, h, clamp((dmin - 9) / 17, 0, 1));
     h = Math.min(h, cut);
     return { h, dmin, biome, i: bi };
@@ -159,11 +168,14 @@ export class Country {
     const gnd = (i, lat) => { const x = P.X[i] + P.TS[i] * lat, s = P.S[i] - P.TX[i] * lat; return this.groundAt(x, s).h; };
     const roadG = P.strip(a, b, (i) => -HW, () => HW, { vScale: 18, skip: (i) => this.SOLID[i] }), roadS = P.strip(a, b, () => -HW, () => HW, { vScale: 18, skip: (i) => !this.SOLID[i] });
     for (const [geo, m] of [[roadG, M.road], [roadS, M.roadSolid]]) { const me = new THREE.Mesh(geo, m); me.receiveShadow = true; g.add(me); }
-    g.add(new THREE.Mesh(P.strip(a, b, () => -HW - 0.9, () => -HW, { dy: -0.03 }), M.shoulder));
-    g.add(new THREE.Mesh(P.strip(a, b, () => HW, () => HW + 0.9, { dy: -0.03 }), M.shoulder));
+    // on the inside of a hairpin a wide strip would reach past the bend's centre and fold over itself (a zigzag
+    // edge): offsets on the inside are kept within 70 % of the local radius
+    const inner = (i, lat) => { const sd = Math.sign(lat); let k = 0; for (let q = -5; q <= 5; q++) k = Math.max(k, P.K[P.idx(i + q)] * sd); return k > 0 ? sd * Math.max(HW + 0.4, Math.min(Math.abs(lat), 0.7 / k)) : lat; };
+    g.add(new THREE.Mesh(P.strip(a, b, (i) => inner(i, -HW - 0.9), () => -HW, { dy: -0.03 }), M.shoulder));
+    g.add(new THREE.Mesh(P.strip(a, b, () => HW, (i) => inner(i, HW + 0.9), { dy: -0.03 }), M.shoulder));
     // verges: from the shoulder down (or up) to the ground, like a cutting or an embankment
-    g.add(new THREE.Mesh(P.strip(a, b, (i) => -HW - 7, () => -HW - 0.9, { vScale: 20, dy: -0.03, yA: (i, l) => gnd(i, l) }), M.verge));
-    g.add(new THREE.Mesh(P.strip(a, b, () => HW + 0.9, () => HW + 7, { vScale: 20, dy: -0.03, yB: (i, l) => gnd(i, l) }), M.verge));
+    g.add(new THREE.Mesh(P.strip(a, b, (i) => inner(i, -HW - 7), (i) => inner(i, -HW - 0.9), { vScale: 20, dy: -0.03, yA: (i, l) => gnd(i, l) }), M.verge));
+    g.add(new THREE.Mesh(P.strip(a, b, (i) => inner(i, HW + 0.9), (i) => inner(i, HW + 7), { vScale: 20, dy: -0.03, yB: (i, l) => gnd(i, l) }), M.verge));
     // guard rails: valley side on the passes, both sides through hairpins
     const C = courseMats(), yb = (top) => (i, l) => P.yAt(i, l) + top;
     for (const sd of [-1, 1]) g.add(new THREE.Mesh(P.strip(a, b, () => sd * (HW + 1.3), () => sd * (HW + 1.3), { yA: yb(0.35), yB: yb(0.75), vScale: 4, skip: (i) => !(this.RAIL[i] === 2 || this.RAIL[i] === sd) }), C.armco));
@@ -180,13 +192,13 @@ export class Country {
       if (m.i < a || m.i > b) continue;
       if (m.hairpin) { const i = Math.max(0, m.i - 12); this._chevron(g, i, m.hairpin); this._sign(g, Math.max(0, m.i - 30), this.signs[50]); }
       if (m.enter) { this._church = false; this._place(g, m.i, m.village, false); } if (m.exit) this._place(g, m.i, m.village, true);
-      if (m.village && !m.enter && !m.exit && (m.i % 6 === 0)) this._houses(g, m.i);
     }
+    this._streets(g, a, b);
     // trees: thick in the forest and on the passes, rows and copses in the fields
     for (let i = a; i <= b; i += 2) {
       const bio = this.B[i], dens = bio === 'forest' ? 3 : bio === 'mountain' ? 1.4 : bio === 'village' ? 0.15 : 0.45;
       for (let k = 0; k < dens; k++) { if (R() > dens - k) break; const sd = R() < 0.5 ? -1 : 1, lat = sd * (HW + 6 + Math.pow(R(), 1.4) * (bio === 'forest' ? 90 : 160));
-        const x = P.X[i] + P.TS[i] * lat, s = P.S[i] - P.TX[i] * lat, gr = this.groundAt(x, s); if (gr.dmin < HW + 5) continue;
+        const x = P.X[i] + P.TS[i] * lat, s = P.S[i] - P.TX[i] * lat, gr = this.groundAt(x, s); if (gr.dmin < HW + 5 || (this.VIL[gr.i] && gr.dmin < 50)) continue;
         if (bio === 'fields' && Math.sin(x / 70) * Math.sin(s / 90) < 0.35 && Math.abs(lat) > 14) continue;     // fields stay open except for copses
         trees.push({ x, s, y: gr.h, size: 0.8 + R() * 0.7, kind: bio === 'mountain' || (bio === 'forest' && R() < 0.65) ? 1 : 0 }); }
       if (bio === 'fields' && i % 8 === 0 && Math.sin(P.D[i] / 400) > 0.3) for (const sd of [-1, 1]) { const p = P.at(i, sd * (HW + 3.5)); trees.push({ x: p.x, s: -p.z, y: p.y - 0.2, size: 1.1, kind: 0 }); }   // an Allee
@@ -209,11 +221,62 @@ export class Country {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), mat); m.position.set(p.x, p.y + 1.9, p.z); m.rotation.y = -P.heading(i); g.add(m);
     for (const o of [-0.6, 0.6]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 6), this.mat.signPole); pole.position.set(p.x + P.TS[i] * o, p.y + 0.7, p.z + P.TX[i] * o); g.add(pole); }
   }
-  _houses(g, i) {
-    const P = this.path, R = this.R;
-    for (const sd of [-1, 1]) { if (R() < 0.25) continue; const lat = sd * (HW + 9 + R() * 6), x = P.X[i] + P.TS[i] * lat, s = P.S[i] - P.TX[i] * lat;
-      const church = R() < 0.06 && !this._church; const h = church ? this.village.churchMesh() : this.village.house(); if (church) this._church = true;
-      const gr = this.groundAt(x, s); h.position.set(x, Math.min(gr.h, P.H[i] + 0.2), -s); h.rotation.y = -P.heading(i) - sd * Math.PI / 2; g.add(h); }
+  // village and town streets for points a..b: pavements with kerbs, a row of buildings on each side
+  // (detached houses with front gardens in villages, terraced town houses with shops in towns), street
+  // lamps, a market square with a fountain, a maypole and the church. All of it is merged by material.
+  _streets(g, a, b) {
+    const P = this.path, R = this.R, V = this.village, M = this.mat, VIL = this.VIL; if (!V.towns) return;
+    let any = false; for (let i = a; i <= b; i++) if (VIL[i]) { any = true; break; } if (!any) return;
+    M.pave = M.pave || new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (q, w, h) => { q.fillStyle = '#a8a49c'; q.fillRect(0, 0, w, h); for (let k = 0; k < 2500; k++) { const v = 140 + Math.random() * 50 | 0; q.fillStyle = `rgba(${v},${v - 2},${v - 6},0.5)`; q.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      q.fillStyle = 'rgba(60,58,54,0.45)'; for (let k = 0; k <= 4; k++) { q.fillRect(0, k * h / 4, w, 2); q.fillRect(k * w / 4, 0, 2, h); } }), roughness: 0.9 });
+    M.cobble = M.cobble || new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#6a645c'; q.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -8 : 0; x < w; x += 16) { const v = 120 + Math.random() * 60 | 0; q.fillStyle = `rgb(${v},${v - 6},${v - 14})`; q.beginPath(); q.roundRect(x + 1.5, y + 1.5, 13, 13, 4); q.fill(); } }), roughness: 0.85 });
+    M.kerb = M.kerb || new THREE.MeshStandardMaterial({ color: 0xc4c0b8, roughness: 0.8, side: THREE.DoubleSide });
+    const on = (i) => !VIL[i], up = (i, l) => P.yAt(i, l) + 0.12, low = (i, l) => P.yAt(i, l) - 0.4;
+    for (const sd of [-1, 1]) {
+      const A = (x) => (sd < 0 ? -x : x);
+      g.add(new THREE.Mesh(P.strip(a, b, sd < 0 ? () => -HW - 3.3 : () => HW + 0.25, sd < 0 ? () => -HW - 0.25 : () => HW + 3.3, { dy: 0.12, vScale: 2, uB: 1.5, skip: on }), M.pave));
+      g.add(new THREE.Mesh(P.strip(a, b, () => A(HW + 0.25), () => A(HW + 0.25), { yA: (i, l) => P.yAt(i, l) - 0.03, yB: up, vScale: 2, skip: on }), M.kerb));
+      g.add(new THREE.Mesh(P.strip(a, b, () => A(HW + 3.3), () => A(HW + 3.3), { yA: low, yB: up, vScale: 2, skip: (i) => !VIL[i] || this.SQ[i] === sd }), M.kerb));
+      // market square: cobbles from the pavement back to the church
+      g.add(new THREE.Mesh(P.strip(a, b, sd < 0 ? () => -HW - 23 : () => HW + 3.3, sd < 0 ? () => -HW - 3.3 : () => HW + 23, { dy: 0.12, vScale: 4, uB: 5, skip: (i) => this.SQ[i] !== sd }), M.cobble));
+      g.add(new THREE.Mesh(P.strip(a, b, () => A(HW + 23), () => A(HW + 23), { yA: low, yB: up, vScale: 2, skip: (i) => this.SQ[i] !== sd }), M.kerb));
+    }
+    const town = new THREE.Group(), st = this._st || (this._st = { [-1]: 0, 1: 0, bus: false, church: false, sq: {} });
+    const put = (o, j, lat, sd, dy = 0.1, turn = 0) => { const p = P.at(j, lat); o.position.set(p.x, P.H[j] + dy, p.z); o.rotation.y = -P.heading(j) - sd * Math.PI / 2 + turn; town.add(o); return o; };
+    const jAt = (i, metres) => Math.min(P.n - 1, i + Math.round(metres / STEP));
+    for (let i = a; i <= b; i++) {
+      const vil = VIL[i]; if (!vil) continue; const D = P.D[i];
+      if (i > 0 && !VIL[i - 1]) { st[-1] = st[1] = D + 6; st.bus = false; st.church = false; }   // the place-name sign
+      // lamps every 32 m, alternating sides
+      if (Math.floor(D / 32) !== Math.floor((D - STEP) / 32)) { const sd = Math.floor(D / 32) % 2 ? 1 : -1; if (this.SQ[i] !== sd) put(V.item('lamp'), i, sd * (HW + 0.6), sd, 0.12); }
+      for (const sd of [-1, 1]) {
+        if (D < st[sd]) continue;
+        if (this.SQ[i] === sd) {   // the square: 56 m of cobbles with a fountain, a maypole, benches, trees and the church at the back
+          const c = jAt(i, 28); st[sd] = D + 56;
+          put(V.item('fountain'), c, sd * (HW + 13), sd, 0.12);
+          put(V.item('maypole'), jAt(i, 12), sd * (HW + 6.5), sd, 0.12);
+          for (const [al, l] of [[-5, 9], [5, 9], [-5, 17], [5, 17]]) put(V.item('bench'), jAt(i, 28 + al), sd * (HW + l), sd, 0.12, al < 0 ? Math.PI / 2 : -Math.PI / 2);
+          for (const al of [4, 52]) for (const l of [7, 19]) put(V.item('streetTree'), jAt(i, al), sd * (HW + l), sd, 0.12);
+          for (let k = 1; k < 19; k++) if (k % 3) put(V.item('bollard'), jAt(i, k * 3), sd * (HW + 3.1), sd, 0.12);
+          put(V.churchMesh(), c, sd * (HW + 38.5), sd, 0.12); st.church = true;
+          continue;
+        }
+        let o, w, d, front, dx = 0, gap;
+        if (vil === 2) { o = V.townHouse(); w = o.userData.w; d = o.userData.d; front = HW + 3.35; gap = R() < 0.12 ? 3 + R() * 3 : 0.05; }
+        else if (!st.church && R() < 0.05) { o = V.churchMesh(); w = 12; d = 15.5; front = HW + 5; gap = 6; st.church = true; }
+        else { o = V.house(); w = o.userData.w; d = o.userData.d; dx = o.userData.dx; front = HW + 3.4 + 3 + R() * 4; gap = 3 + R() * 6; }
+        const jEnd = i + Math.ceil(w / STEP); if (jEnd >= P.n - 1 || !VIL[jEnd]) { st[sd] = D + 4; continue; }
+        const c = jAt(i, w / 2); put(o, c, sd * (front + d / 2), sd, vil === 2 ? 0.12 : 0.1);
+        if (dx) { const p = P.at(jAt(i, w / 2 + sd * dx), sd * (front + d / 2)); o.position.x = p.x; o.position.z = p.z; }
+        if (vil === 1 && front > HW + 4.5) {   // front garden: a hedge or a picket fence along the pavement
+          const kind = R() < 0.5 ? 'hedge' : 'fence'; for (let m = 0.5; m < w + gap - 1; m += 1) put(V.item(kind), jAt(i, m), sd * (HW + 3.6), sd, 0.1);
+          if (R() < 0.5) put(V.item('streetTree'), jAt(i, w + gap / 2), sd * (front + 2), sd, 0.1);
+        }
+        if (!st.bus && vil && R() < 0.15) { put(V.item('busStop'), jAt(i, w + gap / 2), sd * (HW + 2.3), sd, 0.12); st.bus = true; }
+        st[sd] = D + w + gap;
+      }
+    }
+    if (town.children.length) g.add(bake(town));
   }
   _drop(c) { this.group.remove(c.g); c.g.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
 
@@ -330,12 +393,13 @@ export class Country {
     }
     return out;
   }
-  _limit(i) { return { l: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === -1 ? 0 : 6), r: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === 1 ? 0 : 6) }; }
+  _limit(i) { if (this.VIL[i]) return { l: HW + 3.3, r: HW + 3.3 }; return { l: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === -1 ? 0 : 6), r: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === 1 ? 0 : 6) }; }
   walls(veh) { return courseWalls(this.path, veh, this.loc, (i) => this._limit(i)); }
-  grip(x, s) { const q = this.path.locate(x, s, this.loc.i, this._g || (this._g = {})); const a = Math.abs(q.lat); return a < HW + 0.1 ? 1 : a < HW + 1 ? 0.82 : 0.6; }
-  drag(x, s) { const q = this.path.locate(x, s, this.loc.i, this._g || (this._g = {})); const a = Math.abs(q.lat); return a < HW + 1 ? 0 : 0.18; }
+  grip(x, s) { const q = this.path.locate(x, s, this.loc.i, this._g || (this._g = {})); const a = Math.abs(q.lat); return a < HW + 0.1 ? 1 : a < HW + 1 ? 0.82 : this.VIL[q.i] && a < HW + 3.4 ? 0.95 : 0.6; }
+  drag(x, s) { const q = this.path.locate(x, s, this.loc.i, this._g || (this._g = {})); const a = Math.abs(q.lat); return a < HW + 1 || (this.VIL[q.i] && a < HW + 3.4) ? 0 : 0.18; }
   heightAt(x, s) { const P = this.path, q = P.locate(x, s, this.loc.i, this._h || (this._h = {})); const h = P.H[q.i] + (P.H[P.idx(q.i + 1)] - P.H[q.i]) * q.t;
-    return Math.abs(q.lat) < HW + 1 ? h + clamp(q.lat * q.sl, -3, 3) : lerp(h, this.groundAt(x, s).h, clamp((Math.abs(q.lat) - HW - 1) / 6, 0, 1)); }
+    const a = Math.abs(q.lat); if (this.VIL[q.i] && a > HW + 0.25 && a < HW + 3.4) return h + 0.12;   // up the kerb onto the pavement
+    return a < HW + 1 ? h + clamp(q.lat * q.sl, -3, 3) : lerp(h, this.groundAt(x, s).h, clamp((Math.abs(q.lat) - HW - 1) / 6, 0, 1)); }
   recover(veh) { const P = this.path, i = this.loc.i; veh.reset(P.X[i] + P.TS[i] * LANE, P.S[i] - P.TX[i] * LANE, 0); veh.psi = P.heading(i); veh.x = P.X[i] + P.TS[i] * LANE; veh.s = P.S[i] - P.TX[i] * LANE; }
   roadHeading() { return this.path.heading(this.loc.i); }
 }

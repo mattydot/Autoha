@@ -126,6 +126,12 @@ export class Haulage {
     this.msgs.push({ title: `JOB ${this.drops + 1}/${this.shift}: ${cargo}`, sub: `Exit ${j.no} ${j.name} · ${km.toFixed(1)} km`, kind: 'good' });
     return true;
   }
+  /** after a revive: keep the job unless its exit is behind or too close to make, then hand out the next one (no penalty) */
+  resume(player, land, cargo) {
+    const b = this.job; if (b && b.j.exit.s0 > player.s + 250 * PACE) return true;
+    const t = b ? b.t : 0, c = b ? b.cargo : cargo; this.job = null;
+    if (!this.start(player, land, c)) return false; this.job.t = Math.min(t, this.job.limit * 0.5); return true;
+  }
   /** the player took an exit (main.js reports it); returns true when that was the drop */
   exit(j, damage) {
     const b = this.job; if (!b || this.done) return false;
