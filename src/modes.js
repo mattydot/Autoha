@@ -15,9 +15,19 @@ const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}
 const SPEEDERS = ['m5b', 'rs6', 'm3', 'kay', 'r6', 'xm', 'gtb', 'v10', 'gt3'];
 
 /* ------------------------------ POLIZEI ------------------------------ */
+// career: total arrests over all shifts give a rank; each rank brings a faster patrol car, and from
+// Sergeant on a helicopter flies air support on every call (more time, suspects cannot get away as easily)
+export const RANKS = [
+  { name: 'CADET', at: 0, ps: 620, vmax: 300 },
+  { name: 'OFFICER', at: 10, ps: 720, vmax: 330 },
+  { name: 'SERGEANT', at: 30, ps: 820, vmax: 345, heli: true },
+  { name: 'INSPECTOR', at: 60, ps: 930, vmax: 360, heli: true },
+  { name: 'CHIEF', at: 100, ps: 1050, vmax: 375, heli: true },
+];
+export const rankOf = (arrests) => { let r = 0; RANKS.forEach((q, i) => { if (arrests >= q.at) r = i; }); return r; };
 export class Patrol {
   constructor(traffic) { this.T = traffic; this.msgs = []; this.reset(); }
-  reset() { if (this.car) this.car.gone = true; this.car = null; this.next = 5; this.arrests = 0; this.strikes = 0; this.ev = null; this.msgs.length = 0; this.clk = 0; this.hitT = -9; }
+  reset() { this.heli = !!RANKS[this.rank || 0].heli; if (this.car) this.car.gone = true; this.car = null; this.next = 5; this.arrests = 0; this.strikes = 0; this.ev = null; this.msgs.length = 0; this.clk = 0; this.hitT = -9; }
   /** the player hit another car: a strike for civilians, nothing for the suspect (that is a stop) */
   /** a light scrape is forgiven, and one pile-up counts once (3 s between strikes) */
   hit(c, strength = 1) { if (c === this.car || c.touched || strength < 0.3 || this.clk - this.hitT < 3) return; c.touched = true; this.hitT = this.clk; this._strike('UNFALL IM DIENST', 'You hit a civilian car'); }
@@ -43,7 +53,7 @@ export class Patrol {
       return { title: 'FESTNAHME', sub: 'Arresting the driver …', bar: e.st / 3, kind: 'escort' };
     }
     if (c.crashed) {
-      if (Math.abs(ds) < 160) { e.phase = 'stopped'; e.st = 1.5; e.why = 'Fahrzeug gestoppt'; e.pay = 1500 + Math.round(e.speed * 4); return null; }
+      if (Math.abs(ds) < 160) { e.phase = 'stopped'; e.st = 1.5; e.why = 'Vehicle stopped'; e.pay = 1500 + Math.round(e.speed * 4); return null; }
       c.rival = 'leaving'; this.car = null; this._done(false, 'VERUNGLÜCKT', 'The suspect crashed out of sight', 0); return null;
     }
     // on its tail, close enough to read the plate: it gives up after a while and pulls over
@@ -51,8 +61,8 @@ export class Patrol {
     e.got = close ? e.got + dt : Math.max(0, e.got - dt * 0.4);
     if (e.got > 3 && !c.pull) { c.pull = true; this.msgs.push({ title: 'ER GIBT AUF', sub: 'The suspect is pulling over', kind: 'good' }); }
     if (c.pull && c.vs < 1) { e.phase = 'stopped'; e.st = 0; e.why = `${Math.round(e.speed)} km/h`; e.pay = 2000 + Math.round(e.speed * 6) + Math.max(0, Math.round((e.limit - e.t) * 20)); return null; }
-    if (!c.pull && (ds > 1100 || e.t > e.limit)) { c.rival = 'leaving'; this.car = null; this.ev = null; this.next = rand(6, 11); this._strike('ENTKOMMEN', 'The suspect got away'); return null; }
-    return { title: c.pull ? 'ANHALTEN' : `RASER · ${Math.round(e.speed)} KM/H`, sub: `${Math.max(0, Math.round(ds))} m · ${Math.ceil(e.limit - e.t)} s`, bar: c.pull ? 1 : e.got / 3, kind: 'chase' };
+    if (!c.pull && (ds > (this.heli ? 1600 : 1100) || e.t > e.limit)) { c.rival = 'leaving'; this.car = null; this.ev = null; this.next = rand(6, 11); this._strike('ENTKOMMEN', 'The suspect got away'); return null; }
+    return { title: c.pull ? 'ANHALTEN' : `RASER · ${Math.round(e.speed)} KM/H`, sub: `${this.heli ? '🚁 ' : ''}${Math.max(0, Math.round(ds))} m · ${Math.ceil(e.limit - e.t)} s`, bar: c.pull ? 1 : e.got / 3, kind: 'chase' };
   }
   _spawn(player, ctx) {
     const T = this.T, s = player.s;
@@ -60,7 +70,7 @@ export class Patrol {
       const at = s + d * PACE; if (!T._free(l, at, 22, 90)) continue;
       const vd = Math.min(ctx.vmax * rand(0.86, 0.94), rand(205, 260) / KMH);
       this.car = T.add(SPEEDERS[(Math.random() * SPEEDERS.length) | 0], l, at, vd * 0.95, { rival: true, vd, lcDur: 1.0, passed: true, suspect: true });
-      this.ev = { t: 0, got: 0, limit: 95, speed: vd * KMH, phase: 'chase' };
+      this.ev = { t: 0, got: 0, limit: this.heli ? 120 : 95, speed: vd * KMH, phase: 'chase' };
       this.msgs.push({ title: 'EINSATZ!', sub: `Speeder at ${Math.round(vd * KMH)} km/h ahead · stay on its tail`, kind: 'good' });
       return;
     }

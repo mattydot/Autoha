@@ -8,6 +8,7 @@ import { SpeedStreaks, RadialBlurShader } from './speedfx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES } from './cars.js';
 import { TRUCK } from './specs.js';
+import { RANKS, rankOf } from './modes.js';
 import { Patrol, Cannonball, Haulage, Drift, LEGS } from './modes.js';
 import { World, LANES, PACE } from './world.js';
 import { Sky, WEATHERS } from './sky.js';
@@ -47,6 +48,8 @@ let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
 if (!settings.pedals17) { settings.gas = 'pedal'; settings.pedals17 = true; }
+// 1.13: the police career counts every arrest; older saves start from their best shift
+if (settings.policeTotal == null) settings.policeTotal = settings.policeBest || 0;
 const save = () => { try { localStorage.setItem('autobahn-rush', JSON.stringify(settings)); } catch {} };
 const career = new Career(settings, save), store = new Store(), games = new Games();
 // language: the saved choice, or the phone's language
@@ -129,8 +132,8 @@ function setCar(i, loaner = false) {
 }
 // the Polizei and LKW modes' own vehicles (given back by restoreAutobahn, like a loaner)
 function setSpecial(kind) {
-  if (kind === 'police') { const p = buildPlayerPolice(), base = CARS.find((c) => c.id === 'rs6');
-    installCar({ ...base, name: 'POLIZEI · 14-2', sub: 'Streifenwagen', ps: 720, vmax: 330, zeroTo100: 3.2, body: p.body, colors: [0xc9cdd2], loaner: true, police: true }, p.car); }
+  if (kind === 'police') { const p = buildPlayerPolice(), base = CARS.find((c) => c.id === 'rs6'), rk = RANKS[rankOf(settings.policeTotal || 0)];   // the rank sets the patrol car's power
+    installCar({ ...base, name: 'POLIZEI · 14-2', sub: 'Streifenwagen', ps: rk.ps, vmax: rk.vmax, zeroTo100: 3.2 * 720 / rk.ps, body: p.body, colors: [0xc9cdd2], loaner: true, police: true }, p.car); }
   else installCar({ ...TRUCK, loaner: true }, buildPlayerTruck());
 }
 function installCar(spec, mesh) {
@@ -211,12 +214,12 @@ function startRun() {
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
-  patrol.reset(); cannon.reset(); haul.reset(); police.off = variant === 'police';
+  patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); police.off = variant === 'police';
   if (variant === 'police' || variant === 'truck') setSpecial(variant);
   veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : 100) / KMH);
   Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
-  if (variant === 'police') toast('POLIZEI · STREIFE', 'Catch the speeders · don\'t hit anyone', 'good');
+  if (variant === 'police') toast('POLIZEI · STREIFE', `${t(RANKS[patrol.rank].name)}${patrol.heli ? ' · 🚁' : ''} · catch the speeders, don't hit anyone`, 'good');
   else if (variant === 'cannon') toast('CANNONBALL', `Hamburg → München · ${LEGS[LEGS.length - 1].km} km · fuel up at the Raststätten`, 'good');
   else if (variant === 'truck') toast('SPEDITION', 'Your load is on the way', 'good');
   else toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
@@ -313,7 +316,7 @@ function go(target) {
   }
 }
 function renderModes() {
-  $('md-police').textContent = settings.policeBest ? `${t('BEST')} ${settings.policeBest} ${t('arrests')}` : '';
+  { const n = settings.policeTotal || 0, r = rankOf(n), nx = RANKS[r + 1]; $('md-police').textContent = `${t(RANKS[r].name)} · ${n} ${t('arrests')}${nx ? ` · ${t(nx.name)} ${nx.at}` : ''}`; }
   $('md-cannon').textContent = settings.cannonBest ? `${t('BEST')} ${timeFmt(settings.cannonBest)}` : '';
   $('md-truck').textContent = settings.truckJobs ? `${settings.truckJobs} ${t('deliveries')}` : '';
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
@@ -828,7 +831,13 @@ function rules(dt) {
     toast(m.title, m.sub, m.kind);
     if (m.pts) { run.score = Math.max(0, run.score + m.pts); if (m.pts > 0) { run.events++; audio.bonus(); haptic([30, 30, 60]); } } else if (m.ok === false) haptic([40, 40, 40]);
     if (m.finish) modeFinish(m);
+    if (variant === 'police' && m.ok && m.pts > 0) {   // an arrest counts for the career; a promotion takes effect next shift
+      const r0 = rankOf(settings.policeTotal || 0); settings.policeTotal = (settings.policeTotal || 0) + 1; const r1 = rankOf(settings.policeTotal); save();
+      if (r1 > r0) setTimeout(() => toast('PROMOTED!', `${t(RANKS[r1].name)} · ${RANKS[r1].ps} PS${RANKS[r1].heli ? ' · 🚁' : ''} next shift`, 'good'), 1600);
+    }
   }
+  if (variant === 'police' && patrol.ev && patrol.heli && run.wreckT <= 0) { police.heliOn = true; police.heliT = 5; }   // air support overhead on a call
+  else if (variant === 'police' && police.heliOn && !police.active) police.heliOn = false;
   if (variant === 'police' && patrol.strikes >= 3 && !run.doneT && run.wreckT <= 0) { run.end = 'SUSPENDIERT'; run.doneT = 0.001; toast('SUSPENDIERT', 'Three strikes: hand in the badge', 'bad'); }
   if (variant === 'cannon' && cannon.fuel <= 0 && veh.speed < 2 && !run.doneT && run.wreckT <= 0) { run.end = 'TANK LEER'; run.doneT = 0.001; toast('TANK LEER', 'Out of fuel', 'bad'); }
   if (run.doneT > 0) { run.doneT += dt; if (run.doneT > 2.5 && mode === 'play') gameOver(); }
