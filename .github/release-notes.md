@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.15.0**
+
+- **Convoy turned around**: now you are the one in the convoy. Follow your crew's leader (green marker) 12 km down the Autobahn to the meet.
+  - He changes his pace every few seconds, overtakes through traffic and swaps lanes when he feels like it.
+  - He only eases off a little when you fall far back.
+  - More than 300 m behind (or ahead of him) for 7 seconds and he is gone.
+  - Hit him three times, or once hard, and he is done with you.
+  - Points per km for staying right on him, and a bonus at the meet for how much of the drive you spent close behind.
+
 **New in 1.14.0**
 
 - **Drift mode rebuilt**: new slide physics. Counter-steer helps you hold the angle, the throttle keeps the slide going, the car keeps its speed while sliding and no longer spins out at the slightest touch.

@@ -361,85 +361,83 @@ export class Taxi {
 // it is out (traffic does not knock them out: the AI dodges and they ghost through a rare bump). Every km pays for each car still with you, more when the convoy is tight.
 const CREW = ['m3', 'rs6', 'kay', 'gt3'], CREW_MAT = { m: null };
 export class Convoy {
-  constructor(traffic) { this.T = traffic; this.msgs = []; this.crew = []; this.reset(); }
+  // you are in the convoy: follow the crew's leader 12 km down the Autobahn. He weaves through traffic,
+  // changes his pace and does not wait long. Fall too far back (or wreck him) and the convoy is gone.
+  constructor(traffic) { this.T = traffic; this.msgs = []; this.lead = null; this.reset(); }
   reset() {
-    for (const c of this.crew) if (c) { c.gone = true; c.ctl = null; }
-    this.crew = []; this.started = false; this.done = false; this.lost = 0; this.km = 0; this.paidKm = 0; this.s0 = 0; this.goal = 20; this.tightT = 0; this.msgs.length = 0; this.vmax = 230 / KMH;
+    if (this.lead) { this.lead.gone = true; this.lead.ctl = null; } this.lead = null;
+    this.started = false; this.done = false; this.km = 0; this.paidKm = 0; this.s0 = 0; this.goal = 12; this.tightT = 0; this.farT = 0; this.bumps = 0;
+    this.msgs.length = 0; this.vt = 160 / KMH; this.planT = 0; this.weaveT = 8; this.gap = 0; this.vcap = 240 / KMH;
   }
-  get alive() { return this.crew.filter((c) => c && !c.out).length; }
-  start(player) {
+  get alive() { return this.lead && !this.lead.out ? 1 : 0; }
+  start(player, vmax) {
     const T = this.T, pl = LANES.reduce((b, l, i) => (Math.abs(l - player.x) < Math.abs(LANES[b] - player.x) ? i : b), 0);
     if (!CREW_MAT.m) { CREW_MAT.geo = new THREE.OctahedronGeometry(0.32); CREW_MAT.geo.scale(1, 1.4, 1); CREW_MAT.m = new THREE.MeshBasicMaterial({ color: 0x3cff7a }); }
-    for (let i = 0; i < 3; i++) {
-      let at = player.s - (22 + i * 20) * PACE, lane = pl;
-      if (!T._free(lane, at, 9, 9)) lane = [0, 1, 2].find((l) => T._free(l, at, 9, 9)) ?? pl;
-      const c = T.add(CREW[i % CREW.length], lane, at, player.v, { rival: true, passed: true, crew: true, noHit: true, idx: i, lcDur: 1.2, ctl: (car, dt, p, TT) => this._drive(car, dt, p, TT) });
-      const m = new THREE.Mesh(CREW_MAT.geo, CREW_MAT.m); m.position.y = (c.mesh.userData.H || 1.4) + 1.1; m.name = 'crew'; c.mesh.add(m); c.mark = m;
-      this.crew.push(c);
-    }
-    this.s0 = player.s; this.started = true;
-    this.msgs.push({ title: 'CONVOY ROLLING', sub: 'Lead your crew 20 km to the meet · keep them with you', kind: 'good' });
+    const at = player.s + 45 * PACE; let lane = pl; if (!T._free(lane, at, 12, 30)) lane = [0, 1, 2].find((l) => T._free(l, at, 12, 30)) ?? pl;
+    // never faster than the player's car can go: the leader has to be catchable
+    this.vcap = Math.min(250 / KMH, (vmax || 250 / KMH) * 0.9);
+    const c = T.add(CREW[(Math.random() * CREW.length) | 0], lane, at, Math.max(player.v, 25), { rival: true, passed: true, crew: true, noHit: true, idx: 0, lcDur: 0.9, ctl: (car, dt, p, TT) => this._drive(car, dt, p, TT) });
+    const m = new THREE.Mesh(CREW_MAT.geo, CREW_MAT.m); m.position.y = (c.mesh.userData.H || 1.4) + 1.1; m.name = 'crew'; c.mesh.add(m); c.mark = m;
+    this.lead = c; this.s0 = player.s; this.started = true; this.vt = Math.min(this.vcap, 170 / KMH); this.planT = 6;
+    this.msgs.push({ title: 'FOLLOW THE LEADER', sub: 'Stay on the green car for 12 km · he will not wait long', kind: 'good' });
   }
-  /** the leader of crew car i: the next crew car ahead still in the convoy, or the player */
-  _leader(i, p) { for (let k = i - 1; k >= 0; k--) { const c = this.crew[k]; if (c && !c.out) return { s: c.s, v: c.vs, x: c.x }; } return { s: p.s, v: p.v, x: p.x }; }
+  // the leader: picks a pace every few seconds, overtakes whatever is in his way, sometimes swaps lanes for no reason
   _drive(c, dt, p, T) {
-    const L = this._leader(c.idx, p), want = L.s - (12 + Math.max(0, L.v) * 0.35) * PACE, err = (want - c.s) / PACE;
-    let vt = clamp(L.v + clamp(err * 0.7, -30, 12), 0, this.vmax);   // never charges up on the traffic much faster than the leader
-    // whatever is in its own lane ahead (traffic, the crew ahead, the player)
-    let g = 1e9, lv = 99;
-    for (const o of T.cars) { if (o === c || o.land) continue; if (Math.abs(o.x - c.x) < 2.3 || (o.lc > 0 && o.toLane === c.lane && Math.abs(o.x - c.x) < 3.8)) { const d = o.s - c.s; if (d > -1 && d < g) { g = d; lv = o.crashed ? 0 : o.vs; } } }
-    { const d = p.s - c.s; if (d > -1 && d < g && Math.abs(p.x - c.x) < 2.3) { g = d; lv = p.v; } }
-    const cl = T.world.closureAhead(c.lane, c.s, 400); if (cl < g) { g = cl; lv = 0; }
-    const gm = g / PACE - (c.L + 4.5) / 2;
-    vt = Math.min(vt, gm < 6 ? lv * clamp(gm / 6, 0, 1) : lv + Math.sqrt(2 * 7 * (gm - 6)));
-    const acc = clamp((vt - c.vs) * 1.6, -11, 5);
+    this.planT -= dt; this.weaveT -= dt;
+    if (this.planT <= 0) { this.planT = 6 + Math.random() * 9; this.vt = clamp((140 + Math.random() * 120) / KMH, 0, this.vcap); if (Math.random() < 0.15) this.vt = 110 / KMH; }
+    const gap = (c.s - p.s) / PACE;
+    let vt = this.vt;
+    if (gap > 140) vt *= clamp(1 - (gap - 140) / 320, 0.55, 1);      // eases off a little when you are far back...
+    else if (gap < 18 && gap > 0) vt = Math.min(this.vcap, vt + 15 / KMH);   // ...and pulls away when you sit on his bumper
+    const ahead = (lane) => { let g = 1e9, lv = 99; const x = LANES[lane];
+      for (const o of T.cars) { if (o === c || o.land) continue; if (Math.abs(o.x - x) < 2.3 || (o.lc > 0 && o.toLane === lane)) { const d = o.s - c.s; if (d > -1 && d < g) { g = d; lv = o.crashed ? 0 : o.vs; } } }
+      const cl = T.world.closureAhead(lane, c.s, 400); if (cl < g) { g = cl; lv = 0; } return { g: g / PACE - (c.L + 4.5) / 2, lv }; };
+    const me = c.lc > 0 ? ahead(c.toLane) : ahead(c.lane);
+    { const d = (p.s - c.s) / PACE; if (d > -1 && d < me.g && Math.abs(p.x - c.x) < 2.3) { me.g = d - (c.L + 4.5) / 2; me.lv = p.v; } }
+    if (c.lc <= 0) {   // overtake: a lane with more room, if it is free; or a random swap now and then
+      const blocked = me.g < 60 + c.vs * 1.2 && me.lv < vt - 3 / KMH;
+      if (blocked || this.weaveT <= 0) {
+        let best = null; for (const to of [c.lane - 1, c.lane + 1]) { if (to < 0 || to > 2) continue; const a = ahead(to); if ((blocked ? a.g > me.g + 8 : a.g > 120) && T._free(to, c.s, 6, 8 + c.vs * 0.25, c) && !(Math.abs(p.x - LANES[to]) < 2.3 && Math.abs(p.s - c.s) < 9 * PACE)) if (!best || a.g > best.g) best = { to, g: a.g }; }
+        if (best) { c.toLane = best.to; c.lc = c.lcDur; c.ind = best.to < c.lane ? -1 : 1; }
+        if (this.weaveT <= 0) this.weaveT = 7 + Math.random() * 10;
+      }
+    }
+    vt = Math.min(vt, me.g < 6 ? me.lv * clamp(me.g / 6, 0, 1) : me.lv + Math.sqrt(2 * 7 * (me.g - 6)));
+    const acc = clamp((vt - c.vs) * 1.4, -10, 4.5);
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.5 ? 1 : 0; c.s += c.vs * dt * PACE;
     const x0 = c.x;
-    if (c.lc > 0) {
-      c.lc -= dt; const k = clamp(1 - c.lc / c.lcDur, 0, 1), e = k * k * (3 - 2 * k);
-      c.x = LANES[c.lane] + (LANES[c.toLane] - LANES[c.lane]) * e;
-      if (c.lc <= 0) { c.lane = c.toLane; c.x = LANES[c.lane]; c.ind = 0; }
-    } else {
-      c.x += (LANES[c.lane] - c.x) * Math.min(1, dt * 2);
-      const tl = LANES.reduce((b, l, i) => (Math.abs(l - L.x) < Math.abs(LANES[b] - L.x) ? i : b), 0);
-      if (tl !== c.lane) { const to = c.lane + Math.sign(tl - c.lane); if (T._free(to, c.s, 10, 14 + c.vs * 0.5, c) && !(Math.abs(p.x - LANES[to]) < 2.3 && Math.abs(p.s - c.s) < 10 * PACE)) { c.toLane = to; c.lc = c.lcDur; c.ind = to < c.lane ? -1 : 1; } }
-    }
+    if (c.lc > 0) { c.lc -= dt; const k = clamp(1 - c.lc / c.lcDur, 0, 1), e = k * k * (3 - 2 * k); c.x = LANES[c.lane] + (LANES[c.toLane] - LANES[c.lane]) * e; if (c.lc <= 0) { c.lane = c.toLane; c.x = LANES[c.lane]; c.ind = 0; } }
+    else c.x += (LANES[c.lane] - c.x) * Math.min(1, dt * 2);
     c.vx = (c.x - x0) / Math.max(dt, 1e-4); c.psi = Math.atan2(c.vx, Math.max(c.vs, 5) * PACE); c.r = 0;
   }
-  _lose(c, why) {
-    c.out = true; c.ctl = null; c.rival = 'leaving'; c.vd = c.crashed ? 0 : 100 / KMH; if (c.mark) { c.mark.parent?.remove(c.mark); c.mark = null; }
-    this.lost++; const left = this.alive;
-    this.msgs.push({ title: left ? 'CREW CAR LOST' : 'CONVOY LOST', sub: left ? `${why} · ${left} left` : why, kind: 'bad', ok: false, finish: !left, fail: !left });
-    if (!left) this.done = true;
+  _lose(why) {
+    const c = this.lead; if (!c || c.out) return;
+    c.out = true; c.ctl = null; c.rival = 'leaving'; c.vd = c.crashed ? 0 : 160 / KMH; if (c.mark) { c.mark.parent?.remove(c.mark); c.mark = null; }
+    this.done = true; this.msgs.push({ title: 'CONVOY LOST', sub: why, kind: 'bad', ok: false, finish: true, fail: true });
   }
-  /** the player hit something: a crew car takes it badly */
-  hit(c, strength) { if (!c.crew || c.out) return; if (strength > 0.45 || c.crashed) this._lose(c, 'You crashed into your crew'); else this.msgs.push({ title: 'CAREFUL!', sub: 'That was one of yours', kind: 'bad' }); }
+  /** the player hit something: running into your own leader */
+  hit(c, strength) { if (!c.crew || c.out) return; this.bumps++; if (strength > 0.45 || this.bumps >= 3) this._lose('You took out your leader'); else this.msgs.push({ title: 'CAREFUL!', sub: `Do not hit the leader · ${3 - this.bumps} more and he is done with you`, kind: 'bad', pts: -300 }); }
   update(dt, player, ctx) {
     if (this.done) return null;
-    if (!this.started) { if (ctx.running && ctx.time > 1.5) this.start(player); return null; }
-    for (const c of this.crew) {
-      if (!c || c.out) continue;
-      if (c.mark) c.mark.rotation.y += dt * 3;
-      if (c.crashed) this._lose(c, 'Crashed');
-      else if (c.gone || (player.s - c.s) / PACE > 400) this._lose(c, 'Left behind');
-    }
-    if (this.done) return null;
+    if (!this.started) { if (ctx.running && ctx.time > 1.5) this.start(player, ctx.vmax); return null; }
+    const c = this.lead; if (c.mark) c.mark.rotation.y += dt * 3;
+    const gap = (c.s - player.s) / PACE; this.gap = gap;
+    if (c.gone) { this._lose('He is gone'); return null; }
+    // too far back: a few seconds to close up again, then he is gone; behind him counts as lost too
+    if (gap > 300 || gap < -60) this.farT += dt; else this.farT = Math.max(0, this.farT - dt * 2);
+    if (gap > 650 || this.farT > 7) { this._lose(gap < 0 ? 'You overtook and lost him' : 'You fell too far behind'); return null; }
+    const tight = gap > 0 && gap < 70; if (tight) this.tightT += dt;
     this.km = (player.s - this.s0) / PACE / 1000;
-    // tight: every car within 80 m of the one ahead
-    let tight = true, prev = player.s;
-    for (const c of this.crew) { if (!c || c.out) continue; if ((prev - c.s) / PACE > 80) tight = false; prev = c.s; }
-    if (tight) this.tightT += dt;
     if (ctx.running && Math.floor(this.km) > this.paidKm) {
-      this.paidKm = Math.floor(this.km); const pts = this.alive * (tight ? 180 : 100);
-      if (this.paidKm < this.goal) this.msgs.push({ title: `KM ${this.paidKm}`, sub: `+${pts}${tight ? ' · tight convoy' : ''}`, kind: 'good', pts });
+      this.paidKm = Math.floor(this.km); const pts = tight ? 300 : gap < 160 ? 150 : 50;
+      if (this.paidKm < this.goal) this.msgs.push({ title: `KM ${this.paidKm}`, sub: `+${pts}${tight ? ' · right on him' : ''}`, kind: 'good', pts });
     }
     if (ctx.running && this.km >= this.goal) {
-      this.done = true; const n = this.alive, bonus = n * 2500 + (this.lost === 0 ? 4000 : 0);
-      this.msgs.push({ title: n === 3 ? 'FULL CREW AT THE MEET!' : 'MADE IT TO THE MEET', sub: `${n}/3 cars · +${bonus}`, kind: 'good', pts: bonus, ok: true, finish: true });
-      for (const c of this.crew) if (c && !c.out) { c.ctl = null; c.rival = 'leaving'; c.vd = 90 / KMH; }
-      return null;
+      this.done = true; const share = this.tightT / Math.max(1, ctx.time), bonus = 6000 + Math.round(share * 6000) + (this.bumps ? 0 : 2000);
+      this.msgs.push({ title: 'MADE IT TO THE MEET', sub: `${Math.round(share * 100)}% right behind him · +${bonus}`, kind: 'good', pts: bonus, ok: true, finish: true });
+      c.ctl = null; c.rival = 'leaving'; c.vd = 90 / KMH; return null;
     }
-    const back = this.crew.filter((c) => c && !c.out).reduce((m, c) => Math.max(m, (player.s - c.s) / PACE), 0);
-    return { title: `CONVOY · ${Math.min(this.goal, this.km).toFixed(1)}/${this.goal} km`, sub: `${'🟢'.repeat(this.alive)}${'⚫'.repeat(3 - this.alive)} · last ${Math.round(back)} m${tight ? ' · tight' : ''}`, bar: clamp(this.km / this.goal, 0, 1), kind: back > 250 ? 'warn' : 'escort' };
+    const warn = gap > 250 || gap < -20;
+    return { title: `CONVOY · ${Math.min(this.goal, this.km).toFixed(1)}/${this.goal} km`, sub: warn ? `⚠ ${gap < 0 ? 'he is behind you' : `leader ${Math.round(gap)} m`} · ${Math.max(0, 7 - this.farT).toFixed(1)} s` : `🟢 leader ${Math.round(gap)} m${tight ? ' · tight' : ''}`, bar: clamp(this.km / this.goal, 0, 1), kind: warn ? 'warn' : 'escort' };
   }
 }
