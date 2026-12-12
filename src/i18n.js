@@ -368,6 +368,12 @@ const D = [
   ['WANTED · {0}', 'WANTED · {0}', 'GESUCHT · {0}', 'RECHERCHÉ · {0}', 'BUSCADO · {0}', 'RICERCATO · {0}', 'POSZUKIWANY · {0}', 'ARANIYOR · {0}', 'GEZOCHT · {0}', 'PROCURADO · {0}'],
   ['caught', 'caught', 'gefasst', 'attrapés', 'atrapados', 'presi', 'złapani', 'yakalandı', 'gepakt', 'apanhados'],
   ['bounty', 'bounty', 'Kopfgeld', 'primes', 'recompensa', 'taglie', 'nagroda', 'ödül', 'premie', 'recompensa'],
+  ['🔗 CAR MEET', '🔗 CAR MEET', '🔗 CAR-TREFFEN', '🔗 RASSEMBLEMENT', '🔗 QUEDADA', '🔗 RADUNO', '🔗 ZLOT', '🔗 BULUŞMA', '🔗 CARMEET', '🔗 ENCONTRO'],
+  ['CAR MEET', 'CAR MEET', 'CAR-TREFFEN', 'RASSEMBLEMENT', 'QUEDADA', 'RADUNO', 'ZLOT', 'BULUŞMA', 'CARMEET', 'ENCONTRO'],
+  ['Car codes', 'Car codes', 'Auto-Codes', 'Codes de voiture', 'Códigos de coche', 'Codici auto', 'Kody aut', 'Araç kodları', 'Autocodes', 'Códigos de carro'],
+  ['SHARE MY CAR', 'SHARE MY CAR', 'MEIN AUTO TEILEN', 'PARTAGER MA VOITURE', 'COMPARTIR MI COCHE', 'CONDIVIDI LA MIA AUTO', 'UDOSTĘPNIJ AUTO', 'ARACIMI PAYLAŞ', 'DEEL MIJN AUTO', 'PARTILHAR O MEU CARRO'],
+  ['TEST DRIVE', 'TEST DRIVE', 'PROBEFAHRT', 'ESSAI', 'PRUEBA', 'PROVA SU STRADA', 'JAZDA PRÓBNA', 'TEST SÜRÜŞÜ', 'PROEFRIT', 'TEST DRIVE'],
+  ['That is not a valid car code.', 'That is not a valid car code.', 'Das ist kein gültiger Auto-Code.', 'Ce code n\'est pas valide.', 'Ese código no es válido.', 'Codice non valido.', 'To nie jest prawidłowy kod.', 'Geçerli bir kod değil.', 'Dat is geen geldige code.', 'Esse código não é válido.'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];

@@ -229,6 +229,10 @@ function startRun() {
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
   patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); bounty.reset(); police.off = variant === 'police' || variant === 'bounty';
   if (variant === 'police' || variant === 'truck') setSpecial(variant);
+  if (meetCar) {   // a friend's build from a car code, driven as a loaner for this run
+    const m = meetCar, spec = { ...tunedSpec(CARS[m.i], m.tune), loaner: true }; meetCar = null;
+    installCar(spec, buildPlayerCar(spec, m.ci, m.style)); setTimeout(() => toast('TEST DRIVE', `${spec.name} · a friend's build`, 'good'), 2600);
+  }
   if (variant === 'daily' && settings.daily?.day === dailyDef().day) { variant = ''; setTimeout(() => toast('ALREADY PLAYED', 'One try per day · this one is a free run', ''), 2500); }   // a restart is not a second try
   if (variant === 'daily') {   // today's conditions; the try counts from the start
     const d = dailyDef(), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
@@ -417,6 +421,35 @@ $('tr-dry').addEventListener('click', () => { settings.trackWeather = '0'; save(
 $('tr-elim').addEventListener('click', () => { settings.trackElim = settings.trackElim === '1' ? '0' : '1'; save(); audio.click(); renderTrackList(); });
 $('tr-wet').addEventListener('click', () => { settings.trackWeather = '1'; save(); audio.click(); renderTrackList(); });
 const CUP_POINTS_OF = (pos) => [25, 18, 15, 12, 10, 8, 6, 4][pos - 1] || 0;
+// car meet: a build as a short code (car, paint, style, tuning) and a test drive of a friend's build
+let meetCar = null;
+const b64u = { enc: (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))) };
+function carCode(id) {
+  const st = career.styleOf(id), tn = career.tuneOf(id), body = JSON.stringify([id, settings.colors[id] || 0, st.rim, st.wing, st.liv, tn.engine, tn.tyres, tn.brakes]);
+  let h = 0; for (const ch of body) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `ARC1.${b64u.enc(body)}.${(h % 46656).toString(36)}`;
+}
+function readCarCode(code) {
+  const m = /ARC1\.([A-Za-z0-9_-]+)\.([0-9a-z]+)/.exec(String(code).trim()); if (!m) throw new Error('code');
+  const body = b64u.dec(m[1]); let h = 0; for (const ch of body) h = (h * 31 + ch.charCodeAt(0)) >>> 0; if ((h % 46656).toString(36) !== m[2]) throw new Error('checksum');
+  const [id, ci, rim, wing, liv, engine, tyres, brakes] = JSON.parse(body), i = CARS.findIndex((c) => c.id === id); if (i < 0) throw new Error('car');
+  const n = (v, max) => Math.max(0, Math.min(max, v | 0));
+  return { i, ci: n(ci, CARS[i].colors.length - 1), style: { rim: n(rim, RIM_STYLES.length - 1), wing: n(wing, WING_STYLES.length - 1), liv: n(liv, LIVERIES.length - 1) }, tune: { engine: n(engine, 3), tyres: n(tyres, 3), brakes: n(brakes, 3) } };
+}
+function meetMsg(m, bad) { const el = $('cm-msg'); el.textContent = t(m); el.style.color = bad ? '#ff7a6a' : ''; }
+$('g-meet').addEventListener('click', () => { audio.click(); $('cm-text').value = ''; meetMsg(''); $('meetbox').classList.remove('hidden'); });
+$('cm-close').addEventListener('click', () => { audio.click(); $('meetbox').classList.add('hidden'); });
+$('cm-share').addEventListener('click', async () => {
+  audio.click(); const s = CARS[settings.car], code = carCode(s.id); $('cm-text').value = code; $('cm-text').select();
+  if (navigator.share) { try { await navigator.share({ text: `Autobahn Rush · ${s.name}\n${code}` }); meetMsg('Shared.'); return; } catch { /* cancelled */ } }
+  try { await navigator.clipboard.writeText(code); meetMsg('Code copied. Send it to a friend.'); } catch { meetMsg('Copy the code above and send it to a friend.'); }
+});
+$('cm-drive').addEventListener('click', () => {
+  audio.click();
+  try { meetCar = readCarCode($('cm-text').value); } catch { meetMsg('That is not a valid car code.', true); return; }
+  $('meetbox').classList.add('hidden'); gameMode = 'autobahn'; variant = ''; go('play');
+});
+
 // ghost codes: share the best lap on the chosen circuit, or race a friend's
 function ghostMsg(m, bad) { const el = $('gb-msg'); el.textContent = t(m); el.style.color = bad ? '#ff7a6a' : ''; }
 $('tr-code').addEventListener('click', () => { audio.click(); $('gb-text').value = ''; ghostMsg(''); $('ghostbox').classList.remove('hidden'); });
