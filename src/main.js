@@ -1196,7 +1196,7 @@ function updateGarageUI() {
   if (own) { settings.lastCar = settings.car; save(); }
   updateMainUI();
   // service: new tyres (wear is kept per car)
-  { const wr = settings.wear?.[s.id] || 0, price = Math.max(50, Math.round(wr * 600 / 10) * 10), b = document.createElement('button');
+  { const wr = settings.wear?.[s.id] || 0, price = Math.max(50, Math.round(wr * 600 / 10) * 10), b = document.createElement('button'); b.className = 'tune';
     b.innerHTML = `<b>${t('SERVICE')}</b><i data-noi18n>${t('TYRES')} ${Math.round((1 - wr) * 100)}%</i><small data-noi18n>${wr < 0.02 ? t('as new') : euro(price)}</small>`;
     b.onclick = () => { if (wr < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.wear[s.id] = 0; save(); toast('NEW TYRES', s.name, 'good'); audio.click(); updateGarageUI(); };
     tb.appendChild(b); }

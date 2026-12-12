@@ -410,6 +410,7 @@ const D = [
   ['BUMPER', 'BUMPER', 'STOSSSTANGE', 'PARE-CHOCS', 'PARACHOQUES', 'PARAURTI', 'ZDERZAK', 'TAMPON', 'BUMPER', 'PARA-CHOQUE'],
   ['FREE', 'FREE', 'FREI', 'LIBRE', 'LIBRE', 'LIBERA', 'SWOBODNA', 'SERBEST', 'VRIJ', 'LIVRE'],
   ['Drag to turn · pinch or scroll to zoom', 'Drag to turn · pinch or scroll to zoom', 'Ziehen zum Drehen · Pinch oder Scrollen zum Zoomen', 'Glisser pour tourner · pincer ou molette pour zoomer', 'Arrastra para girar · pellizca o desplaza para zoom', 'Trascina per ruotare · pizzica o scorri per lo zoom', 'Przeciągnij, by obrócić · uszczypnij lub przewiń, by przybliżyć', 'Döndürmek için sürükle · yakınlaştırmak için kıstır veya kaydır', 'Sleep om te draaien · knijp of scroll om te zoomen', 'Arraste para girar · pince ou role para zoom'],
+  ['8 modes', '8 modes', '8 Modi', '8 modes', '8 modos', '8 modalità', '8 trybów', '8 mod', '8 modi', '8 modos'],
 ];
 
 const TABLE = new Map(); const PATTERNS = [];

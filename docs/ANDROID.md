@@ -134,8 +134,11 @@ Play Games services v2). It stays switched off until configured:
 
 1. Play Console → *Play Games services → Setup*: create the game project and
    link your app (needs your release signing key's SHA-1).
-2. Create three leaderboards (best score, top speed in km/h, longest distance
-   in metres) and the achievements listed in `src/games.js`.
+2. Create the leaderboards (best score, top speed in km/h, longest distance
+   in metres, and one per mode: daily run, bounty, police arrests, drift, cannonball
+   time in ms, truck deliveries, taxi, convoy) and the achievements listed in
+   `src/games.js`. The mode boards ship with `CgkI_REPLACE_*` placeholders; until
+   a real id is filled in, scores for that board are simply not sent.
 3. Put the project id (a number) in `android/app/src/main/res/values/games.xml`,
    and the leaderboard and achievement ids in `src/games.js`.
 

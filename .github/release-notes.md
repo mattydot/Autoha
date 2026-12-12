@@ -1,5 +1,23 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.13.0**
+
+- **New modes** under MORE MODES:
+  - **Taxi**: pick up fares on the country road, drive them fast and smoothly, collect fare, speed bonus and tip.
+  - **Convoy**: lead your crew of three 20 km down the Autobahn without losing them.
+  - **Bounty**: hunt five wanted cars and ram them off the road.
+  - **Daily run**: today's car, weather and traffic, the same for everyone, one try a day.
+- **Police career**: arrests earn ranks with faster patrol cars and, from Sergeant, helicopter support.
+- **Truck**: three-drop shifts, a faster lorry, better-looking lorries everywhere, and a working cockpit view.
+- **Drift fixed**: cars now hold long slides in Drift mode.
+- **Replay**: watch the last 10 seconds from the results screen with five cameras, pause and slow motion.
+- **Car meet**: share your build as a code and test-drive a friend's.
+- **Tyre wear, engine temperature, winter tyres and snow chains.**
+- **Roadside events**: emergency corridor in a traffic jam, breakdown help, hitchhikers on the Landstraße.
+- **Leaderboards** for the modes (once configured in Play Games).
+- **Pause button** on screen in every mode; menus in plain English and fitted to small phones.
+- Fixed: a black square could appear on screen after a crash; police could still chase you in Police and Bounty modes.
+
 **Fixed in 1.12.1**
 
 - Landstraße and Drift: from the second run on, hills from the previous run stood over the new road (the car drove inside the ground). The old terrain is now cleared at every start.
