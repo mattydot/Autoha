@@ -120,7 +120,7 @@ export class AutobahnEvents {
       const vd = Math.min(ctx.vmax * 0.9, rand(225, 250) / KMH);
       const c = this._spawn(FLEE[(Math.random() * FLEE.length) | 0], at[0], at[1], vd * 0.92, vd);
       this.ev = { type, t: 0, got: 0, limit: 80 };
-      this.msgs.push({ title: 'FLUCHTWAGEN!', sub: 'Polizei bittet um Hilfe: catch it and stay on its bumper', kind: 'good', pts: 0 });
+      this.msgs.push({ title: 'FLUCHTWAGEN!', sub: 'The police need help: catch it and stay on its bumper', kind: 'good', pts: 0 });
       return c;
     }
     if (type === 'escort') {

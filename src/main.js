@@ -347,7 +347,7 @@ function weeklyLap(time) {
   if (!w.best || time < w.best) { w.best = time; games.submit('weekly', time * 1000); }
   const m = medalFor(time, w.targets);
   if (m > (w.medal || 0)) { let pay = 0; for (let k = (w.medal || 0); k < m; k++) pay += WEEK_PRIZE[k]; w.medal = m; career.earn(pay); run.weekRes = { medal: m, pay };
-    setTimeout(() => { toast(`${MEDALS[m]} ${['', 'BRONZE', 'SILBER', 'GOLD'][m]}`, `+${euro(pay)}`, 'good'); audio.bonus(); }, 1400); }
+    setTimeout(() => { toast(`${MEDALS[m]} ${['', 'BRONZE', 'SILVER', 'GOLD'][m]}`, `+${euro(pay)}`, 'good'); audio.bonus(); }, 1400); }
   save();
 }
 // race track picker: SOLO / RACE pick a circuit; CUP shows the season; WEEKLY shows this week's challenge
@@ -1012,7 +1012,7 @@ function updateHUD() {
   $('h-draft').classList.toggle('hidden', !(!course && mode === 'play' && run.draft > 0.15));
   if (police.active) { const live = police.chasing, near = live.reduce((m, c) => Math.min(m, Math.abs(c.s - veh.s)), Infinity);
     const stop = police.phase === 'stop';
-    setText('h-police-t', stop ? `BITTE FOLGEN · ${isFinite(near) ? Math.round(near) + ' m' : '—'}` : `${police.phase === 'hunt' ? 'FAHNDUNG · ' : ''}${police.heliOn ? 'HELI · ' : ''}${veh.flats ? 'REIFEN PLATT · ' : ''}${live.length} · ${isFinite(near) ? Math.round(near) + ' m' : '—'} · ${Math.max(0, Math.ceil(police.heat))} s`);
+    setText('h-police-t', stop ? `${t('BITTE FOLGEN')} · ${isFinite(near) ? Math.round(near) + ' m' : '—'}` : `${police.phase === 'hunt' ? 'MANHUNT · ' : ''}${police.heliOn ? 'HELI · ' : ''}${veh.flats ? 'FLAT TYRES · ' : ''}${live.length} · ${isFinite(near) ? Math.round(near) + ' m' : '—'} · ${Math.max(0, Math.ceil(police.heat))} s`);
     $('h-police-bar').style.width = (stop ? clamp(police.stopT / 2.5, 0, 1) : clamp(police.bustT / 2.4, 0, 1)) * 100 + '%'; }
 }
 let popT = 0;
@@ -1100,6 +1100,7 @@ function savePhoto() {
 }
 function flashPhoto() { const f = $('photo-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 $('photo-save').onclick = (e) => { e.stopPropagation(); savePhoto(); };
+$('h-pause').onclick = (e) => { e.stopPropagation(); if (mode === 'play') go('pause'); };
 $('photo-close').onclick = (e) => { e.stopPropagation(); go('pause'); };
 addEventListener('pointerdown', (e) => { if (photo.on && !e.target.closest('button')) photo.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { photo.pts.delete(e.pointerId); photo.pinch = 0; });

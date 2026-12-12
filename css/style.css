@@ -501,3 +501,10 @@ body.photomode #hud, body.photomode #touch, body.photomode #speedvig, body.photo
   #s-main .menu button small { white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; line-height: 1.15; }
 }
 @media (orientation: portrait) and (max-width: 400px) { #s-main .menu > button:not(.primary), #s-main .menu .row button { letter-spacing: 0.06em; } }
+
+/* pause button for mouse / keyboard / gamepad players (touch players have one among the touch actions) */
+#hud .hpause { position: absolute; top: calc(12px + var(--st)); right: calc(12px + var(--sr)); width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(10, 12, 16, 0.45); border: 1px solid rgba(255, 255, 255, 0.25); pointer-events: auto; z-index: 3; }
+#hud .hpause:hover { border-color: var(--accent); }
+body.touch #hud .hpause { display: none; }
+body:not(.touch) #hud .hud-tr { right: calc(64px + var(--sr)); }
+body.photomode #hud .hpause { display: none; }
