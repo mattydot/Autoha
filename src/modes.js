@@ -7,6 +7,7 @@
 //    only fills up at the Raststätten (right lane, below 80 km/h).
 //  - Haulage (LKW): an articulated lorry and a delivery to an Ausfahrt further down the Autobahn, on time.
 //  - Drift: the Landstraße scored only on sliding: angle times speed, chained drifts multiply.
+import * as THREE from 'three';
 import { LANES } from './world.js';
 import { PACE } from './pace.js';
 
@@ -176,5 +177,66 @@ export class Drift {
       }
     } else if (sp > 9) { this.grace -= dt; if (this.grace < -2.5) this.chain = 0; }
     return { title: this.cur > 0 ? `DRIFT ${Math.round(this.cur)}` : `DRIFT · ${Math.round(this.total).toLocaleString('en')}`, sub: `${Math.round(deg)}° · ×${(1 + this.chain * 0.5).toFixed(1)} · ${Math.max(0, Math.ceil(this.clock))} s`, bar: Math.max(0, this.clock) / 120, kind: this.cur > 0 ? 'race' : this.clock < 15 ? 'warn' : 'escort' };
+  }
+}
+
+/* ------------------------------ BOUNTY HUNTER ------------------------------ */
+// Five wanted cars, one after the other, each worth more than the last. Catch up and ram it until it
+// gives up (or knock it out with one big hit); each target has a time limit and gets away if it pulls
+// more than 1.2 km ahead. Three getaways and the contract is over. Hitting other cars costs money.
+const MARK = { geo: null, mat: null };
+export class Bounty {
+  constructor(traffic) { this.T = traffic; this.msgs = []; this.reset(); }
+  reset() { this._unmark(); if (this.car) this.car.gone = true; this.car = null; this.ev = null; this.next = 4; this.idx = 0; this.caught = 0; this.escaped = 0; this.earned = 0; this.done = false; this.msgs.length = 0; this.clk = 0; this.hitT = -9; }
+  get total() { return 5; }
+  _mark(c) {
+    if (!MARK.geo) { MARK.geo = new THREE.OctahedronGeometry(0.42); MARK.geo.scale(1, 1.5, 1); MARK.mat = new THREE.MeshBasicMaterial({ color: 0xff2a2a }); }
+    const m = new THREE.Mesh(MARK.geo, MARK.mat); m.position.y = (c.mesh.userData.H || 1.5) + 1.4; m.name = 'wanted'; c.mesh.add(m); this.mark = m;
+  }
+  _unmark() { if (this.mark) { this.mark.parent?.remove(this.mark); this.mark = null; } }
+  /** the player hit a car: the target loses a life, anyone else costs money */
+  hit(c, strength = 1) {
+    if (this.done) return;
+    if (c === this.car && this.ev) { if (strength > 0.2 && this.clk - this.hitT > 0.6) { this.hitT = this.clk; this.ev.hp--; this.msgs.push({ title: this.ev.hp > 0 ? 'HIT!' : 'TAKEN DOWN!', sub: this.ev.hp > 0 ? `${this.ev.hp} more` : '', kind: 'good' }); } return; }
+    if (c.touched || strength < 0.3) return; c.touched = true;
+    this.msgs.push({ title: 'COLLATERAL', sub: 'You hit an innocent driver · −250', kind: 'bad', pts: -250, ok: false });
+  }
+  update(dt, player, ctx) {
+    this.clk += dt; if (this.done) return null;
+    if (this.mark) this.mark.rotation.y += dt * 3;
+    if (!this.ev) {
+      if (!ctx.running) return null;
+      this.next -= dt; if (this.next <= 0 && player.v > 60 / KMH) this._spawn(player, ctx);
+      return this.ev ? null : { title: `BOUNTY ${this.idx + 1}/${this.total}`, sub: `${this.caught} caught · ${3 - this.escaped} ♥ · next target coming`, bar: 0, kind: 'escort' };
+    }
+    const e = this.ev, c = this.car; e.t += dt;
+    if (!c || c.gone) { this._unmark(); this.ev = null; this.car = null; this.next = 4; return null; }
+    const ds = (c.s - player.s) / PACE;
+    if (c.crashed || e.hp <= 0) {   // taken down: it stops on the spot and the bounty is paid
+      c.crashed = true; c.vd = 0; c.rival = 'leaving'; this._unmark(); this.car = null; this.ev = null; this.caught++; this.idx++; this.earned += e.pay;
+      const last = this.idx >= this.total;
+      this.msgs.push({ title: last ? 'ALL BOUNTIES COLLECTED!' : 'BOUNTY COLLECTED!', sub: `${e.name} · +${e.pay}${last ? ' · +5000' : ''}`, kind: 'good', pts: e.pay + (last ? 5000 : 0), ok: true, finish: last });
+      if (last) this.done = true; this.next = rand(5, 8); return null;
+    }
+    if (ds > 1200 || e.t > e.limit) {
+      c.rival = 'leaving'; this._unmark(); this.car = null; this.ev = null; this.escaped++; this.idx++; this.next = rand(5, 8);
+      const over = this.escaped >= 3 || this.idx >= this.total; if (over) this.done = true;
+      this.msgs.push({ title: 'GOT AWAY', sub: over ? 'Contract over' : `${e.name} escaped · ${3 - this.escaped} ♥ left`, kind: 'bad', ok: false, finish: over, fail: this.caught === 0 });
+      return null;
+    }
+    return { title: `WANTED · ${e.name}`, sub: `${e.pay} € · ${Math.max(0, Math.round(ds))} m · ${'◆'.repeat(e.hp)} · ${Math.ceil(e.limit - e.t)} s`, bar: 1 - e.hp / e.hp0, kind: 'chase' };
+  }
+  _spawn(player, ctx) {
+    const T = this.T, s = player.s, NAMES = ['“DER SCHATTEN”', 'DIE BRÜDER K.', '“TURBO-TONI”', 'MAX “BLITZ” M.', 'THE BARON'];
+    for (const d of [280, 240, 320, 360, 200]) for (const l of [0, 1, 2]) {
+      const at = s + d * PACE; if (!T._free(l, at, 22, 90)) continue;
+      const vd = Math.min(ctx.vmax * rand(0.84, 0.93), (190 + this.idx * 15 + rand(0, 20)) / KMH), hp = 2 + Math.min(3, this.idx);
+      this.car = T.add(SPEEDERS[(Math.random() * SPEEDERS.length) | 0], l, at, vd * 0.95, { rival: true, vd, lcDur: 0.9, passed: true, suspect: true, bounty: true });
+      this.ev = { t: 0, hp, hp0: hp, limit: 100, name: NAMES[this.idx % NAMES.length], pay: 3000 + this.idx * 1500 };
+      this._mark(this.car);
+      this.msgs.push({ title: 'NEW TARGET', sub: `${this.ev.name} · ${Math.round(vd * KMH)} km/h · ${this.ev.pay} €`, kind: 'good' });
+      return;
+    }
+    this.next = 2;
   }
 }
