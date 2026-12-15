@@ -124,6 +124,16 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; bord
 @keyframes lights { 50% { filter: hue-rotate(180deg); } }
 @keyframes polglow { 50% { border-color: rgba(255, 50, 60, 0.6); } }
 .slip { right: calc(80px + var(--sr, 0px)); top: 30%; padding: 4px 12px; border-radius: 4px; background: #ffcc00; color: #111; font-weight: 800; letter-spacing: 0.2em; font-size: 13px; animation: blink 0.4s steps(2) infinite; text-shadow: none; }
+.dmeter { right: calc(84px + var(--sr, 0px)); top: 31%; width: 150px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.dmeter svg { width: 120px; height: 66px; overflow: visible; }
+.dmeter .arc { fill: none; stroke: rgba(8, 10, 14, 0.55); stroke-width: 9; }
+.dmeter .band { fill: none; stroke: rgba(80, 220, 120, 0.85); stroke-width: 9; }
+.dmeter line { stroke: #ffcc00; stroke-width: 3.5; stroke-linecap: round; }
+.dmeter circle { fill: #ffcc00; }
+.dmeter.good line, .dmeter.good circle { stroke: #5be37d; fill: #5be37d; }
+.dmeter b { margin-top: -22px; font-size: 15px; font-weight: 800; letter-spacing: 0.05em; }
+.dmeter span { margin-top: 6px; font-size: 12px; text-align: center; max-width: 190px; padding: 3px 9px; border-radius: 6px; background: rgba(8, 10, 14, 0.62); }
+.dmeter span:empty { display: none; }
 @keyframes blink { 50% { opacity: 0.35; } }
 .event { left: 50%; top: 58px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 12px; padding: 7px 14px; border-radius: 8px; min-width: 220px;
   background: rgba(8, 10, 14, 0.72); border: 1px solid rgba(255, 200, 60, 0.7); font-size: 13px; letter-spacing: 0.08em; }
@@ -169,6 +179,7 @@ pre { background: #111; border: 1px solid var(--line); border-radius: 6px; paddi
 #touch.tilt .steer { display: none; }
 #touch .pedals { position: absolute; right: calc(14px + var(--sr)); bottom: calc(14px + var(--sb)); display: flex; align-items: flex-end; gap: 12px; }
 #touch .pedals button { border-radius: 18px; font-size: 13px; font-weight: 800; letter-spacing: 0.16em; }
+#touch .pedals button span.long { font-size: 11px; letter-spacing: 0.04em; }
 #touch .brake { width: clamp(84px, 24vh, 128px); height: clamp(70px, 20vh, 104px); background: rgba(196, 18, 26, 0.32); border-color: rgba(255, 80, 80, 0.5); }
 #touch .gas { width: clamp(70px, 19vh, 100px); height: clamp(104px, 33vh, 170px); background: rgba(40, 170, 90, 0.3); border-color: rgba(90, 230, 140, 0.5); }
 #touch.autogas .gas { display: none; }

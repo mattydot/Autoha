@@ -161,27 +161,90 @@ export class Haulage {
 }
 
 /* ------------------------------ DRIFT ------------------------------ */
+const GATE = { mat: null, pole: null };
 export class Drift {
-  constructor() { this.msgs = []; this.reset(); }
-  reset() { this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; }
+  constructor() { this.msgs = []; this.zones = []; this.reset(); }
+  reset() { this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; this.signed = 0;
+    for (const z of this.zones) z.gate?.parent?.remove(z.gate); this.zones = []; this.scanI = 0; this.C = null; this.banked = 0; this.idle = 0; this.low = 0; this.hint = ''; this.hintT = 0; this.zoneN = 0; this.failed = false; }
   /** a hit or leaving the road: the drift being built is lost */
-  fail() { if (this.cur > 0) this.msgs.push({ title: 'DRIFT VERLOREN', sub: `−${Math.round(this.cur)}`, kind: 'bad' }); this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; }
-  update(dt, veh) {
+  fail() { if (this.cur > 0) this.msgs.push({ title: 'DRIFT VERLOREN', sub: `−${Math.round(this.cur)}`, kind: 'bad' }); this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.failed = true;
+    const z = this._zone(); if (z) z.hit = true; }
+  _say(h, t = 2.6) { if (this.hint === h && this.hintT > 0) return; this.hint = h; this.hintT = t; }
+  // drift zones: bends tight enough to slide through, found on the road ahead and marked with a gate
+  _scan() {
+    const C = this.C, P = C.path; let i = Math.max(this.scanI, C.loc.i + 10);
+    while (i < P.n - 8) {
+      if (Math.abs(P.K[i]) > 1 / 130) {
+        let j = i, quiet = 0; while (j < P.n - 2 && quiet < 6 && P.D[j] - P.D[i] < 320) { quiet = Math.abs(P.K[j]) > 1 / 200 ? 0 : quiet + 1; j++; }
+        if (j >= P.n - 2) break;   // not generated far enough yet
+        const b = j - quiet; if (P.D[b] - P.D[i] >= 32 && (!this.zones.length || P.D[i] - this.zones[this.zones.length - 1].Db > 120)) this._addZone(Math.max(0, i - 3), b + 2);
+        i = j;
+      } else i++;
+    }
+    this.scanI = i;
+  }
+  _addZone(a, b) {
+    const C = this.C, P = C.path, z = { a, b, Da: P.D[a], Db: P.D[b], t: 0, dtime: 0, ang: 0, spd: 0, off: 0, hit: false, done: false, n: ++this.zoneN };
+    if (!GATE.mat) {
+      GATE.mat = new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
+        for (let k = 0; k < 32; k++) { g.fillStyle = k % 2 ? '#111' : '#fff'; g.fillRect(k * 16, 0, 16, 8); g.fillStyle = k % 2 ? '#fff' : '#111'; g.fillRect(k * 16, 56, 16, 8); }
+        g.fillStyle = '#e8172a'; g.fillRect(0, 8, 512, 48); g.fillStyle = '#fff'; g.font = 'bold 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DRIFT ZONE · JUDGES', 256, 33);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), side: THREE.DoubleSide });
+      GATE.pole = new THREE.MeshStandardMaterial({ color: 0xe8172a, roughness: 0.5 });
+    }
+    const g = new THREE.Group(), w = 4.25 * 2 + 3;
+    for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.2, 8), GATE.pole); p.position.set(sd * w / 2, 2.6, 0); g.add(p); }
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), GATE.mat); ban.position.y = 5.0; g.add(ban);
+    const v = P.at(a, 0); g.position.copy(v); g.rotation.y = -P.heading(a); C.group.add(g); z.gate = g;
+    this.zones.push(z);
+  }
+  _zone() { const C = this.C; if (!C) return null; const d = C.loc.along; return this.zones.find((z) => !z.done && d >= z.Da && d <= z.Db) || null; }
+  _judge(z) {
+    z.done = true; if (z.t < 0.5) return;
+    const frac = z.dtime / z.t, ang = z.ang / Math.max(z.dtime, 0.01), kmh = z.spd / z.t * 3.6, j = () => (Math.random() - 0.5) * 0.8;
+    if (frac < 0.15) { this.msgs.push({ title: 'ZONE · NO SCORE', sub: 'the judges wanted to see a slide', kind: 'bad' }); return; }
+    const sc = [clamp((ang - 10) / 38 * 10 + j(), 0, 10), clamp(frac * 11 - z.off / z.t * 12 - (z.hit ? 4 : 0) + j(), 0, 10), clamp(kmh / 70 * 10 * (0.4 + 0.6 * frac) + j(), 0, 10)].map((x) => Math.round(x * 10) / 10);
+    const sum = sc[0] + sc[1] + sc[2], pts = Math.round(sum * sum * 12);
+    this.total += pts; this.clock += 4;
+    this.msgs.push({ title: `${sum >= 26 ? 'PERFECT ZONE' : sum >= 20 ? 'GREAT ZONE' : 'ZONE'} · ${sc.map((x) => x.toFixed(1)).join(' · ')}`, sub: `angle · line · style · +${pts} · +4 s`, kind: 'good', pts });
+  }
+  update(dt, veh, C = null) {
     this.clock -= dt;
+    if (C && C !== this.C) { this.C = C; this.scanI = 0; }
     const sp = veh.speed, beta = Math.asin(clamp(veh.w / Math.max(sp, 1), -1, 1)), deg = Math.abs(beta) * 57.3;
-    this.angle = deg;
+    this.angle = deg; this.signed = sp > 3 ? beta * 57.3 : 0;
     const drifting = sp > 9 && deg > 12 && deg < 100 && !veh.rolling;
     if (drifting) { this.cur += dt * sp * Math.min(deg, 60) * 0.6 * (1 + this.chain * 0.5); this.dt += dt; this.grace = 1.1; }
     else if (this.cur > 0) {
       this.grace -= dt;
       if (this.grace <= 0) {   // drift over: bank it; a short one does not count towards the chain
         const pts = Math.round(this.cur);
-        if (this.dt > 0.7) { this.total += pts; this.best = Math.max(this.best, pts); this.chain = Math.min(5, this.chain + 1); this.clock += Math.min(4, pts / 1500);
+        if (this.dt > 0.7) { this.total += pts; this.best = Math.max(this.best, pts); this.chain = Math.min(5, this.chain + 1); this.clock += Math.min(4, pts / 1500); this.banked++;
           this.msgs.push({ title: pts > 6000 ? 'MEGA DRIFT!' : pts > 2500 ? 'GREAT DRIFT' : 'DRIFT', sub: `+${pts}${this.chain > 1 ? ` · ×${(1 + (this.chain - 1) * 0.5).toFixed(1)} chain` : ''}`, kind: 'good', pts }); }
         else this.chain = 0;
         this.cur = 0; this.dt = 0;
       }
     } else if (sp > 9) { this.grace -= dt; if (this.grace < -2.5) this.chain = 0; }
+    // the guide: what to try next, from what the car is doing
+    this.hintT -= dt; if (this.hintT <= 0) this.hint = '';
+    this.idle = !drifting && sp > 11 ? this.idle + dt : 0; this.low = drifting && deg < 20 ? this.low + dt : 0;
+    const learning = this.banked < 6;
+    if (this.failed) { this.failed = false; this._say('Countersteer: steer the way the tail slides', 3); }
+    else if (drifting && deg > 68) this._say('Too much angle: ease off the gas, countersteer', 1.5);
+    else if (learning && this.low > 0.8) this._say('Hold the gas to swing the tail wider');
+    else if (learning && this.idle > 4) { this._say('Into a bend: tap HANDBRAKE and steer in', 3.5); this.idle = 0; }
+    else if (learning && drifting && deg > 25 && deg < 60 && this.dt > 1.2) this._say('Good angle, hold it!', 1.5);
+    // zones
+    if (this.C) {
+      this._scan(); const z = this._zone();
+      if (z) { if (!z.t) this.msgs.push({ title: 'DRIFT ZONE', sub: 'three judges are watching', kind: '' });
+        z.t += dt; z.spd += sp * dt; if (drifting) { z.dtime += dt; z.ang += Math.min(deg, 70) * dt; } if (Math.abs(this.C.loc.lat) > 4.75) z.off += dt; }
+      const here = this.C.loc.along;
+      for (const q of this.zones) if (!q.done && here > q.Db) this._judge(q);
+      for (const q of this.zones) if (q.gate && here > q.Db + 300) { q.gate.parent?.remove(q.gate); q.gate = null; }
+      this.zones = this.zones.filter((q) => q.gate || !q.done);
+      if (z) return { title: `DRIFT ZONE · ${Math.round(z.dtime / Math.max(z.t, 0.01) * 100)}% sliding`, sub: `${Math.round(deg)}° · ${Math.max(0, Math.round(z.Db - here))} m · ${Math.max(0, Math.ceil(this.clock))} s`, bar: clamp((here - z.Da) / (z.Db - z.Da), 0, 1), kind: 'escort' };
+    }
     return { title: this.cur > 0 ? `DRIFT ${Math.round(this.cur)}` : `DRIFT · ${Math.round(this.total).toLocaleString('en')}`, sub: `${Math.round(deg)}° · ×${(1 + this.chain * 0.5).toFixed(1)} · ${Math.max(0, Math.ceil(this.clock))} s`, bar: Math.max(0, this.clock) / 120, kind: this.cur > 0 ? 'race' : this.clock < 15 ? 'warn' : 'escort' };
   }
 }

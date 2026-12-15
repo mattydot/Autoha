@@ -228,7 +228,7 @@ function restoreAutobahn() { document.body.classList.remove('course');
 }
 function startRun() {
   replay.clear();
-  { const sp = document.querySelector('#touch .brake span'); if (sp) sp.textContent = t(gameMode === 'land' && variant === 'drift' ? 'HANDBRAKE' : 'BRAKE'); }   // in Drift the brake is the handbrake
+  { const sp = document.querySelector('#touch .brake span'); if (sp) { const hb = gameMode === 'land' && variant === 'drift'; sp.textContent = t(hb ? 'HANDBRAKE' : 'BRAKE'); sp.classList.toggle('long', hb); } }   // in Drift the brake is the handbrake
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
@@ -843,7 +843,7 @@ function courseRules(dt) {
   } else {
     const lim = c.limit(); run.limit = lim;
     if (variant === 'drift') {   // drift mode: only sliding scores
-      run.event = run.wreckT <= 0 && !run.doneT ? drift.update(dt, veh) : null;
+      run.event = run.wreckT <= 0 && !run.doneT ? drift.update(dt, veh, c) : null;
       for (const m of drift.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
       if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
     } else if (variant === 'taxi') {   // taxi: only fares pay
@@ -1140,8 +1140,12 @@ function updateHUD() {
   document.querySelector('.speed').classList.toggle('over', !!over);
   setText('h-clock', sky.clockString()); const w = WEATHERS[sky.weather]; setText('h-weather', `${w.icon} ${t(w.label)}`);
   $('touch').querySelector('.recover').classList.toggle('hidden', !(run.recoverT > 1.2));
-  const slip = $('h-slip'); slip.classList.toggle('hidden', !(veh.sliding || veh.onSlick) || veh.rolling);
+  const slip = $('h-slip'); slip.classList.toggle('hidden', !(veh.sliding || veh.onSlick) || veh.rolling || (variant === 'drift' && gameMode === 'land'));
   setText('h-slip', t(veh.onSlick ? (world.spills.find((s) => s.kind === 'oil') ? 'ÖL!' : 'GLATT!') : 'SLIDE'));
+  // drift guide: the slip angle on a dial (green between 25° and 60°) and a hint underneath
+  const dm = $('h-dmeter'), dOn = variant === 'drift' && course && mode === 'play'; dm.classList.toggle('hidden', !dOn);
+  if (dOn) { const a = clamp(drift.signed, -90, 90); $('h-dneedle').setAttribute('transform', `rotate(${a.toFixed(1)} 60 60)`); setText('h-dangle', `${Math.round(Math.abs(a))}°`);
+    dm.classList.toggle('good', Math.abs(a) >= 25 && Math.abs(a) <= 60); setText('h-dhint', drift.hint ? t(drift.hint) : ''); }
   // police pill
   const pol = $('h-police'); pol.classList.toggle('hidden', !police.active);
   // Autobahn event and slipstream pills
