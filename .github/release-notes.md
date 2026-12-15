@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.16.1**
+
+- **Less blocky buildings** in villages, towns and the Taxi city:
+  - window sills and lintels that stick out from the wall
+  - ledges between floors, a cornice under the roof, and stone corners
+  - bay windows on some town houses, and a stepped-back top floor with a terrace on some city blocks
+  - windows and frames catch the light as if set into the wall
+
 **New in 1.16.0**
 
 - **Taxi in the city**: Taxi now drives through a busy, colourful city, with stretches of country road between the districts.

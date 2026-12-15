@@ -100,6 +100,23 @@ const WALLS = ['#f2ead8', '#efe3c4', '#f6f1e6', '#e9d9b8', '#dfe6e8', '#f0dcc8',
 const ROOFS = ['#8c3a24', '#7a2e1c', '#a24a2a', '#4a4c52', '#5a2a1e'];
 const SHUTTERS = [null, null, '#3e5a3a', '#6a4a2a', '#3a4a6a', '#7a2a24'];
 
+
+// relief on a flat facade, so a house is not just a painted box: sills under the windows, a lintel over
+// them, ledges between floors, corner stones and a cornice under the roof. `wins` lists window centres
+// (x, bottom y) in metres on the front face (local z = +d/2); everything is baked with the house.
+const RELIEF = {};
+function trimMat(col) { const k = col; return RELIEF[k] || (RELIEF[k] = new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.85 })); }
+function relief(g, { w, d, y0, h, wins, ww = 0.95, wh = 1.3, floorsY = [], trim = '#e8e2d4', corners = true, cornice = true, sides = false }) {
+  const m = trimMat(trim), z = d / 2, add = (bw, bh, bd, x, y, zz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m); o.position.set(x, y, zz); g.add(o); };
+  for (const [x, yb] of wins) { add(ww + 0.24, 0.09, 0.22, x, y0 + yb - 0.05, z + 0.1); add(ww + 0.16, 0.14, 0.1, x, y0 + yb + wh + 0.09, z + 0.05); }
+  for (const y of floorsY) add(w + 0.06, 0.16, 0.16, 0, y0 + y, z + 0.07);
+  if (corners) for (const sx of [-1, 1]) { for (let y = 0.4; y < h - 0.3; y += 0.7) add(0.36 + (Math.round(y / 0.7) % 2) * 0.18, 0.32, 0.08, sx * (w / 2 - 0.15), y0 + y, z + 0.03);   // quoins, alternating long and short
+    if (sides) for (let y = 0.4; y < h - 0.3; y += 0.7) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.36 + (Math.round(y / 0.7) % 2) * 0.18), m); o.position.set(sx * (w / 2 + 0.03), y0 + y, z - 0.15); g.add(o); } }
+  if (cornice) { add(w + 0.3, 0.22, 0.34, 0, y0 + h - 0.12, z + 0.12); add(w + 0.16, 0.14, 0.2, 0, y0 + h - 0.32, z + 0.06); }
+}
+// lets the light catch the painted windows and frames as if they were set into the wall
+function bumpy(mat, k = 0.035) { if (mat.map) { mat.bumpMap = mat.map; mat.bumpScale = k; } return mat; }
+
 // roof: a gable prism with an overhang; caps (gable walls) get the wall material, slopes the tiles
 function gableRoof(w, d, h, wallMat, roofMat, over = 0.5) {
   const sh = new THREE.Shape(); sh.moveTo(-w / 2 - over, -0.05); sh.lineTo(w / 2 + over, -0.05); sh.lineTo(0, h); sh.closePath();
@@ -138,7 +155,11 @@ export class Village {
     const side = new THREE.MeshStandardMaterial({ map: facade(wall, d, h, floors, { shutter, fachwerk: fach }), roughness: 0.9 });
     const gableWall = new THREE.MeshStandardMaterial({ color: fach ? 0xf0ebe0 : new THREE.Color(wall), roughness: 0.9 });
     const roof = this.roofMats[i % this.roofMats.length], base = new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.95 });
+    bumpy(front); bumpy(back); bumpy(side);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, base, base, front, back]); body.position.y = h / 2 + 0.25; g.add(body);
+    if (!fach) { const cols = Math.max(1, Math.round(w / 2.6)), fh = h / floors, wins = [], door = Math.min(1, Math.round(w / 2.6) - 1);
+      for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) if (!(f === 0 && c === door)) wins.push([(c + 0.5) * w / cols - w / 2, (f + 1) * fh - (fh - 1.25) * 0.45 - 1.25]);
+      relief(g, { w, d, y0: 0.25, h, wins, wh: 1.25, floorsY: floors > 1 ? [fh] : [], trim: i % 2 ? '#ebe5d8' : '#d8cfbe', cornice: false }); }
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 2.35, d + 0.1), base); plinth.position.y = -0.83; g.add(plinth);
     const rh = fach ? rand(4.5, 5.5) : rand(3.6, 5), r = gableRoof(d, w, rh, gableWall, roof, 0.55); r.rotation.y = Math.PI / 2; r.position.y = h + 0.25; g.add(r);
     const chim = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.8, 0.6), new THREE.MeshStandardMaterial({ color: 0x9a4a32, roughness: 0.9 })); chim.position.set(w * 0.22, h + rh * 0.7, d * 0.12); g.add(chim);
@@ -181,8 +202,16 @@ export class Village {
     const wm = new THREE.MeshStandardMaterial({ color: new THREE.Color(fach ? '#f0ebe0' : wall), roughness: 0.92 });
     const backM = new THREE.MeshStandardMaterial({ map: facade(fach ? '#f4efe4' : wall, w, h, floors + 1, { fachwerk: fach }), roughness: 0.9 });
     const base = new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.95 }), roof = this.roofMats[(i + 1) % this.roofMats.length];
+    bumpy(front); bumpy(backM);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wm, wm, base, base, front, backM]); body.position.y = h / 2 + 0.15; g.add(body);
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 2.3, d + 0.05), base); plinth.position.y = -0.98; g.add(plinth);
+    { const cols = Math.max(2, Math.round(w / 2.4)), wins = [], erker = i % 4 === 3 && floors >= 2; for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) wins.push([(c + 0.5) * w / cols - w / 2, gH + f * uH + (uH - 1.35) * 0.5]);
+      if (!fach) relief(g, { w, d, y0: 0.15, h, wins: erker ? wins.filter(([x]) => Math.abs(x) > 1.4) : wins, ww: 0.9, wh: 1.35, floorsY: [gH, ...Array.from({ length: floors - 1 }, (_, f) => gH + (f + 1) * uH)], trim: i % 3 ? '#efe9dc' : '#cfc4ae', cornice: !gableFront });
+      if (erker) {   // an oriel: a bay window over two floors, with its own little roof
+        const ew = 2.6, eh = uH * 2 - 0.3, ey = gH + 0.4 + eh / 2 + 0.15, em = new THREE.MeshStandardMaterial({ map: canvasTex(80, 120, (q, W, H) => { plaster(q, W, H, fach ? '#f4efe4' : wall); window_(q, 14, 14, W - 28, H * 0.36, null); window_(q, 14, H * 0.55, W - 28, H * 0.36, null); }), roughness: 0.85 });
+        const ek = new THREE.Mesh(new THREE.BoxGeometry(ew, eh, 0.9), [em, em, base, base, em, em]); ek.position.set(0, ey, d / 2 + 0.45); g.add(ek);
+        const er = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 1.0, 0.7, 4, 1), roof); er.rotation.y = Math.PI / 4; er.scale.set(ew / 1.4, 1, 0.9 / 1.4); er.position.set(0, ey + eh / 2 + 0.35, d / 2 + 0.45); g.add(er);
+        const eb = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.05, 0.6, 4, 1), base); eb.rotation.y = Math.PI / 4; eb.scale.set(ew / 1.4, 1, 0.9 / 1.4); eb.position.set(0, ey - eh / 2 - 0.3, d / 2 + 0.45); g.add(eb); } }
     if (gableFront) {   // Giebelhaus: the gable faces the street, with an attic window
       const rh = w * rand(0.55, 0.75), r = gableRoof(w, d, rh, wm, roof, 0.35); r.position.y = h + 0.15; g.add(r);
       const aw = new THREE.MeshStandardMaterial({ map: canvasTex(60, 80, (q, W, H) => { window_(q, 8, 8, W - 16, H - 20, null); }), roughness: 0.6 });
@@ -249,8 +278,16 @@ export class Village {
     const front = new THREE.MeshStandardMaterial({ map: townFront(wall, w, gH, uH, floors, shop, { shutter: i % 3 === 0 ? SHUTTERS[(i % 4) + 2] : null, flowers: i % 2 === 0, doorL: i % 2, frame: i % 5 === 0 ? '#2a2a2a' : '#f4f2ec', base: pick(['#3a3a3a', '#5a4a3a', '#2a3a4a', '#d8d0c0']) }), roughness: 0.85 });
     const wm = new THREE.MeshStandardMaterial({ color: new THREE.Color(wall), roughness: 0.9 }), base = new THREE.MeshStandardMaterial({ color: 0x6a665e, roughness: 0.95 });
     const backM = new THREE.MeshStandardMaterial({ map: facade(wall, w, h, floors + 1, {}), roughness: 0.9 });
+    bumpy(front); bumpy(backM);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wm, wm, base, base, front, backM]); body.position.y = h / 2 + 0.15; g.add(body);
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 2.3, d + 0.05), base); plinth.position.y = -0.98; g.add(plinth);
+    { const cols = Math.max(2, Math.round(w / 2.4)), wins = []; for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) wins.push([(c + 0.5) * w / cols - w / 2, gH + f * uH + (uH - 1.35) * 0.5]);
+      const trim = new THREE.Color(wall).lerp(new THREE.Color('#ffffff'), 0.55).getStyle();
+      relief(g, { w, d, y0: 0.15, h, wins, ww: 0.9, wh: 1.35, floorsY: [gH, gH + uH * 2], trim, cornice: i % 3 !== 1 });
+      if (i % 3 === 0) {   // a stepped-back top floor with a terrace railing
+        const tw = w - 1.6, th = 2.8, tm = new THREE.MeshStandardMaterial({ map: canvasTex(Math.round(tw * 30), 84, (q, W, H) => { plaster(q, W, H, '#f2efe8'); const n = Math.max(2, Math.round(tw / 2)); for (let k = 0; k < n; k++) window_(q, (k + 0.5) * W / n - 16, 16, 32, 48, null, '#2a2a2a'); }), roughness: 0.85 });
+        const top = new THREE.Mesh(new THREE.BoxGeometry(tw, th, d - 2.4), [wm, wm, base, base, tm, wm]); top.position.set(0, h + 0.15 + th / 2 + 0.6, -1.2); g.add(top);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.5, 0.25, d - 1.9), base); lid.position.set(0, h + 0.75 + th + 0.12, -1.2); g.add(lid); } }
     if (i % 3 === 1) { const rh = 3.2, r = gableRoof(d, w, rh, wm, this.roofMats[(i + 2) % this.roofMats.length], 0.2); r.rotation.y = Math.PI / 2; r.position.y = h + 0.15; g.add(r); }   // mansard-ish
     else { const par = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.8, d + 0.3), new THREE.MeshStandardMaterial({ color: new THREE.Color(wall).multiplyScalar(0.8), roughness: 0.9 })); par.position.y = h + 0.5; g.add(par);
       const top = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.2, d - 0.4), base); top.position.y = h + 0.7; g.add(top);
