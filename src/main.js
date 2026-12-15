@@ -855,6 +855,9 @@ function courseRules(dt) {
       run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null; if (!taxi.active) run.event = null;
       for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
     }
+    for (const e of ev) if (e.type === 'redlight' || e.type === 'zebra') {   // city junctions: a ticket, and the passenger notices
+      const fine = e.type === 'redlight' ? 250 : 300; run.score = Math.max(0, run.score - fine); run.fines++; audio.blitz(); haptic(60); taxi.hit(2.9);
+      toast(e.type === 'redlight' ? t('RED LIGHT') : t('ZEBRA CROSSING'), `${t(e.type === 'redlight' ? 'Flashed at the junction' : 'Stop for people crossing')} · −${fine}`, 'bad'); }
     for (const e of ev) { if (e.type === 'village') toast(e.name.toUpperCase(), t('Ortseingang'), ''); if (e.type === 'hairpin' && veh.speed * KMH > 35 && run.wreckT <= 0) { run.score += 250; run.kehren = (run.kehren || 0) + 1; toast('KEHRE', '+250', 'good'); } }
     for (const p of c.passes(veh)) {
       if (run.wreckT > 0 || p.gap < 0.02 || variant === 'drift') continue;
