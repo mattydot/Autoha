@@ -1,5 +1,15 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.16.0**
+
+- **Taxi in the city**: Taxi now drives through a busy, colourful city, with stretches of country road between the districts.
+  - Streets of 4–6 storey buildings in bright colours, with shops, awnings, balconies and neon signs.
+  - People on the pavements, trees in planters, café tables, and bunting strung across the street.
+  - Market squares with stalls, cafés and crowds.
+- **Convoy is harder**: the leader drives faster (up to nearly your car's top speed), changes pace and lanes more often, cuts through traffic and barely waits. You lose him after 5 seconds more than 250 m back.
+- **Drift**: flick the wheel on the throttle to kick the tail out. The throttle now sets the angle: more gas swings the tail wider, lifting straightens the car. Slides keep their speed better, the handbrake slows you less, and scraping a wall does less damage.
+- **Pop-ups** like NEAR MISS are smaller and sit on the left, so they no longer cover the road. The SLIDE warning moved to the right.
+
 **New in 1.15.0**
 
 - **Convoy turned around**: now you are the one in the convoy. Follow your crew's leader (green marker) 12 km down the Autobahn to the meet.

@@ -91,6 +91,11 @@ function awningTex(a, b) { return canvasTex(128, 64, (g, w, h) => { for (let x =
 const AWNINGS = [['#b0242a', '#f2eee4'], ['#1e5a3a', '#f2eee4'], ['#24407a', '#e8e4da'], ['#c87a1e', '#f4ead0'], ['#5a2a4a', '#efe4e8']];
 const TOWN_WALLS = ['#e8d6b0', '#d9c2a0', '#f0e6d2', '#c9d6dc', '#e6c4b0', '#f2dca8', '#d8dcc0', '#ead2c8', '#c8b49a', '#f4f0e6'];
 
+const CITY_WALLS = ['#e8a33a', '#d9583b', '#2f8f8a', '#e7c94a', '#c94f7c', '#6fb3d9', '#9bc46a', '#f2efe6', '#e07a5f', '#5a7fbf', '#f4b6a6', '#3d9970', '#f0d9a0', '#b56ad1'];
+const NEON = [['BAR', '#ff3fa4'], ['KEBAB', '#ffd23a'], ['PIZZA', '#ff5a3a'], ['KINO', '#39d6ff'], ['HOTEL', '#7aff6a'], ['CLUB', '#c45aff'], ['SUSHI', '#ff6ad5'], ['BURGER', '#ffb03a'], ['DÖNER', '#ffe14a'], ['TAXI', '#ffd400']];
+function neonTex(text, col) { return canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#16121c'; g.fillRect(0, 0, w, h); g.strokeStyle = col; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
+  g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col; g.font = `bold 54px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3, w - 30); }); }
+
 const WALLS = ['#f2ead8', '#efe3c4', '#f6f1e6', '#e9d9b8', '#dfe6e8', '#f0dcc8', '#e8e0d0', '#f3e7b8'];
 const ROOFS = ['#8c3a24', '#7a2e1c', '#a24a2a', '#4a4c52', '#5a2a1e'];
 const SHUTTERS = [null, null, '#3e5a3a', '#6a4a2a', '#3a4a6a', '#7a2a24'];
@@ -122,7 +127,6 @@ export class Village {
     this.roofMats = ROOFS.map((c) => snowy(new THREE.MeshStandardMaterial({ map: roofTex(c), roughness: 0.8 }), 0.95));
     this.templates = []; for (let i = 0; i < 10; i++) this.templates.push(this._house(i));
     this.church = this._church();
-    this.towns = []; for (let i = 0; i < 14; i++) this.towns.push(this._townHouse(i));
     this.F = this._furniture();
   }
 
@@ -237,8 +241,70 @@ export class Village {
       sign.position.set(2.0, 2.6, 0.5); g.add(sign); const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), metal); sp.position.set(2.0, 1.3, 0.5); g.add(sp); F.busStop = bake(g); }
     return F;
   }
+
+  // city blocks: 4-6 storeys in strong colours, shops below, flat roofs with a parapet or a mansard, some with a neon sign
+  _cityHouse(i) {
+    const g = new THREE.Group(), floors = 3 + (i % 4), w = rand(8, 12), d = 13, gH = 4.0, uH = 3.0, h = gH + uH * floors;
+    const wall = CITY_WALLS[i % CITY_WALLS.length], shop = SHOPS[(i * 5 + 3) % SHOPS.length];
+    const front = new THREE.MeshStandardMaterial({ map: townFront(wall, w, gH, uH, floors, shop, { shutter: i % 3 === 0 ? SHUTTERS[(i % 4) + 2] : null, flowers: i % 2 === 0, doorL: i % 2, frame: i % 5 === 0 ? '#2a2a2a' : '#f4f2ec', base: pick(['#3a3a3a', '#5a4a3a', '#2a3a4a', '#d8d0c0']) }), roughness: 0.85 });
+    const wm = new THREE.MeshStandardMaterial({ color: new THREE.Color(wall), roughness: 0.9 }), base = new THREE.MeshStandardMaterial({ color: 0x6a665e, roughness: 0.95 });
+    const backM = new THREE.MeshStandardMaterial({ map: facade(wall, w, h, floors + 1, {}), roughness: 0.9 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wm, wm, base, base, front, backM]); body.position.y = h / 2 + 0.15; g.add(body);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 2.3, d + 0.05), base); plinth.position.y = -0.98; g.add(plinth);
+    if (i % 3 === 1) { const rh = 3.2, r = gableRoof(d, w, rh, wm, this.roofMats[(i + 2) % this.roofMats.length], 0.2); r.rotation.y = Math.PI / 2; r.position.y = h + 0.15; g.add(r); }   // mansard-ish
+    else { const par = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.8, d + 0.3), new THREE.MeshStandardMaterial({ color: new THREE.Color(wall).multiplyScalar(0.8), roughness: 0.9 })); par.position.y = h + 0.5; g.add(par);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.2, d - 0.4), base); top.position.y = h + 0.7; g.add(top);
+      if (i % 2 === 0) { const tank = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, 2), base); tank.position.set(-w * 0.2, h + 1.6, -d * 0.2); g.add(tank); } }
+    // balconies on the upper floors
+    if (i % 2 === 1) { const rail = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.5, roughness: 0.5 });
+      for (let f = 1; f < floors; f++) { const y = gH + f * uH + 0.15; const slab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.15, 1.1), base); slab.position.set(0, y, d / 2 + 0.55); g.add(slab);
+        const r = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.9, 0.05), rail); r.position.set(0, y + 0.5, d / 2 + 1.08); g.add(r); } }
+    if (i % 3 !== 2) { const [a, b] = AWNINGS[(i + 1) % AWNINGS.length], am = new THREE.MeshStandardMaterial({ map: awningTex(a, b), roughness: 0.85, side: THREE.DoubleSide });
+      const aw = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.8, 1.7), am); aw.rotation.x = -Math.PI / 2 + 0.55; aw.position.set(0, gH - 0.35, d / 2 + 0.72); g.add(aw); }
+    if (i % 2 === 0) {   // a glowing sign sticking out over the pavement
+      const [txt, col] = NEON[(i / 2 | 0) % NEON.length], nm = new THREE.MeshStandardMaterial({ map: neonTex(txt, col), emissive: 0xffffff, emissiveMap: neonTex(txt, col), emissiveIntensity: 0.9, roughness: 0.4, side: THREE.DoubleSide });
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), nm); sg.rotation.y = Math.PI / 2; sg.position.set(w / 2 - 0.6, gH + uH * 0.8, d / 2 + 1.3); g.add(sg); }
+    const b = bake(g); b.userData.w = w; b.userData.d = d; return b;
+  }
+  // people standing on the pavement, café tables with umbrellas, market stalls and bunting over the street
+  _cityBits() {
+    const F = this.F, skin = [0xf1c7a3, 0xd9a47c, 0xa8724e, 0x6e4a32].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+    const cloth = [0xd93b3b, 0x2f7fd9, 0x3bb36a, 0xf2c84a, 0x8a4ad9, 0xf28a3b, 0x222222, 0xeeeeee, 0x1f9aa8, 0xe85a9a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+    const jeans = new THREE.MeshStandardMaterial({ color: 0x2a3a5a, roughness: 0.9 });
+    F.peds = []; for (let k = 0; k < 8; k++) { const g = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+      const legs = k % 3 === 0 ? cloth[(k + 4) % cloth.length] : jeans; for (const x of [-0.1, 0.1]) add(new THREE.BoxGeometry(0.14, 0.85, 0.16), legs, x, 0.43, 0);
+      add(new THREE.BoxGeometry(0.42, 0.62, 0.24), cloth[k % cloth.length], 0, 1.16, 0); add(new THREE.SphereGeometry(0.13, 8, 6), skin[k % 4], 0, 1.6, 0);
+      for (const x of [-0.27, 0.27]) add(new THREE.BoxGeometry(0.1, 0.55, 0.12), k % 2 ? cloth[k % cloth.length] : skin[k % 4], x, 1.12, 0);
+      if (k % 4 === 1) add(new THREE.BoxGeometry(0.3, 0.35, 0.12), cloth[(k + 2) % cloth.length], 0.3, 0.8, 0);   // a shopping bag
+      F.peds.push(bake(g)); }
+    { const g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.5, roughness: 0.5 }), wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.8 });
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 12), wood); top.position.y = 0.75; g.add(top); const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 6), metal); leg.position.y = 0.37; g.add(leg);
+      for (const a of [0, 2.1, 4.2]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4), metal); ch.position.set(Math.sin(a) * 0.75, 0.22, Math.cos(a) * 0.75); g.add(ch); }
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), metal); pole.position.y = 1.2; g.add(pole);
+      for (let k = 0; k < 2; k++) { const um = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.5, 8, 1, true), new THREE.MeshStandardMaterial({ color: k ? 0xf2eee4 : 0xc8242a, roughness: 0.8, side: THREE.DoubleSide })); um.position.y = 2.45; um.rotation.y = k * Math.PI / 8; um.scale.set(1 - k * 0.02, 1, 1 - k * 0.02); if (k) break; g.add(um); }
+      F.cafe = bake(g); }
+    F.stalls = AWNINGS.map(([a, b]) => { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.85 }), am = new THREE.MeshStandardMaterial({ map: awningTex(a, b), roughness: 0.85, side: THREE.DoubleSide });
+      const table = new THREE.Mesh(new THREE.BoxGeometry(3, 0.9, 1.2), wood); table.position.y = 0.45; g.add(table);
+      for (let q = 0; q < 6; q++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.35), new THREE.MeshStandardMaterial({ color: pick([0xe8402a, 0xf2a32a, 0x5ab83a, 0xf2e04a, 0x8a3ab8]), roughness: 0.7 })); f.position.set(-1.2 + q * 0.48, 1.0, 0.1); g.add(f); }
+      for (const x of [-1.45, 1.45]) for (const z of [-0.55, 0.55]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), wood); p.position.set(x, 1.2, z); g.add(p); }
+      const roof = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.8), am); roof.rotation.x = -Math.PI / 2 + 0.25; roof.position.y = 2.45; g.add(roof); return bake(g); });
+    // bunting: a line across the street with little coloured pennants; spans 2*half metres along local x
+    F.bunting = (half) => { const g = new THREE.Group(), line = new THREE.Mesh(new THREE.BoxGeometry(half * 2, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0x222222 })); line.position.y = 6.5; g.add(line);
+      const cols = [0xe8402a, 0xf2c84a, 0x2f7fd9, 0x3bb36a, 0xe85a9a, 0xffffff]; const tri = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.2, 0, 0), new THREE.Vector3(0.2, 0, 0), new THREE.Vector3(0, -0.45, 0)]); tri.computeVertexNormals();
+      for (let x = -half + 0.5, k = 0; x < half - 0.3; x += 0.9, k++) { const sag = 0.6 * (1 - (x / half) ** 2); const m = new THREE.Mesh(tri, this._pen || (this._pen = cols.map((c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })))[k % cols.length]); m.position.set(x, 6.5 - sag, 0); g.add(m); }
+      line.scale.y = 1; return g; };
+    // a tall street tree in a planter (on the pavement, behind the kerb)
+    { const g = new THREE.Group(), planter = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 1.2), new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.9 })); planter.position.y = 0.25; g.add(planter); const t = F.streetTree.clone(); t.position.y = 0.3; t.scale.setScalar(1.25); g.add(t); F.planter = bake(g); }
+  }
+  // built on first use: only the country road needs them, and they cost texture memory
+  get towns() { if (!this._towns) { this._towns = []; for (let i = 0; i < 14; i++) this._towns.push(this._townHouse(i)); } return this._towns; }
+  get cities() { if (!this._cities) { this._cities = []; for (let i = 0; i < 16; i++) this._cities.push(this._cityHouse(i)); this._cityBits(); } return this._cities; }
+  cityHouse() { return pick(this.cities).clone(); }
   townHouse() { return pick(this.towns).clone(); }
-  item(k) { return this.F[k].clone(); }
+  item(k) { if (k === 'cafe' || k === 'planter') this.cities; return this.F[k].clone(); }
+  ped() { this.cities; return pick(this.F.peds).clone(); }
+  stall() { this.cities; return pick(this.F.stalls).clone(); }
+  bunting(half) { this.cities; return this.F.bunting(half); }
   house() { return pick(this.templates).clone(); }
   churchMesh() { return this.church.clone(); }
 }

@@ -291,7 +291,7 @@ async function startCourse() {
     }
   }
   const race = kind === '1' || kind === 'cup';
-  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : country.start();
+  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.cityMode = variant === 'taxi', country.start());
   if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
   veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
@@ -752,6 +752,7 @@ function coursePhysics(dt, driving) {
 }
 function hurt(dv, what, cap = 100) {
   if (variant === 'drift' && dv > 1) drift.fail();
+  if (variant === 'drift') dv *= 0.6;   // sliding means scraping walls now and then: the car takes it better here
   taxi.hit(dv);
   if (run.wreckT > 0 && what !== 'car') return;
   if (course === track && track.finished) return;   // past the flag: a bump on the slowing-down lap does not wreck the car

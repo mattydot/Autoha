@@ -33,7 +33,7 @@ export const DRIFT = { rear: 0.12, cg: 1, split: 0.1, spin: 0.3 };
 // and speed (rad/s), auto counter-steer share, wheelspin (where it starts and how far the engine can push
 // past the rear's grip, how much side grip it takes), handbrake side-grip loss, speed kept in a slide,
 // yaw damping, and the angle (rad) past which the car is helped back before it spins
-export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 0.9, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.45, yawDamp: 1.2, spinAt: 0.8, catchK: 3 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
+export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 0.9, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.65, yawDamp: 1.2, spinAt: 0.8, catchK: 3, keepLift: 0.3, thrYaw: 0.8, flick: 1, hbDrag: 0.55 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
 export class Vehicle {
   constructor(spec) { this.events = []; this.setSpec(spec); this.reset(0, 0, 0); }
 
@@ -126,8 +126,8 @@ export class Vehicle {
     let FxF = Fdrive * split, FxR = Fdrive > 0 ? Math.min(FdR, capR * 0.95) : FdR;
     FyR *= 1 - D.spinLoss * Math.min(1, spin / (D.powerCap - D.spinFrom));
     if (hb > 0.05 && au > 0.5) {   // locked rear wheels: they slide, so little side grip and a steady drag
-      FyR *= 1 - D.hbLoss * hb; FxR = -sgn(u) * capR * 0.8 * hb + FxR * (1 - hb);
-      FxF -= sgn(u) * muF * FzF * 0.45 * hb * (1 - Math.min(1, Math.abs(inp.steer) * 1.5));   // with the wheel straight it brakes the fronts too, so it still stops
+      FyR *= 1 - D.hbLoss * hb; FxR = -sgn(u) * capR * D.hbDrag * hb + FxR * (1 - hb);
+      FxF -= sgn(u) * muF * FzF * 0.45 * hb * (1 - Math.min(1, Math.abs(inp.steer) * 1.5)) * (1 - slide);   // with the wheel straight it brakes the fronts too, so it still stops
     }
     // friction circle (front)
     let k = Math.hypot(FxF, FyF), lim = muF * FzF; if (k > lim) { FxF *= lim / k; FyF *= lim / k; }
@@ -141,10 +141,14 @@ export class Vehicle {
     // momentum: on the throttle, a slide scrubs off much less speed than the tyres alone would
     if (slide > 0 && sp > 3) {
       const ex = u / sp, ey = w / sp, along = FX * ex + FY * ey;
-      if (along < 0) { const keep = D.keep * slide * clamp(thrIn * 1.4, 0, 1) * (1 - hb); FX -= along * keep * ex; FY -= along * keep * ey; }
+      if (along < 0) { const keep = slide * (D.keepLift + (D.keep - D.keepLift) * clamp(thrIn * 1.4, 0, 1)) * (1 - hb); FX -= along * keep * ex; FY -= along * keep * ey; }
     }
     // yaw: a little damping, and a soft limit past ~70 degrees so big angles stay catchable
     Mz -= this.I * this.r * D.yawDamp;
+    // throttle sets the angle: on it the tail swings further out, off it the car straightens
+    if (slide > 0.2 && sp > 6) Mz -= sgn(beta) * (thrIn - 0.5) * D.thrYaw * this.I * slide * clamp(sp / 12, 0, 1);
+    // a flick of the wheel on the throttle at speed kicks the tail out (button players have no clutch kick)
+    if (slide < 0.5 && au > 9 && thrIn > 0.5 && Math.abs(inp.steer) > 0.6) Mz += sgn(inp.steer) * sgn(u) * D.flick * this.I * (1 - slide * 2) * clamp((au - 9) / 8, 0, 1);
     const over = Math.abs(beta) - D.spinAt;
     if (over > 0 && sp > 4) Mz += sgn(beta) * Math.min(over, 0.6) * this.I * D.catchK * clamp(sp / 10, 0, 1);
     // integrate

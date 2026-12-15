@@ -9,6 +9,7 @@ import { placeSign, bake } from './village.js';
 import { EVERYDAY, setFar } from './cars.js';
 
 const STEP = 4, HW = 4.25, LANE = 1.85, KMH = 3.6;
+const CITIES = ['Freiburg', 'Offenburg', 'Lörrach', 'Konstanz', 'Villingen', 'Rottweil', 'Emmendingen', 'Lahr', 'Singen', 'Waldkirch'];
 const VILLAGES = ['Oberried', 'Hinterzarten', 'Lenzkirch', 'Bernau', 'Todtmoos', 'Wehr', 'Menzenschwand', 'Sankt Blasien', 'Bonndorf', 'Löffingen', 'Titisee', 'Feldberg', 'Schluchsee', 'Häusern', 'Dachsberg', 'Ibach', 'Görwihl', 'Herrischried', 'Rickenbach', 'Waldshut', 'Ühlingen', 'Grafenhausen', 'Schönau', 'Todtnau', 'Aitern', 'Utzenfeld', 'Wieden', 'Münstertal', 'Staufen', 'Kirchzarten'];
 const EVERY_SUM = EVERYDAY.reduce((a, [, w]) => a + w, 0);
 function everyday(r) { let x = r() * EVERY_SUM; for (const [k, w] of EVERYDAY) if ((x -= w) < 0) return k; return 'sedan'; }
@@ -57,7 +58,8 @@ export class Country {
     this.gen = { x: 0, s: 0, th: 0, h: 0, d: 0, k: 0, thG: 0, queue: [], vName: 0, grade: 0 };
     this.loc = { i: 0 }; this.built = 0; this.village_i = (this.R() * VILLAGES.length) | 0;
     this.bucket = new Map(); this._farC = new Map(); this.gLo = 0;
-    this._plan('fields', 300);
+    this.city = !!this.cityMode; this.city_i = (this.R() * CITIES.length) | 0;   // Taxi: a city with country roads between its districts
+    if (this.city) { this.gen.biome = 'city'; this._plan('city', 0); } else this._plan('fields', 300);
     this._extend(1400);
   }
   // queue sections: each is a list of curvature pieces plus a biome, speed limit and grade target
@@ -82,6 +84,14 @@ export class Country {
         if (R() < 0.6) curve(90 + R() * 80, 0.4 + R() * 0.5, back(), 50, { village: name, solid: true, vil: 1 }); straight(140 + R() * 120, 50, { village: name, solid: true, exit: true, vil: 1 });
       }
       straight(80, 70, {});
+    } else if (biome === 'city') {   // a city: long built-up streets with bends, squares every so often
+      const name = CITIES[this.city_i++ % CITIES.length], v = { village: name, solid: true, vil: 3 };
+      if (len) straight(40, 70, { grade: 0 }); straight(120, 50, { ...v, enter: true, grade: 0 });
+      let used = 120; const n = 1500 + R() * 900;
+      while (used < n) { const L = 110 + R() * 200; straight(L, 50, { ...v, grade: (R() - 0.5) * 0.03 }); used += L;
+        if (R() < 0.4) { straight(56, 50, { ...v, square: R() < 0.5 ? -1 : 1 }); used += 56; }
+        curve(140 + R() * 160, 0.25 + R() * 0.55, back(), 50, v); used += 160; }
+      straight(100, 50, { ...v, exit: true }); straight(60, 70, {});
     } else if (biome === 'mountain') {
       // a pass: climb a valley side on switchbacks (legs ~75° off the way ahead, hairpins between),
       // then wind over the top, then down the other side the same way
@@ -99,6 +109,7 @@ export class Country {
     }
   }
   _nextBiome() {
+    if (this.city) { const R = this.R, prev = this.gen.biome, b = prev === 'city' ? ['fields', 'forest', 'hills'][(R() * 3) | 0] : 'city'; this.gen.biome = b; this.gen.thG = clamp(this.gen.thG + (R() - 0.5) * 0.8, -0.8, 0.8); this._plan(b, b === 'city' ? 1 : 500 + R() * 400); return; }
     const R = this.R, prev = this.gen.biome; const opts = { fields: ['forest', 'village', 'hills', 'mountain'], forest: ['fields', 'mountain', 'village', 'hills'], hills: ['village', 'forest', 'mountain', 'fields'], village: ['fields', 'forest', 'hills'], mountain: ['forest', 'village', 'hills'] }[prev || 'fields'];
     // mountains come round often: the switchbacks are the point of this mode
     const sinceMtn = this.gen.d - (this.gen.lastMtn ?? -1e9);
@@ -225,7 +236,7 @@ export class Country {
   // (detached houses with front gardens in villages, terraced town houses with shops in towns), street
   // lamps, a market square with a fountain, a maypole and the church. All of it is merged by material.
   _streets(g, a, b) {
-    const P = this.path, R = this.R, V = this.village, M = this.mat, VIL = this.VIL; if (!V.towns) return;
+    const P = this.path, R = this.R, V = this.village, M = this.mat, VIL = this.VIL; if (!V.townHouse) return;
     let any = false; for (let i = a; i <= b; i++) if (VIL[i]) { any = true; break; } if (!any) return;
     M.pave = M.pave || new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (q, w, h) => { q.fillStyle = '#a8a49c'; q.fillRect(0, 0, w, h); for (let k = 0; k < 2500; k++) { const v = 140 + Math.random() * 50 | 0; q.fillStyle = `rgba(${v},${v - 2},${v - 6},0.5)`; q.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       q.fillStyle = 'rgba(60,58,54,0.45)'; for (let k = 0; k <= 4; k++) { q.fillRect(0, k * h / 4, w, 2); q.fillRect(k * w / 4, 0, 2, h); } }), roughness: 0.9 });
@@ -248,7 +259,13 @@ export class Country {
       const vil = VIL[i]; if (!vil) continue; const D = P.D[i];
       if (i > 0 && !VIL[i - 1]) { st[-1] = st[1] = D + 6; st.bus = false; st.church = false; }   // the place-name sign
       // lamps every 32 m, alternating sides
-      if (Math.floor(D / 32) !== Math.floor((D - STEP) / 32)) { const sd = Math.floor(D / 32) % 2 ? 1 : -1; if (this.SQ[i] !== sd) put(V.item('lamp'), i, sd * (HW + 0.6), sd, 0.12); }
+      if (Math.floor(D / 32) !== Math.floor((D - STEP) / 32)) { const sd = Math.floor(D / 32) % 2 ? 1 : -1; for (const q of vil === 3 ? [-1, 1] : [sd]) if (this.SQ[i] !== q) put(V.item('lamp'), i, q * (HW + 0.6), q, 0.12); }
+      if (vil === 3) {   // city life on the pavements: people, trees in planters, bunting over the street
+        if (Math.floor(D / 64) !== Math.floor((D - STEP) / 64)) put(V.bunting(HW + 3.3), i, 0, 1, 0.12, Math.PI / 2);
+        for (const sd of [-1, 1]) { if (this.SQ[i] === sd) continue;
+          if (R() < 0.55) { const o = put(V.ped(), i, sd * (HW + 1.7 + R() * 1.4), sd, 0.12); o.rotation.y += (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.6 + Math.PI / 2; }
+          if (Math.floor(D / 20) !== Math.floor((D - STEP) / 20) && Math.floor(D / 20) % 2 === (sd > 0 ? 0 : 1)) put(V.item('planter'), i, sd * (HW + 1.9), sd, 0.12); }
+      }
       for (const sd of [-1, 1]) {
         if (D < st[sd]) continue;
         if (this.SQ[i] === sd) {   // the square: 56 m of cobbles with a fountain, a maypole, benches, trees and the church at the back
@@ -258,15 +275,21 @@ export class Country {
           for (const [al, l] of [[-5, 9], [5, 9], [-5, 17], [5, 17]]) put(V.item('bench'), jAt(i, 28 + al), sd * (HW + l), sd, 0.12, al < 0 ? Math.PI / 2 : -Math.PI / 2);
           for (const al of [4, 52]) for (const l of [7, 19]) put(V.item('streetTree'), jAt(i, al), sd * (HW + l), sd, 0.12);
           for (let k = 1; k < 19; k++) if (k % 3) put(V.item('bollard'), jAt(i, k * 3), sd * (HW + 3.1), sd, 0.12);
-          put(V.churchMesh(), c, sd * (HW + 38.5), sd, 0.12); st.church = true;
+          if (vil === 3) {   // market day: stalls, café tables and people
+            for (let k = 0; k < 4; k++) put(V.stall(), jAt(i, 10 + k * 11), sd * (HW + 19), sd, 0.12);
+            for (let k = 0; k < 5; k++) put(V.item('cafe'), jAt(i, 6 + k * 10), sd * (HW + 7.5 + (k % 2) * 2), sd, 0.12);
+            for (let k = 0; k < 14; k++) { const o = put(V.ped(), jAt(i, 3 + R() * 50), sd * (HW + 5 + R() * 16), sd, 0.12); o.rotation.y += R() * 6.28; }
+            if (R() < 0.4) put(V.churchMesh(), c, sd * (HW + 38.5), sd, 0.12); else for (let k = 0; k < 3; k++) put(V.cityHouse(), jAt(i, 9 + k * 19), sd * (HW + 23 + 6.6), sd, 0.12);
+          } else { put(V.churchMesh(), c, sd * (HW + 38.5), sd, 0.12); st.church = true; }
           continue;
         }
         let o, w, d, front, dx = 0, gap;
-        if (vil === 2) { o = V.townHouse(); w = o.userData.w; d = o.userData.d; front = HW + 3.35; gap = R() < 0.12 ? 3 + R() * 3 : 0.05; }
+        if (vil === 3) { o = V.cityHouse(); w = o.userData.w; d = o.userData.d; front = HW + 3.35; gap = R() < 0.08 ? 4 : 0.05; if (R() < 0.3) put(V.item('cafe'), jAt(i, o.userData.w / 2), sd * (HW + 2.4), sd, 0.12); }
+        else if (vil === 2) { o = V.townHouse(); w = o.userData.w; d = o.userData.d; front = HW + 3.35; gap = R() < 0.12 ? 3 + R() * 3 : 0.05; }
         else if (!st.church && R() < 0.05) { o = V.churchMesh(); w = 12; d = 15.5; front = HW + 5; gap = 6; st.church = true; }
         else { o = V.house(); w = o.userData.w; d = o.userData.d; dx = o.userData.dx; front = HW + 3.4 + 3 + R() * 4; gap = 3 + R() * 6; }
         const jEnd = i + Math.ceil(w / STEP); if (jEnd >= P.n - 1 || !VIL[jEnd]) { st[sd] = D + 4; continue; }
-        const c = jAt(i, w / 2); put(o, c, sd * (front + d / 2), sd, vil === 2 ? 0.12 : 0.1);
+        const c = jAt(i, w / 2); put(o, c, sd * (front + d / 2), sd, vil >= 2 ? 0.12 : 0.1);
         if (dx) { const p = P.at(jAt(i, w / 2 + sd * dx), sd * (front + d / 2)); o.position.x = p.x; o.position.z = p.z; }
         if (vil === 1 && front > HW + 4.5) {   // front garden: a hedge or a picket fence along the pavement
           const kind = R() < 0.5 ? 'hedge' : 'fence'; for (let m = 0.5; m < w + gap - 1; m += 1) put(V.item(kind), jAt(i, m), sd * (HW + 3.6), sd, 0.1);
@@ -393,7 +416,7 @@ export class Country {
     }
     return out;
   }
-  _limit(i) { if (this.VIL[i]) return { l: HW + 3.3, r: HW + 3.3 }; return { l: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === -1 ? 0 : 6), r: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === 1 ? 0 : 6) }; }
+  _limit(i) { if (this.VIL[i]) return this.VIL[i] === 3 ? { l: HW + 1.2, r: HW + 1.2 } : { l: HW + 3.3, r: HW + 3.3 }; return { l: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === -1 ? 0 : 6), r: HW + 1.1 + (this.RAIL[i] === 2 || this.RAIL[i] === 1 ? 0 : 6) }; }
   walls(veh) { return courseWalls(this.path, veh, this.loc, (i) => this._limit(i)); }
   grip(x, s) { const q = this.path.locate(x, s, this.loc.i, this._g || (this._g = {})); const a = Math.abs(q.lat); return a < HW + 0.1 ? 1 : a < HW + 1 ? 0.82 : this.VIL[q.i] && a < HW + 3.4 ? 0.95 : 0.6; }
   drag(x, s) { const q = this.path.locate(x, s, this.loc.i, this._g || (this._g = {})); const a = Math.abs(q.lat); return a < HW + 1 || (this.VIL[q.i] && a < HW + 3.4) ? 0 : 0.18; }
