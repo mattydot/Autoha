@@ -114,8 +114,32 @@ function relief(g, { w, d, y0, h, wins, ww = 0.95, wh = 1.3, floorsY = [], trim 
     if (sides) for (let y = 0.4; y < h - 0.3; y += 0.7) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.36 + (Math.round(y / 0.7) % 2) * 0.18), m); o.position.set(sx * (w / 2 + 0.03), y0 + y, z - 0.15); g.add(o); } }
   if (cornice) { add(w + 0.3, 0.22, 0.34, 0, y0 + h - 0.12, z + 0.12); add(w + 0.16, 0.14, 0.2, 0, y0 + h - 0.32, z + 0.06); }
 }
+// night: a second texture with only the window glass, some of it lit warm (found from the glass colours of
+// the painted facade, in blocks the size of a window so whole windows switch on and off together)
+const NIGHT = { mats: [], neon: [], lamps: [] };
+function litTex(tex) {
+  const src = tex.image, W = src.width, H = src.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), a = src.getContext('2d').getImageData(0, 0, W, H), d = a.data, o = g.createImageData(W, H), q = o.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = (y * W + x) * 4, r = d[k], gg = d[k + 1], b = d[k + 2];
+    if (b > r + 6 && b < 130 && gg < 120 && b - gg < 24) {   // glass (not the blue shutters)
+      const cell = (((x / 26) | 0) * 73856093) ^ (((y / 36) | 0) * 19349663), on = ((cell >>> 3) % 100) < 58, warm = ((cell >>> 9) % 3);
+      if (on) { q[k] = 255; q[k + 1] = warm === 0 ? 214 : warm === 1 ? 190 : 232; q[k + 2] = warm === 0 ? 140 : warm === 1 ? 110 : 200; }
+    }
+    q[k + 3] = 255;
+  }
+  g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function nightify(mat) { if (!mat.map) return mat; mat.emissiveMap = litTex(mat.map); mat.emissive = new THREE.Color(0xffffff); mat.emissiveIntensity = 0; NIGHT.mats.push(mat); NIGHT.n = undefined; return mat; }
+/** called every frame with the sky's night factor (0 by day, 1 at night) */
+export function setNight(n) {
+  if (NIGHT.n !== undefined && Math.abs(NIGHT.n - n) < 0.01) return; NIGHT.n = n;
+  for (const m of NIGHT.mats) m.emissiveIntensity = n * 1.15;
+  for (const m of NIGHT.neon) m.emissiveIntensity = 0.7 + n * 1.6;
+  for (const m of NIGHT.lamps) m.emissiveIntensity = 0.3 + n * 3.2;
+}
 // lets the light catch the painted windows and frames as if they were set into the wall
-function bumpy(mat, k = 0.035) { if (mat.map) { mat.bumpMap = mat.map; mat.bumpScale = k; } return mat; }
+function bumpy(mat, k = 0.035) { if (mat.map) { mat.bumpMap = mat.map; mat.bumpScale = k; } return nightify(mat); }
 
 // roof: a gable prism with an overhang; caps (gable walls) get the wall material, slopes the tiles
 function gableRoof(w, d, h, wallMat, roofMat, over = 0.5) {
@@ -233,7 +257,7 @@ export class Village {
   // street furniture, built once and cloned
   _furniture() {
     const F = {}, metal = new THREE.MeshStandardMaterial({ color: 0x3a3f44, metalness: 0.6, roughness: 0.45 });
-    const lampM = new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd890, emissiveIntensity: 0.6, roughness: 0.4 });
+    const lampM = new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffd890, emissiveIntensity: 0.6, roughness: 0.4 }); NIGHT.lamps.push(lampM); NIGHT.n = undefined;
     { const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 5.2, 8), metal); pole.position.y = 2.6; g.add(pole);
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), metal); arm.position.set(0, 5.1, 0.6); g.add(arm);
       const head = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 0.35, 8), metal); head.position.set(0, 5.0, 1.2); g.add(head);
@@ -299,7 +323,7 @@ export class Village {
     if (i % 3 !== 2) { const [a, b] = AWNINGS[(i + 1) % AWNINGS.length], am = new THREE.MeshStandardMaterial({ map: awningTex(a, b), roughness: 0.85, side: THREE.DoubleSide });
       const aw = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.8, 1.7), am); aw.rotation.x = -Math.PI / 2 + 0.55; aw.position.set(0, gH - 0.35, d / 2 + 0.72); g.add(aw); }
     if (i % 2 === 0) {   // a glowing sign sticking out over the pavement
-      const [txt, col] = NEON[(i / 2 | 0) % NEON.length], nm = new THREE.MeshStandardMaterial({ map: neonTex(txt, col), emissive: 0xffffff, emissiveMap: neonTex(txt, col), emissiveIntensity: 0.9, roughness: 0.4, side: THREE.DoubleSide });
+      const [txt, col] = NEON[(i / 2 | 0) % NEON.length], nm = new THREE.MeshStandardMaterial({ map: neonTex(txt, col), emissive: 0xffffff, emissiveMap: neonTex(txt, col), emissiveIntensity: 0.9, roughness: 0.4, side: THREE.DoubleSide }); NIGHT.neon.push(nm); NIGHT.n = undefined;
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), nm); sg.rotation.y = Math.PI / 2; sg.position.set(w / 2 - 0.6, gH + uH * 0.8, d / 2 + 1.3); g.add(sg); }
     const b = bake(g); b.userData.w = w; b.userData.d = d; return b;
   }

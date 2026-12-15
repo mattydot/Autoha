@@ -1,3 +1,4 @@
+import { setNight } from './village.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1389,6 +1390,7 @@ function simulate(dt) {
   updateCar(dt); updateCamera(dt, elapsed);
   if (mode === 'play') replay.record(dt, rig, world.s, { psi: veh.psi, u: veh.u, steer: input.steer }, replayMeshes());
   sky.update(dt, camera, veh.speed, veh.s);
+  setNight(sky.night);   // lit windows, neon and street lamps in the villages and the city
   const info = audio.radio?.info || {};
   cockpit.update(dt, { speed: veh.speed, speedText: fmtSpeed(veh.speed), unit: settings.units === 'mph' ? 'MPH' : 'KM/H', rpm: veh.rpm, redline: veh.spec.redline, gear: veh.gear, steer: input.steer,
     rain: Math.max(sky.cur.rain, sky.cur.snow * 0.6), limit: run.limit, station: info.station === 'RADIO OFF' ? '' : info.station, freq: info.freq, title: info.title, artist: info.artist,
