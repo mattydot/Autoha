@@ -192,7 +192,7 @@ export class Drift {
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), side: THREE.DoubleSide });
       GATE.pole = new THREE.MeshStandardMaterial({ color: 0xe8172a, roughness: 0.5 });
     }
-    const g = new THREE.Group(), w = 4.25 * 2 + 3;
+    const g = new THREE.Group(), w = (C.hw || 4.25) * 2 + 3;
     for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.2, 8), GATE.pole); p.position.set(sd * w / 2, 2.6, 0); g.add(p); }
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), GATE.mat); ban.position.y = 5.0; g.add(ban);
     const v = P.at(a, 0); g.position.copy(v); g.rotation.y = -P.heading(a); C.group.add(g); z.gate = g;
@@ -238,7 +238,7 @@ export class Drift {
     if (this.C) {
       this._scan(); const z = this._zone();
       if (z) { if (!z.t) this.msgs.push({ title: 'DRIFT ZONE', sub: 'three judges are watching', kind: '' });
-        z.t += dt; z.spd += sp * dt; if (drifting) { z.dtime += dt; z.ang += Math.min(deg, 70) * dt; } if (Math.abs(this.C.loc.lat) > 4.75) z.off += dt; }
+        z.t += dt; z.spd += sp * dt; if (drifting) { z.dtime += dt; z.ang += Math.min(deg, 70) * dt; } if (Math.abs(this.C.loc.lat) > (this.C.hw || 4.25) + 0.5) z.off += dt; }
       const here = this.C.loc.along;
       for (const q of this.zones) if (!q.done && here > q.Db) this._judge(q);
       for (const q of this.zones) if (q.gate && here > q.Db + 300) { q.gate.parent?.remove(q.gate); q.gate = null; }

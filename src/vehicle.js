@@ -33,7 +33,7 @@ export const DRIFT = { rear: 0.12, cg: 1, split: 0.1, spin: 0.3 };
 // and speed (rad/s), auto counter-steer share, wheelspin (where it starts and how far the engine can push
 // past the rear's grip, how much side grip it takes), handbrake side-grip loss, speed kept in a slide,
 // yaw damping, and the angle (rad) past which the car is helped back before it spins
-export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 0.9, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.65, yawDamp: 1.2, spinAt: 0.8, catchK: 3, keepLift: 0.3, thrYaw: 0.8, flick: 1, hbDrag: 0.55 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
+export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 1.1, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.65, yawDamp: 1.2, spinAt: 0.8, catchK: 3, keepLift: 0.3, thrYaw: 0.8, flick: 1.6, hbDrag: 0.55, aim: 0.5, pull: 0, slideDrive: 0.7 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
 export class Vehicle {
   constructor(spec) { this.events = []; this.setSpec(spec); this.reset(0, 0, 0); }
 
@@ -107,6 +107,8 @@ export class Vehicle {
     const thr = this.shiftT > 0 ? thrIn * 0.4 : thrIn;
     let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
     if (thrIn < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);
+    // in a slide the throttle mostly sets the angle: the speed climbs much more slowly, so the line holds
+    if (Fdrive > 0) Fdrive *= 1 - D.slideDrive * slide * clamp((sp - 12) / 10, 0, 1);
     this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
     // axle loads
     this.aeroShare = Math.min(this.downMax, this.down * (u / 69.4) ** 2);
@@ -149,10 +151,15 @@ export class Vehicle {
     if (slide > 0.2 && sp > 6) Mz -= sgn(beta) * (thrIn - 0.5) * D.thrYaw * this.I * slide * clamp(sp / 12, 0, 1);
     // a flick of the wheel on the throttle at speed kicks the tail out (button players have no clutch kick)
     if (slide < 0.5 && au > 9 && thrIn > 0.5 && Math.abs(inp.steer) > 0.6) Mz += sgn(inp.steer) * sgn(u) * D.flick * this.I * (1 - slide * 2) * clamp((au - 9) / 8, 0, 1);
+    // aim: in a slide the wheel turns the car's nose the way you steer (in: more angle, out: straighter)
+    if (slide > 0.1 && sp > 5) Mz += inp.steer * sgn(u) * D.aim * this.I * slide * clamp(sp / 10, 0, 1);
     const over = Math.abs(beta) - D.spinAt;
     if (over > 0 && sp > 4) Mz += sgn(beta) * Math.min(over, 0.6) * this.I * D.catchK * clamp(sp / 10, 0, 1);
     // integrate
     this.vx += ((FX + FXg) * fx + FY * rx) / m * h; this.vs += ((FX + FXg) * fs + FY * rs) / m * h; this.r += Mz / this.I * h;
+    // pull: the way the car travels turns towards where its nose points, so a slide goes where you aim it
+    if (D.pull && slide > 0 && sp > 4 && u > 0) { const phi = Math.atan2(this.vx, this.vs); let e = this.psi - phi; e -= Math.round(e / (2 * Math.PI)) * 2 * Math.PI;
+      const p2 = phi + e * Math.min(1, D.pull * slide * h), v2 = Math.hypot(this.vx, this.vs); this.vx = v2 * Math.sin(p2); this.vs = v2 * Math.cos(p2); }
     if (this.speed < 0.3 && inp.throttle < 0.05) { this.vx *= 0.8; this.vs *= 0.8; this.r *= 0.8; }
     this.psi += this.r * h; if (this.psi > Math.PI) this.psi -= 2 * Math.PI; else if (this.psi < -Math.PI) this.psi += 2 * Math.PI;
     this.x += this.vx * h * PACE; this.s += this.vs * h * PACE;

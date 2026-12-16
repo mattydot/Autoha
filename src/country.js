@@ -8,7 +8,8 @@ import { sat, resolve } from './physics.js';
 import { placeSign, bake } from './village.js';
 import { EVERYDAY, setFar } from './cars.js';
 
-const STEP = 4, HW = 4.25, LANE = 1.85, KMH = 3.6;
+const STEP = 4, KMH = 3.6;
+let HW = 4.25, LANE = 1.85;   // the Drift run widens the road (Country.wide)
 const CITIES = ['Freiburg', 'Offenburg', 'Lörrach', 'Konstanz', 'Villingen', 'Rottweil', 'Emmendingen', 'Lahr', 'Singen', 'Waldkirch'];
 const VILLAGES = ['Oberried', 'Hinterzarten', 'Lenzkirch', 'Bernau', 'Todtmoos', 'Wehr', 'Menzenschwand', 'Sankt Blasien', 'Bonndorf', 'Löffingen', 'Titisee', 'Feldberg', 'Schluchsee', 'Häusern', 'Dachsberg', 'Ibach', 'Görwihl', 'Herrischried', 'Rickenbach', 'Waldshut', 'Ühlingen', 'Grafenhausen', 'Schönau', 'Todtnau', 'Aitern', 'Utzenfeld', 'Wieden', 'Münstertal', 'Staufen', 'Kirchzarten'];
 const EVERY_SUM = EVERYDAY.reduce((a, [, w]) => a + w, 0);
@@ -49,6 +50,10 @@ export class Country {
 
   /* ------------------------------ the plan ------------------------------ */
   reset(seed = (Math.random() * 1e9) | 0) {
+    // Drift runs on a wider road: more room to hold a slide
+    HW = this.wide ? 6.5 : 4.25; LANE = this.wide ? 2.9 : 1.85; this.hw = HW;
+    if (this.mat && this._texW !== HW) { const k = HW === 4.25 ? 'n' : 'w', T = this._roadTex || (this._roadTex = {}); if (!T[k]) T[k] = [roadTex(false), roadTex(true)];
+      this.mat.road.map = T[k][0]; this.mat.roadSolid.map = T[k][1]; this.mat.road.needsUpdate = this.mat.roadSolid.needsUpdate = true; this._texW = HW; }
     for (const c of this.chunks || []) this._drop(c);
     for (const c of this.cars || []) this._release(c);
     // the last run's ground tiles were shaped round its road: remove them, or its hills cover the new road
@@ -464,8 +469,8 @@ export class Country {
   _traffic(dt, veh) {
     const P = this.path, R = this.R, here = this.loc.along;
     this.spawnT = (this.spawnT || 0) - dt;
-    if (this.spawnT <= 0 && this.cars.length < 10) {
-      this.spawnT = 0.8; const dir = R() < 0.6 ? -1 : 1, d = here + (dir < 0 ? 500 + R() * 400 : 250 + R() * 300);
+    if (this.spawnT <= 0 && this.cars.length < (this.wide ? 6 : 10)) {
+      this.spawnT = this.wide ? 1.4 : 0.8; const dir = R() < (this.wide ? 0.25 : 0.6) ? -1 : 1, d = here + (dir < 0 ? 500 + R() * 400 : 250 + R() * 300);
       if (d < P.D[P.n - 2] && !this.cars.some((c) => c.dir === dir && Math.abs(c.d - d) < 60)) {
         const tractor = dir > 0 && R() < 0.1, kind = tractor ? 'tractor' : R() < 0.12 ? 'van' : everyday(R);
         const mesh = this._get(kind); const vd = (tractor ? 25 + R() * 8 : 75 + R() * 30) / KMH;
