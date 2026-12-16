@@ -37,4 +37,23 @@ export class MiniMap {
     g.save(); g.translate(a, b); g.rotate(h); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.75, r * 0.8); g.lineTo(0, r * 0.35); g.lineTo(-r * 0.75, r * 0.8); g.closePath();
     g.fillStyle = '#ffd60a'; g.fill(); g.lineWidth = 1.2 * d; g.strokeStyle = '#000'; g.stroke(); g.restore();
   }
+
+  // the city: a local, north-up street map round the car, the route in blue, the fare as a dot
+  drawCity(player, city, rt, target, state) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(this.c.clientWidth * dpr), h = Math.round(this.c.clientHeight * dpr); if (!w || !h) return;
+    if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    const g = this.ctx, span = 320, k = Math.min(w, h) / span, cx = w / 2, cy = h / 2, map = (x, s) => [cx + (x - player.x) * k, cy - (s - player.s) * k];
+    g.clearRect(0, 0, w, h); g.save(); g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, h, 10 * dpr) : g.rect(0, 0, w, h); g.clip();
+    g.fillStyle = 'rgba(20,24,30,0.78)'; g.fillRect(0, 0, w, h);
+    const P = city.constructor.P || 84, N = 12, S = N * P; g.strokeStyle = 'rgba(210,214,222,0.55)'; g.lineWidth = 12 * k; g.lineCap = 'square';
+    for (let a = 0; a <= N; a++) { const x = a * P; if (Math.abs(x - player.x) < span) { const [p0, q0] = map(x, 0), [p1, q1] = map(x, S); g.beginPath(); g.moveTo(p0, q0); g.lineTo(p1, q1); g.stroke(); }
+      const s = a * P; if (Math.abs(s - player.s) < span) { const [p0, q0] = map(0, s), [p1, q1] = map(S, s); g.beginPath(); g.moveTo(p0, q0); g.lineTo(p1, q1); g.stroke(); } }
+    if (rt && rt.pts.length > 1) { g.beginPath(); rt.pts.forEach(([x, s], i) => { const [a, b] = map(x, s); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.strokeStyle = '#3ad0ff'; g.lineWidth = 3.2 * dpr; g.lineJoin = 'round'; g.stroke(); }
+    if (target) { let [a, b] = map(target.x, target.s); const r = 5 * dpr; a = Math.max(r, Math.min(w - r, a)); b = Math.max(r, Math.min(h - r, b));
+      g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = state === 'ride' ? '#4ade80' : '#ffd60a'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#000'; g.stroke(); }
+    const r = 6 * dpr; g.translate(cx, cy); g.rotate(player.psi); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.75, r * 0.8); g.lineTo(0, r * 0.35); g.lineTo(-r * 0.75, r * 0.8); g.closePath();
+    g.fillStyle = '#ffd60a'; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = '#000'; g.stroke(); g.restore();
+    const name = city.street(player.x, player.s); g.font = `700 ${10 * dpr}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,0.6)'; const tw = g.measureText(name).width + 10 * dpr;
+    g.fillRect(cx - tw / 2, h - 16 * dpr, tw, 14 * dpr); g.fillStyle = '#fff'; g.fillText(name, cx, h - 5 * dpr);
+  }
 }

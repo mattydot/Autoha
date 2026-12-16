@@ -36,6 +36,7 @@ import { setPace } from './pace.js';
 import { Track, TRACKS } from './track.js';
 import { setSceneryDetail } from './scenery.js';
 import { Country } from './country.js';
+import { City } from './city.js';
 import { MiniMap } from './minimap.js';
 import { Ghost } from './ghost.js';
 import { AutobahnEvents } from './events.js';
@@ -104,7 +105,7 @@ const fx = new Fx(world);
 // the other game modes: race tracks and the endless Landstraße ("courses": roads that go anywhere)
 const track = new Track(scene, traffic.factory);
 const minimap = new MiniMap($('h-map')), ghost = new Ghost(scene, traffic.factory);
-let country = null, course = null, gameMode = 'autobahn', carH = 0;
+let country = null, city = null, course = null, gameMode = 'autobahn', carH = 0;
 // variant: a mode on top of the Autobahn ('police', 'cannon', 'truck') or the Landstraße ('drift'); '' for the plain one
 let variant = '';
 const wrapA = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
@@ -223,7 +224,7 @@ function restoreAutobahn() { document.body.classList.remove('course');
   if (!course && world.sceneObjs[0]?.visible !== false) return;
   if (course) { applyWorldSettings(); if (settings.weather !== 'rain') sky.wet = 0; }   // the circuit's own weather ends with it
   if (run.daily) { run.daily = false; applyWorldSettings(); sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true); }   // the daily run's conditions end with it
-  course = null; ghost.hide(); setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); fx.ground = null; fx.reset(); carH = 0;
+  course = null; ghost.hide(); setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); city?.setVisible(false); city?.drawRoute(null); fx.ground = null; fx.reset(); carH = 0;
   world.reset(); traffic.reset(); police.reset(); events.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
 }
 function startRun() {
@@ -279,9 +280,14 @@ async function startCourse() {
     }
     track.setVisible(true);
   } else {
-    if (!country) country = new Country(scene, traffic.factory, world.land.village);
-    course = country; track.setVisible(false); country.setVisible(true); drift.reset();
-    taxi.reset(variant === 'drift' ? null : country, variant !== 'taxi');
+    if (variant === 'taxi') {   // Taxi: the open-world city
+      if (!city) city = new City(scene, traffic.factory, world.land.village, settings.quality);
+      course = city; track.setVisible(false); country?.setVisible(false); city.setVisible(true); drift.reset(); taxi.reset(city, false);
+    } else {
+      if (!country) country = new Country(scene, traffic.factory, world.land.village);
+      course = country; track.setVisible(false); city?.setVisible(false); country.setVisible(true); drift.reset();
+      taxi.reset(variant === 'drift' ? null : country, true);
+    }
   }
   world.s = 0; world.frame.position.z = 0; document.body.classList.add('course');
   fx.ground = (x, s) => course.heightAt(x, s);
@@ -292,7 +298,7 @@ async function startCourse() {
     }
   }
   const race = kind === '1' || kind === 'cup';
-  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.cityMode = variant === 'taxi', country.wide = variant === 'drift', country.noTraffic = variant === 'attack', country.start(variant === 'attack' ? stageSeed() : undefined));
+  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : variant === 'taxi' ? city.start() : (country.cityMode = false, country.wide = variant === 'drift', country.noTraffic = variant === 'attack', country.start(variant === 'attack' ? stageSeed() : undefined));
   if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
   veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
@@ -307,7 +313,7 @@ async function startCourse() {
     else toast(name, track.race_ ? `Race · 3 laps${rain} · lights out and away` : `Time trial${rain} · go when you are ready`, 'good');
   }
   else if (variant === 'drift') toast('DRIFT', 'Brake = handbrake · throttle holds the slide · chain drifts', 'good');
-  else if (variant === 'taxi') toast('TAXI', '4-minute shift · pick up fares, stop next to them', 'good');
+  else if (variant === 'taxi') toast('TAXI', 'The whole city is yours · follow the blue line to each fare', 'good');
   else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
   showRadioPop();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
@@ -1143,7 +1149,7 @@ function updateHUD() {
   setText('h-score', Math.round(run.score).toLocaleString('en')); setText('h-dist', ((course ? run.dist : veh.s / PACE) / 1000).toFixed(1) + ' km');
   // race tracks: position, lap and timer; start lights
   const tr = gameMode === 'track' && course === track;
-  $('h-race').classList.toggle('hidden', !tr); $('h-map').classList.toggle('hidden', !tr); $('h-lights').classList.toggle('hidden', !(tr && !track.lightsOut));
+  $('h-race').classList.toggle('hidden', !tr); $('h-map').classList.toggle('hidden', !tr && !(course && course === city && mode === 'play')); $('h-lights').classList.toggle('hidden', !(tr && !track.lightsOut));
   $('h-sign').classList.toggle('hidden', tr);
   if (tr) {
     let cls = '';
@@ -1167,6 +1173,7 @@ function updateHUD() {
     minimap.draw(veh, track.race_ ? track.npcs : [], !track.race_ ? ghost.pos : null);
     if (!track.lightsOut) { const on = Math.min(5, Math.floor(5.6 - track.countdown)); $('h-lights').querySelectorAll('i').forEach((el, k) => el.classList.toggle('on', k < on)); }
   }
+  if (course && course === city && mode === 'play') minimap.drawCity(veh, city, taxi.rt, taxi.state === 'seek' ? taxi.pickup?.sp : taxi.state === 'ride' ? taxi.dest?.sp : null, taxi.state);
   setText('h-combo', run.combo > 1 ? `COMBO ×${run.combo}` : '');
   { const wr = veh.spec.loaner ? 0 : settings.wear?.[veh.spec.id] || 0, el = $('h-wear'), tp = Math.round(run.temp || 90); setText('h-wear', `${t('TYRES')} ${Math.round((1 - wr) * 100)}% · ${tp}°C`); el.classList.toggle('bad', wr > 0.8 || tp > 112); }
   const d = $('h-damage'); d.style.width = (100 - veh.damage) + '%'; d.style.background = veh.damage > 66 ? '#ff5a4f' : veh.damage > 33 ? '#ffd60a' : '#4ade80';
@@ -1286,7 +1293,7 @@ $('photo-save').onclick = (e) => { e.stopPropagation(); savePhoto(); };
 function replayMeshes() {
   const out = [], near = (s) => Math.abs(s - veh.s) < 320;
   if (!course) { for (const c of traffic.cars) if (near(c.s)) out.push(c.mesh); }
-  else if (course === country) { for (const c of country.cars) if (c.mesh && Math.hypot(c.mesh.position.x - veh.x, -c.mesh.position.z - veh.s) < 320) out.push(c.mesh); }
+  else if (course === country || course === city) { for (const c of course.cars) if (c.mesh && Math.hypot(c.mesh.position.x - veh.x, -c.mesh.position.z - veh.s) < 320) out.push(c.mesh); }
   else for (const c of track.npcs || []) if (c.mesh?.parent) out.push(c.mesh);
   return out;
 }
@@ -1432,7 +1439,7 @@ function simulate(dt) {
   updateCar(dt); updateCamera(dt, elapsed);
   if (mode === 'play') replay.record(dt, rig, world.s, { psi: veh.psi, u: veh.u, steer: input.steer }, replayMeshes());
   sky.update(dt, camera, veh.speed, veh.s);
-  setNight(sky.night);   // lit windows, neon and street lamps in the villages and the city
+  setNight(sky.night); city?.setNight(sky.night);   // lit windows, neon and street lamps in the villages and the city
   const info = audio.radio?.info || {};
   cockpit.update(dt, { speed: veh.speed, speedText: fmtSpeed(veh.speed), unit: settings.units === 'mph' ? 'MPH' : 'KM/H', rpm: veh.rpm, redline: veh.spec.redline, gear: veh.gear, steer: input.steer,
     rain: Math.max(sky.cur.rain, sky.cur.snow * 0.6), limit: run.limit, station: info.station === 'RADIO OFF' ? '' : info.station, freq: info.freq, title: info.title, artist: info.artist,
@@ -1441,7 +1448,7 @@ function simulate(dt) {
   if (mode === 'play') updateHUD();
   audio.update({ rpm: veh.rpm, throttle: thr, engineOn, bedsOn: mode === 'play', interior: camMode === 2, speed: veh.speed, wet: sky.wet, rain: sky.cur.rain, scrape: veh.scrape,
     skid: mode === 'play' && !veh.rolling ? veh.skid : 0, slip: mode === 'play' && !veh.rolling ? Math.abs(Math.asin(clamp(veh.w / Math.max(veh.speed, 1), -1, 1))) * 57.3 : 0, night: sky.night,
-    city: mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 3 ? 1 : country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
+    city: mode === 'play' && course && course === city ? 1 : mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 3 ? 1 : country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
   if (bloom) bloom.strength = 0.35 + sky.night * 0.45 + sky.cur.fog * 20;
   renderer.toneMappingExposure = 1.0 - sky.night * 0.1;
 }
@@ -1468,5 +1475,5 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, replay, photo, savePhoto };
+  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, replay, photo, savePhoto };
 frame();
