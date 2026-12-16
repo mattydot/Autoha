@@ -882,12 +882,12 @@ function courseRules(dt) {
       if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
     } else if (variant === 'taxi') {   // taxi: only fares pay
       run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null;
-      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.clean) mission('smoothFares', 1); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
+      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.radio) audio.dispatch(); if (m.clean) mission('smoothFares', 1); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
       if (taxi.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'SHIFT OVER · TAXI'; run.doneT = 0.001; if (run.score > (settings.taxiBest || 0)) { settings.taxiBest = Math.round(run.score); save(); } }
     } else if (run.wreckT <= 0) run.score += veh.speed * dt * 0.1 * Math.pow(veh.speed * KMH / 100, 2) * (c.biome() === 'mountain' ? 1.5 : 1);
     if (!variant) {   // plain Landstraße: the odd hitchhiker at the roadside
       run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null; if (!taxi.active) run.event = null;
-      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.clean) mission('smoothFares', 1); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
+      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.radio) audio.dispatch(); if (m.clean) mission('smoothFares', 1); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
     }
     for (const e of ev) if (e.type === 'redlight' || e.type === 'zebra') {   // city junctions: a ticket, and the passenger notices
       const fine = e.type === 'redlight' ? 250 : 300; run.score = Math.max(0, run.score - fine); run.fines++; audio.blitz(); haptic(60); taxi.hit(2.9);
@@ -1440,7 +1440,8 @@ function simulate(dt) {
     police: police.active, slide: veh.sliding, onSlick: veh.onSlick, flash: flashT > 0, fog: sky.fogLevel > 0.3, damage: veh.damage, trip: (veh.s / 1000).toFixed(1), wrecked: veh.wrecked });
   if (mode === 'play') updateHUD();
   audio.update({ rpm: veh.rpm, throttle: thr, engineOn, bedsOn: mode === 'play', interior: camMode === 2, speed: veh.speed, wet: sky.wet, rain: sky.cur.rain, scrape: veh.scrape,
-    skid: mode === 'play' && !veh.rolling ? veh.skid : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
+    skid: mode === 'play' && !veh.rolling ? veh.skid : 0, slip: mode === 'play' && !veh.rolling ? Math.abs(Math.asin(clamp(veh.w / Math.max(veh.speed, 1), -1, 1))) * 57.3 : 0, night: sky.night,
+    city: mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 3 ? 1 : country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
   if (bloom) bloom.strength = 0.35 + sky.night * 0.45 + sky.cur.fog * 20;
   renderer.toneMappingExposure = 1.0 - sky.night * 0.1;
 }

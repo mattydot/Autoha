@@ -343,6 +343,7 @@ function person(hitch) {
 }
 function beamOnly() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 40, 20, 1, true), pplMats().beam); b.position.y = 20; g.add(b); g.userData.beam = b; return g; }
 
+const STREETS = ['Hauptstraße', 'Bahnhofstraße', 'Marktplatz', 'Kirchgasse', 'Schillerstraße', 'Goethestraße', 'Lindenallee', 'Rathausplatz', 'Mühlweg', 'Schlossberg'];
 export class Taxi {
   constructor() { this.msgs = []; this.objs = []; this.reset(); }
   reset(country = null, hitch = false) {
@@ -361,7 +362,8 @@ export class Taxi {
     this.pickup = this._put(person(this.hitch), along + (this.hitch ? 450 : 320 + Math.random() * 280), 4.25 + 1.3);
     if (this.hitch) this.pickup.obj.userData.beam.visible = false;
     this.state = 'seek';
-    if (!this.hitch) this.msgs.push({ title: 'NEW FARE', sub: `${this.fare.kind} · ${this.fare.sub} · ${Math.round(this.pickup.d - along)} m ahead`, kind: '' });
+    // the dispatcher on the radio: where, who, how far
+    if (!this.hitch) this.msgs.push({ title: '📻 DISPATCH · NEW FARE', sub: `${STREETS[(Math.random() * STREETS.length) | 0]} · ${this.fare.kind} · ${this.fare.sub} · ${Math.round(this.pickup.d - along)} m ahead`, kind: '', radio: true });
   }
   /** the player hit something or slid hard: the passenger notices */
   hit(dv) { if (this.state !== 'ride' || dv < 1) return; this.bumped = true; const k = this.fare.comfort; if (k < 0) return; this.comfort = Math.max(0, this.comfort - Math.min(40, dv * 6) * k); if (dv > 3) this.msgs.push({ title: 'HEY!', sub: 'the passenger is not amused', kind: 'bad' }); }

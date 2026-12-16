@@ -1,5 +1,6 @@
 // Audio graph: engine worklet, wind/road/rain beds, one-shot effects.
 import { Radio } from './radio.js';
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 export class GameAudio {
   constructor() { this.ready = false; this.vol = { master: 0.8, music: 0.7, engine: 0.8, sfx: 0.8 }; }
@@ -35,6 +36,16 @@ export class GameAudio {
     // tyre screech: narrow band noise, wobbling in pitch
     this.screech = bed('bandpass', 1500, 9); const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 7; wg.gain.value = 140; wob.connect(wg).connect(this.screech.f.frequency); wob.start();
     const sq = ctx.createBiquadFilter(); sq.type = 'peaking'; sq.frequency.value = 2900; sq.Q.value = 6; sq.gain.value = 9; this.screech.g.disconnect(); this.screech.g.connect(sq).connect(this.sfxGain);
+    // drift: a lower, steadier howl than a lock-up screech, its pitch and level following the slip angle
+    this.slide = bed('bandpass', 900, 6); { const w2 = ctx.createOscillator(), g2 = ctx.createGain(); w2.frequency.value = 4.3; g2.gain.value = 60; w2.connect(g2).connect(this.slide.f.frequency); w2.start(); }
+    { const hum = ctx.createBiquadFilter(); hum.type = 'peaking'; hum.frequency.value = 1900; hum.Q.value = 4; hum.gain.value = 8; this.slide.g.disconnect(); this.slide.g.connect(hum).connect(this.sfxGain); }
+    // the city: a crowd's babble (two voice bands, chopped at a syllable rhythm) and distant traffic rumble
+    this.city = ctx.createGain(); this.city.gain.value = 0; this.city.connect(this.sfxGain);
+    for (const [f, q, rate, depth] of [[650, 2.2, 3.1, 0.55], [1500, 3, 4.7, 0.6], [2600, 4, 6.3, 0.5]]) {
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+      const am = ctx.createGain(); am.gain.value = 1 - depth; const lfo = ctx.createOscillator(); lfo.frequency.value = rate; const lg = ctx.createGain(); lg.gain.value = depth; lfo.connect(lg).connect(am.gain);
+      const lv = ctx.createGain(); lv.gain.value = f < 1000 ? 0.5 : 0.32; src.connect(bp).connect(am).connect(lv).connect(this.city); src.start(0, Math.random() * 2); lfo.start(); }
+    this.rumble = bed('lowpass', 160, 0.8);
     // police helicopter: low rotor noise chopped by a ~13 Hz blade rhythm
     this.heli = bed('lowpass', 260, 0.9); { const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 13; lg.gain.value = 0.5; const am = ctx.createGain(); am.gain.value = 0.5;
       this.heli.g.disconnect(); this.heli.g.connect(am).connect(this.sfxGain); lfo.connect(lg).connect(am.gain); lfo.start(); }
@@ -80,6 +91,11 @@ export class GameAudio {
     this.scrape.g.gain.setTargetAtTime(k * st.scrape * 0.55, t, 0.03);
     this.screech.g.gain.setTargetAtTime(k * (st.skid || 0) * 0.32, t, 0.04); this.screech.f.frequency.setTargetAtTime(1200 + v * 9, t, 0.1);
     this.heli.g.gain.setTargetAtTime((st.heli || 0) * 0.9, t, 0.3);
+    const sl = clamp01(((st.slip || 0) - 7) / 28) * clamp01((v - 4) / 10);
+    this.slide.g.gain.setTargetAtTime(k * sl * (0.22 + 0.12 * (st.throttle || 0)), t, 0.05); this.slide.f.frequency.setTargetAtTime(650 + (st.slip || 0) * 9 + v * 6, t, 0.08);
+    const cy = k * (st.city || 0), busy = 1 - 0.6 * (st.night || 0);
+    this.city.gain.setTargetAtTime(cy * 0.16 * busy * (1 - clamp01(v / 40) * 0.4), t, 0.6); this.rumble.g.gain.setTargetAtTime(cy * 0.12 * busy, t, 0.6);
+    if (cy > 0.3 && Math.random() < 0.0018 * busy) this._honk();   // somebody in the next street leans on the horn
     const sr = st.siren || { level: 0, pan: 0, cents: 0 };
     this.sirenOut.gain.setTargetAtTime(sr.level * 0.22, t, 0.15); this.sirenPan.pan.setTargetAtTime(sr.pan, t, 0.1);
     for (const o of this.sirenOsc) o.detune.setTargetAtTime(sr.cents, t, 0.2);
@@ -107,6 +123,21 @@ export class GameAudio {
   busted() { this._tone(440, 0.6, 'square', 0.08); setTimeout(() => this._tone(585, 0.6, 'square', 0.08), 650); }
   thunder(delay) { this._burst({ dur: 3.8, f0: 500, f1: 45, gain: 0.85, delay, attack: 0.05, pan: Math.random() - 0.5 }); this._burst({ dur: 1.2, f0: 2200, f1: 300, gain: 0.3, delay, attack: 0.01 }); }
   blitz() { this._tone(2400, 0.06, 'square', 0.12); this._burst({ dur: 0.12, type: 'highpass', f0: 5000, f1: 3000, gain: 0.3 }); }
+  _honk() { const ctx = this.ctx, t = ctx.currentTime, g = ctx.createGain(), p = ctx.createStereoPanner(), lp = ctx.createBiquadFilter(); lp.frequency.value = 900; p.pan.value = Math.random() * 1.6 - 0.8;
+    const d = 0.18 + Math.random() * 0.35, n = Math.random() < 0.4 ? 2 : 1; g.gain.value = 0; for (let k = 0; k < n; k++) { const t0 = t + k * (d + 0.12); g.gain.setTargetAtTime(0.035, t0, 0.01); g.gain.setTargetAtTime(0, t0 + d, 0.02); }
+    for (const f of [380 + Math.random() * 60, 470 + Math.random() * 60]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + n * (d + 0.12) + 0.2); }
+    g.connect(lp).connect(p).connect(this.sfxGain); }
+  /** taxi radio: squelch, a burst of garbled voice through a small speaker, squelch out */
+  dispatch() {
+    if (!this.ready) return; const ctx = this.ctx, t = ctx.currentTime;
+    this._tone(1750, 0.06, 'square', 0.05); this._burst({ dur: 0.12, type: 'highpass', f0: 3000, f1: 2500, gain: 0.12 });
+    const src = ctx.createBufferSource(); src.buffer = this.noise; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 1.6;
+    const am = ctx.createGain(), g = ctx.createGain(), dur = 1.3 + Math.random() * 0.6; am.gain.value = 0.3; g.gain.setValueAtTime(0, t + 0.12); g.gain.linearRampToValueAtTime(0.16, t + 0.18); g.gain.setValueAtTime(0.16, t + 0.12 + dur); g.gain.linearRampToValueAtTime(0, t + 0.2 + dur);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.type = 'square'; lfo.frequency.value = 5.5; lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
+    const f2 = ctx.createOscillator(), fg = ctx.createGain(); f2.frequency.value = 2.3; fg.gain.value = 500; f2.connect(fg).connect(bp.frequency);
+    src.connect(bp).connect(am).connect(g).connect(this.sfxGain); src.start(t + 0.12, Math.random() * 2, dur + 0.2); lfo.start(t); lfo.stop(t + dur + 0.4); f2.start(t); f2.stop(t + dur + 0.4);
+    setTimeout(() => { this._tone(1750, 0.05, 'square', 0.04); this._burst({ dur: 0.18, type: 'highpass', f0: 3500, f1: 2000, gain: 0.1 }); }, (dur + 0.25) * 1000);
+  }
   click() { this._tone(880, 0.05, 'triangle', 0.1); }
   bonus() { this._tone(988, 0.09, 'triangle', 0.14); setTimeout(() => this._tone(1319, 0.14, 'triangle', 0.14), 70); }
   tuning() { this._burst({ dur: 0.18, type: 'bandpass', f0: 3000, f1: 800, q: 4, gain: 0.12 }); }
