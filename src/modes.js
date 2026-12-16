@@ -162,10 +162,11 @@ export class Haulage {
 
 /* ------------------------------ DRIFT ------------------------------ */
 const GATE = { mat: null, pole: null };
+const FLARE = {};
 export class Drift {
   constructor() { this.msgs = []; this.zones = []; this.reset(); }
-  reset() { this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; this.signed = 0;
-    for (const z of this.zones) z.gate?.parent?.remove(z.gate); this.zones = []; this.scanI = 0; this.C = null; this.banked = 0; this.idle = 0; this.low = 0; this.hint = ''; this.hintT = 0; this.zoneN = 0; this.failed = false; }
+  reset() { if (this.lead) { this.lead.mesh.parent?.remove(this.lead.mesh); this.lead = null; } this.tandem = 0; this.tandemT = 0; this.tandemBest = 0; this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; this.signed = 0;
+    for (const z of this.zones) { z.gate?.parent?.remove(z.gate); for (const o of z.crowd || []) o.parent?.remove(o); } this.zones = []; this.scanI = 0; this.C = null; this.banked = 0; this.idle = 0; this.low = 0; this.hint = ''; this.hintT = 0; this.zoneN = 0; this.failed = false; }
   /** a hit or leaving the road: the drift being built is lost */
   fail() { if (this.cur > 0) this.msgs.push({ title: 'DRIFT VERLOREN', sub: `−${Math.round(this.cur)}`, kind: 'bad' }); this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.failed = true;
     const z = this._zone(); if (z) z.hit = true; }
@@ -196,6 +197,12 @@ export class Drift {
     for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.2, 8), GATE.pole); p.position.set(sd * w / 2, 2.6, 0); g.add(p); }
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), GATE.mat); ban.position.y = 5.0; g.add(ban);
     const v = P.at(a, 0); g.position.copy(v); g.rotation.y = -P.heading(a); C.group.add(g); z.gate = g;
+    if (this.crowd) {   // the touge: people line the outside of every zone, some with flares
+      z.crowd = []; const hw = C.hw || 4.25;
+      for (let k = 0; k < 18; k++) { const i = Math.min(P.n - 1, a + 2 + ((k * 7) % Math.max(3, b - a))), sd = k % 3 === 0 ? -1 : 1, lat = sd * (hw + 3 + Math.random() * 3.5);
+        const o = this.crowd(), q = P.at(i, lat); o.position.set(q.x, q.y, q.z); o.rotation.y = -P.heading(i) + (sd > 0 ? -Math.PI / 2 : Math.PI / 2) + (Math.random() - 0.5) * 0.6; C.group.add(o); z.crowd.push(o);
+        if (k % 4 === 0) { FLARE.m = FLARE.m || new THREE.MeshBasicMaterial({ color: 0xff3a1a }); FLARE.g = FLARE.g || new THREE.SphereGeometry(0.12, 6, 4); const f = new THREE.Mesh(FLARE.g, FLARE.m); f.position.set(0.35, 1.7, 0.1); o.add(f); } }
+    }
     this.zones.push(z);
   }
   _zone() { const C = this.C; if (!C) return null; const d = C.loc.along; return this.zones.find((z) => !z.done && d >= z.Da && d <= z.Db) || null; }
@@ -204,9 +211,35 @@ export class Drift {
     const frac = z.dtime / z.t, ang = z.ang / Math.max(z.dtime, 0.01), kmh = z.spd / z.t * 3.6, j = () => (Math.random() - 0.5) * 0.8;
     if (frac < 0.15) { this.msgs.push({ title: 'ZONE · NO SCORE', sub: 'the judges wanted to see a slide', kind: 'bad' }); return; }
     const sc = [clamp((ang - 10) / 38 * 10 + j(), 0, 10), clamp(frac * 11 - z.off / z.t * 12 - (z.hit ? 4 : 0) + j(), 0, 10), clamp(kmh / 70 * 10 * (0.4 + 0.6 * frac) + j(), 0, 10)].map((x) => Math.round(x * 10) / 10);
-    const sum = sc[0] + sc[1] + sc[2], pts = Math.round(sum * sum * 12);
+    const sum = sc[0] + sc[1] + sc[2], pts = Math.round(sum * sum * 12 * (this.kind === 'touge' ? 1.5 : 1));
     this.total += pts; this.clock += 4;
     this.msgs.push({ title: `${sum >= 26 ? 'PERFECT ZONE' : sum >= 20 ? 'GREAT ZONE' : 'ZONE'} · ${sc.map((x) => x.toFixed(1)).join(' · ')}`, sub: `angle · line · style · +${pts} · +4 s`, kind: 'good', pts, stat: 'zones' });
+  }
+  // tandem: a lead car drifts every bend ahead of you. Slide right behind it, at about its angle, for a
+  // tandem bonus that grows the closer you are. It waits if you fall back.
+  _tandem(dt, veh, drifting, deg) {
+    const C = this.C, P = C.path, here = C.loc.along;
+    if (!this.lead) { const mesh = this.factory.create('m3'); mesh.rotation.order = 'YXZ'; C.group.add(mesh); this.lead = { mesh, d: here + 28, v: Math.max(15, veh.speed), ang: 0, smoke: 0 };
+      this.msgs.push({ title: 'TANDEM', sub: 'Follow the lead car · slide right behind it, same angle', kind: 'good' }); }
+    const L = this.lead, gap = L.d - here - 4.5;
+    let k = 0; for (let q = 0; q <= 64; q += 8) k = Math.max(k, Math.abs(P.K[C._idx(L.d + q)]));
+    let vt = clamp(Math.sqrt(4.0 / Math.max(k, 1e-4)), 13, 30);
+    if (gap > 40) vt *= clamp(1 - (gap - 40) / 50, 0.3, 1); else if (gap < -2) vt = Math.max(vt, veh.speed + 7); else if (gap < 5) vt += 3;   // passed: he takes the lead back
+    L.v += clamp(vt - L.v, -6 * dt, (gap < -2 ? 6 : 3.2) * dt); L.d += L.v * dt;
+    const i = C._idx(L.d), dh = ((P.heading(Math.min(P.n - 1, i + 4)) - P.heading(Math.max(0, i - 4)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    const want = Math.abs(dh) > 0.05 ? Math.sign(dh) * 0.62 : 0; L.ang += (want - L.ang) * Math.min(1, dt * 2.2);
+    const p = C._pt(L.d, 0), m = L.mesh; m.position.set(p.x, p.y, p.z); m.rotation.y = -(p.head + L.ang);
+    const u = m.userData; if (u.wheels) for (const w of u.wheels) w.rotation.z -= L.v * dt / (u.wheelR || 0.33); this.leadSmoke = Math.abs(L.ang) > 0.25 ? { x: p.x, s: p.s, head: p.head, v: L.v } : null;
+    // the tandem: behind it, close, both sliding the same way
+    const lAng = Math.abs(L.ang) * 57.3, same = Math.sign(this.signed || 0) === Math.sign(L.ang) || Math.abs(L.ang) < 0.1;
+    const on = drifting && lAng > 15 && gap > -1 && gap < 16 && same && Math.abs(deg - lAng) < 22;
+    if (on) { const close = clamp(1 - gap / 16, 0, 1); this.tandemT += dt; const pts = dt * (90 + 260 * close) * (1 + this.chain * 0.5); this.tandem += pts; this.cur += pts * 0.5; }
+    else if (this.tandemT > 0) { if (this.tandemT > 1.5) this.msgs.push({ title: this.tandemT > 5 ? 'PERFECT TANDEM' : 'TANDEM', sub: `${this.tandemT.toFixed(1)} s on his door · +${Math.round(this.tandem)}`, kind: 'good', pts: Math.round(this.tandem), stat: 'tandems' });
+      this.tandemBest = Math.max(this.tandemBest, this.tandemT); this.tandemT = 0; this.tandem = 0; }
+    if (gap < -2 && !this.passedMsg) { this.passedMsg = true; this.msgs.push({ title: 'YOU PASSED HIM', sub: 'Let him lead: the tandem counts from behind', kind: '' }); } else if (gap > 4) this.passedMsg = false;
+    if (on) return { title: `TANDEM · ${this.tandemT.toFixed(1)} s`, sub: `${Math.max(0, gap).toFixed(1)} m · ${Math.round(deg)}° vs ${Math.round(lAng)}° · ${Math.max(0, Math.ceil(this.clock))} s`, bar: clamp(1 - gap / 16, 0, 1), kind: 'race' };
+    if (gap > 30) return { title: 'TANDEM · CATCH HIM', sub: `${Math.round(gap)} m ahead · ${Math.max(0, Math.ceil(this.clock))} s`, bar: clamp(1 - gap / 120, 0, 1), kind: 'warn' };
+    return null;
   }
   update(dt, veh, C = null) {
     this.clock -= dt;
@@ -219,7 +252,7 @@ export class Drift {
       this.grace -= dt;
       if (this.grace <= 0) {   // drift over: bank it; a short one does not count towards the chain
         const pts = Math.round(this.cur);
-        if (this.dt > 0.7) { this.total += pts; this.best = Math.max(this.best, pts); this.chain = Math.min(5, this.chain + 1); this.clock += Math.min(4, pts / 1500); this.banked++;
+        if (this.dt > 0.7) { if (pts > this.best) this.newBest = pts; this.total += pts; this.best = Math.max(this.best, pts); this.chain = Math.min(5, this.chain + 1); this.clock += Math.min(4, pts / 1500); this.banked++;
           this.msgs.push({ title: pts > 6000 ? 'MEGA DRIFT!' : pts > 2500 ? 'GREAT DRIFT' : 'DRIFT', sub: `+${pts}${this.chain > 1 ? ` · ×${(1 + (this.chain - 1) * 0.5).toFixed(1)} chain` : ''}`, kind: 'good', pts }); }
         else this.chain = 0;
         this.cur = 0; this.dt = 0;
@@ -234,6 +267,7 @@ export class Drift {
     else if (learning && this.low > 0.8) this._say('Hold the gas to swing the tail wider');
     else if (learning && this.idle > 4) { this._say('Into a bend: tap HANDBRAKE and steer in', 3.5); this.idle = 0; }
     else if (learning && drifting && deg > 25 && deg < 60 && this.dt > 1.2) this._say('Good angle, hold it!', 1.5);
+    if (this.kind === 'tandem' && this.C && this.factory) { const tp = this._tandem(dt, veh, drifting, deg); if (tp) return tp; }
     // zones
     if (this.C) {
       this._scan(); const z = this._zone();
@@ -241,7 +275,7 @@ export class Drift {
         z.t += dt; z.spd += sp * dt; if (drifting) { z.dtime += dt; z.ang += Math.min(deg, 70) * dt; } if (Math.abs(this.C.loc.lat) > (this.C.hw || 4.25) + 0.5) z.off += dt; }
       const here = this.C.loc.along;
       for (const q of this.zones) if (!q.done && here > q.Db) this._judge(q);
-      for (const q of this.zones) if (q.gate && here > q.Db + 300) { q.gate.parent?.remove(q.gate); q.gate = null; }
+      for (const q of this.zones) if (q.gate && here > q.Db + 300) { q.gate.parent?.remove(q.gate); q.gate = null; for (const o of q.crowd || []) o.parent?.remove(o); q.crowd = null; }
       this.zones = this.zones.filter((q) => q.gate || !q.done);
       if (z) return { title: `DRIFT ZONE · ${Math.round(z.dtime / Math.max(z.t, 0.01) * 100)}% sliding`, sub: `${Math.round(deg)}° · ${Math.max(0, Math.round(z.Db - here))} m · ${Math.max(0, Math.ceil(this.clock))} s`, bar: clamp((here - z.Da) / (z.Db - z.Da), 0, 1), kind: 'escort' };
     }

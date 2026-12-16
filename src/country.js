@@ -64,7 +64,7 @@ export class Country {
     this.loc = { i: 0 }; this.built = 0; this.village_i = (this.R() * VILLAGES.length) | 0;
     this.bucket = new Map(); this._farC = new Map(); this.gLo = 0;
     this.city = !!this.cityMode; this.city_i = (this.R() * CITIES.length) | 0;   // Taxi: a city with country roads between its districts
-    if (this.city) { this.gen.biome = 'city'; this._plan('city', 0); } else this._plan('fields', 300);
+    if (this.city) { this.gen.biome = 'city'; this._plan('city', 0); } else this._plan(this.touge ? 'mountain' : 'fields', 300);
     this._extend(1400);
   }
   // queue sections: each is a list of curvature pieces plus a biome, speed limit and grade target
@@ -118,6 +118,7 @@ export class Country {
     }
   }
   _nextBiome() {
+    if (this.touge) { this.gen.biome = 'mountain'; this.gen.lastMtn = this.gen.d; this._plan('mountain', 900 + this.R() * 900); return; }   // the night touge: one mountain pass after another
     if (this.city) { const R = this.R, prev = this.gen.biome, b = prev === 'city' ? ['fields', 'forest', 'hills'][(R() * 3) | 0] : 'city'; this.gen.biome = b; this.gen.thG = clamp(this.gen.thG + (R() - 0.5) * 0.8, -0.8, 0.8); this._plan(b, b === 'city' ? 1 : 500 + R() * 400); return; }
     const R = this.R, prev = this.gen.biome; const opts = { fields: ['forest', 'village', 'hills', 'mountain'], forest: ['fields', 'mountain', 'village', 'hills'], hills: ['village', 'forest', 'mountain', 'fields'], village: ['fields', 'forest', 'hills'], mountain: ['forest', 'village', 'hills'] }[prev || 'fields'];
     // mountains come round often: the switchbacks are the point of this mode

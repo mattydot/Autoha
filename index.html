@@ -63,7 +63,7 @@
   <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>No speed limit. Mostly.</p></header>
   <nav class="menu">
     <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · open road</small></button>
-    <div class="row modes"><button data-go="tracks" class="grow">RACE<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>9 modes</small></button></div>
+    <div class="row modes"><button data-go="tracks" class="grow">RACE<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>12 modes</small></button></div>
     <button data-go="garage">GARAGE<small id="m-car">—</small></button>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
     <button data-go="settings">SETTINGS<small>Audio · graphics</small></button>
@@ -87,6 +87,9 @@
       <button data-go="play" data-mode="autobahn" data-variant="convoy"><b>🚗 CONVOY</b><small>Follow your crew's leader down the Autobahn and off at his exit to the meet. Do not lose him.</small><i id="md-convoy"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="bounty"><b>🎯 BOUNTY</b><small>Five wanted cars on the Autobahn. Catch them and ram them off the road.</small><i id="md-bounty"></i></button>
       <button data-go="play" data-mode="land" data-variant="attack"><b>⏱ TIME ATTACK</b><small>This week's 4 km country stage, no traffic. Beat your ghost, share it as a code.</small><i id="md-attack"></i></button>
+      <button data-go="play" data-mode="land" data-variant="drift" data-sub="tandem"><b>🤝 TANDEM</b><small>Drift right behind a lead car through every bend. The closer you slide, the more it pays.</small><i id="md-tandem"></i></button>
+      <button data-go="play" data-mode="land" data-variant="drift" data-sub="touge"><b>🌙 TOUGE NIGHT</b><small>A mountain pass after dark. Crowds with flares line every drift zone, zones pay ×1.5.</small><i id="md-touge"></i></button>
+      <button data-go="play" data-mode="land" data-variant="drift" data-sub="week"><b>🏆 DRIFT STAGE</b><small>This week's 3 km drift stage, no traffic. Beat your ghost's score, share it as a code.</small><i id="md-dweek"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="daily"><b>📅 DAILY RUN</b><small>Today's car, weather and traffic, the same for everyone. Three minutes, one try.</small><i id="md-daily"></i></button>
     </div>
     <nav class="menu small"><button data-go="main">BACK</button></nav></div>
@@ -209,7 +212,7 @@
     <div class="o-ads"><button id="o-double" class="adcta alt"><span class="play">▶</span> DOUBLE MONEY <small>1 Werbung ansehen</small></button>
     <button id="o-continue" class="adcta"><span class="play">▶</span> <span>WEITERFAHREN</span> <small>1 Werbung ansehen</small></button></div>
     <div class="o-extra"><button id="o-ghost" class="replaybtn hidden">👻 SHARE GHOST CODE</button>
-    <button id="o-replay" class="replaybtn">🎬 REPLAY</button></div>
+    <button id="o-replay" class="replaybtn">🎬 REPLAY</button><button id="o-dphoto" class="replaybtn hidden">📸 DRIFT PHOTO</button></div>
     <nav class="menu small"><button data-go="play" class="primary" id="o-again">AGAIN</button><button data-go="garage">GARAGE</button><button data-go="main">MAIN MENU</button></nav></div></div>
 </section>
 

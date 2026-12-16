@@ -556,7 +556,7 @@ button.primary { background: linear-gradient(180deg, #ffe14d, #ffc400); box-shad
 .modegrid button:hover { transform: translateY(-2px); border-color: var(--mc); background: linear-gradient(160deg, rgba(48, 52, 62, 0.85), rgba(22, 24, 30, 0.85)); }
 .modegrid [data-variant="police"] { --mc: #3b82f6; } .modegrid [data-variant="cannon"] { --mc: #f97316; } .modegrid [data-variant="truck"] { --mc: #a3a3a3; }
 .modegrid [data-variant="taxi"] { --mc: #facc15; } .modegrid [data-variant="drift"] { --mc: #ec4899; } .modegrid [data-variant="convoy"] { --mc: #22c55e; }
-.modegrid [data-variant="bounty"] { --mc: #ef4444; } .modegrid [data-variant="attack"] { --mc: #06b6d4; } .modegrid [data-variant="daily"] { --mc: #a855f7; }
+.modegrid [data-variant="bounty"] { --mc: #ef4444; } .modegrid [data-variant="attack"] { --mc: #06b6d4; } .modegrid [data-variant="daily"] { --mc: #a855f7; } .modegrid [data-sub="tandem"] { --mc: #f472b6; } .modegrid [data-sub="touge"] { --mc: #6366f1; } .modegrid [data-sub="week"] { --mc: #eab308; }
 .modegrid i { color: var(--mc); }
 /* HUD: the score sits on a soft glass plate, the speed reads bolder */
 #hud .score { display: inline-flex; align-items: baseline; padding: 2px 12px 4px; border-radius: 12px; background: linear-gradient(90deg, rgba(8, 10, 14, 0.45), rgba(8, 10, 14, 0)); }
@@ -590,7 +590,7 @@ button.primary { background: linear-gradient(180deg, #ffe14d, #ffc400); box-shad
 @media (max-height: 400px) and (orientation: landscape) { #s-over .o-head h2 { font-size: 38px; } #s-over .ostars .st { font-size: 22px; } }
 /* nine modes on a short landscape phone: five columns so every card and BACK fit on one screen */
 @media (max-height: 520px) and (min-width: 760px) and (orientation: landscape) {
-  .modegrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .modegrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   .modegrid button { padding: 7px 9px 7px 11px; } .modegrid b { font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .modegrid small { font-size: 10px; -webkit-line-clamp: 3; } .modegrid i { font-size: 10px; line-height: 1.25; }
   .modespanel > .menu.small { margin-top: 6px; }

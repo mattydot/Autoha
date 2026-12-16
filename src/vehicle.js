@@ -79,7 +79,7 @@ export class Vehicle {
    * - a slide keeps most of its speed while on the throttle, and past ~80 degrees it still spins
    */
   _drift(h, inp, env) {
-    const D = DRIFT_FEEL, spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb;
+    const D = this.driftFeel || DRIFT_FEEL, spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb;
     const fx = Math.sin(this.psi), fs = Math.cos(this.psi), rx = fs, rs = -fx;
     const u = this.vx * fx + this.vs * fs, w = this.vx * rx + this.vs * rs, au = Math.abs(u), sp = Math.hypot(u, w);
     // grip
