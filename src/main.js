@@ -577,7 +577,7 @@ function gameOver() {
   const stat = (a, al, b, bl) => { $('o-near').textContent = a; $('o-near').nextElementSibling.textContent = t(al); $('o-fines').textContent = b; $('o-fines').nextElementSibling.textContent = t(bl); };
   if (variant === 'police' && !course) { stat(patrol.arrests, 'arrests', `${patrol.strikes}/3`, 'strikes'); if (patrol.arrests > (settings.policeBest || 0)) { settings.policeBest = patrol.arrests; save(); } }
   if (variant === 'cannon' && !course) stat(`${cannon.leg - 1}/${LEGS.length - 1}`, 'cities', cannon.done ? timeFmt(cannon.t) : '–', settings.cannonBest ? t('time') + ' · ' + t('best') + ' ' + timeFmt(settings.cannonBest) : 'time');
-  if (variant === 'truck' && !course) stat(settings.truckJobs || 0, 'deliveries', haul.fines, 'fines');
+  if (variant === 'truck' && !course) stat(haul.drops, 'deliveries', haul.fines, 'fines');
   if (variant === 'daily' && !course) { settings.daily = { ...settings.daily, score: Math.round(run.score) }; settings.dailyBest = Math.max(settings.dailyBest || 0, Math.round(run.score)); save(); stat(settings.dailyStreak || 1, 'days in a row', (settings.dailyBest || 0).toLocaleString('en'), 'best daily'); }
   if (variant === 'convoy' && !course) { stat(`${Math.round(convoy.tightT / Math.max(1, run.time) * 100)}%`, 'right behind him', `${Math.min(convoy.goal, convoy.km).toFixed(1)} km`, 'distance'); if (run.score > (settings.convoyBest || 0)) { settings.convoyBest = Math.round(run.score); save(); } }
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }

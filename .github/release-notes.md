@@ -1,5 +1,16 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.17.0**
+
+- **Taxi city junctions**: crossroads with traffic lights and side streets, cross traffic that goes on its green, and zebra crossings with people crossing. Running a red light or not stopping at a zebra crossing costs a fine, and your passenger notices.
+- **The city at night** follows the normal day/night and weather cycle: windows light up, neon signs glow and street lamps come on.
+- **Drift guide**: a slip-angle dial (green is the sweet spot) with hints while you learn. **Drift zones**: tight bends with a red gate, scored by three judges for angle, line and style.
+- **Convoy route**: near the end the leader names the meet, indicates, moves over and takes the exit. Follow him off the Autobahn or lose him.
+- **Time attack** (new mode): this week's 4 km country stage, no traffic, your best run as a ghost, and ghost codes to share with friends.
+- **Stars**: bronze, silver and gold for every mode, money for each new star. **Daily missions** now cover the modes too.
+- **Sound**: a drift howl that follows the slip angle, city ambience (crowds, distant traffic, horns) and a crackly taxi dispatcher on the radio.
+- The HANDBRAKE label now fits its button on phones.
+
 **New in 1.16.1**
 
 - **Less blocky buildings** in villages, towns and the Taxi city:
