@@ -1,5 +1,11 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.18.0**
+
+- **Easier, more intuitive drifting**: in a slide the throttle mostly sets the angle instead of adding speed, so you hold your line. The wheel points the car's nose where you steer, a flick of the wheel kicks the tail out more easily, and the counter-steer help is stronger. In tests, every car spent about half as much time again sliding on the road, and none spun.
+- **Wider roads in Drift** (13 m instead of 8.5 m), with fewer cars and much less oncoming traffic.
+- **Refreshed menus**: glass panels with an accent edge, coloured mode cards, a cleaner main menu, and a new results screen that keeps AGAIN, GARAGE and MAIN MENU on screen on phones.
+
 **New in 1.17.0**
 
 - **Taxi city junctions**: crossroads with traffic lights and side streets, cross traffic that goes on its green, and zebra crossings with people crossing. Running a red light or not stopping at a zebra crossing costs a fine, and your passenger notices.
