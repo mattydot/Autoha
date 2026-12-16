@@ -1,5 +1,20 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.19.0**
+
+- **Open-world Taxi city**: a whole city to drive around instead of one long street, with a grid of streets about 1 km across, districts, parks and squares, traffic lights, cars that turn and stop at red, and a GPS with a blue route line, turn arrows and a map.
+- **Career map of Germany**: 16 events in real cities, from the Hamburg Harbour Sprint to the Alpine Crown in Garmisch. Each one runs a mode with a target; stars and wins open the rest of the map.
+- **Car clubs**: join one of four crews and earn rep from stars, race wins and events. Ranks open club paint, a club livery and club rims for every car.
+- **Weather events**: on the open road a storm or a fog bank can roll in mid-run after a warning. Get through it for a bonus, more with no damage.
+- **Drift extras**:
+  - **Tandem**: follow a drifting lead car.
+  - **Touge night**: a mountain pass after dark with crowds and flares.
+  - **Drift stage**: a weekly stage with a ghost and share codes.
+  - **Drift setup** in the garage: lock, handbrake, rear.
+  - **Drift photo**: a picture of your best slide.
+- **Guide**: short steps the first time you play each mode.
+- **Vibration**: phones pulse with the slide and buzz over kerbs, and gamepads rumble. Choose All, Hits only or Off in Settings.
+
 **New in 1.18.0**
 
 - **Easier, more intuitive drifting**: in a slide the throttle mostly sets the angle instead of adding speed, so you hold your line. The wheel points the car's nose where you steer, a flick of the wheel kicks the tail out more easily, and the counter-steer help is stronger. In tests, every car spent about half as much time again sliding on the road, and none spun.

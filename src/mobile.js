@@ -56,6 +56,15 @@ export async function enterGameMode() {
 }
 export function releaseWake() { try { wake?.release(); } catch {} wake = null; }
 
-let hapticsOn = true;
-export function setHaptics(on) { hapticsOn = on; }
-export function haptic(pattern) { if (hapticsOn && isTouch && navigator.vibrate) try { navigator.vibrate(pattern); } catch {} }
+// vibration: '1' everything (slides, kerbs, rough ground, hits), 'c' hits only, '0' off. Phones vibrate; a gamepad rumbles.
+let hapticsLevel = '1';
+export function setHaptics(level) { hapticsLevel = level === true ? '1' : level === false ? '0' : String(level); }
+export function haptic(pattern, fine = false) {
+  if (hapticsLevel === '0' || (fine && hapticsLevel !== '1')) return;
+  if (isTouch && navigator.vibrate) try { navigator.vibrate(pattern); } catch {}
+  try {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [], gp = pads && [...pads].find((p) => p && p.vibrationActuator), a = gp?.vibrationActuator; if (!a?.playEffect) return;
+    const ms = Array.isArray(pattern) ? pattern.reduce((x, y) => x + y, 0) : +pattern || 0, k = Math.min(1, ms / 110);
+    a.playEffect('dual-rumble', { duration: Math.max(30, ms), strongMagnitude: fine ? k * 0.35 : k, weakMagnitude: fine ? 0.25 + k * 0.4 : Math.min(1, k + 0.2) })?.catch?.(() => {});
+  } catch {}
+}

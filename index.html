@@ -46,6 +46,7 @@
   <div id="h-dmeter" class="dmeter hidden"><svg viewBox="0 0 120 66"><path class="arc" d="M 10.0 60.0 A 50 50 0 0 1 110.0 60.0"/><path class="band" d="M 16.7 35.0 A 50 50 0 0 1 38.9 14.7"/><path class="band" d="M 81.1 14.7 A 50 50 0 0 1 103.3 35.0"/><line id="h-dneedle" x1="60" y1="60" x2="60" y2="16"/><circle cx="60" cy="60" r="4"/></svg><b id="h-dangle">0°</b><span id="h-dhint"></span></div>
   <div id="h-slip" class="slip hidden">SLIDE</div>
   <div id="toasts"></div>
+  <div id="coach" class="coach hidden"><div class="tiny" id="coach-k"></div><p id="coach-t"></p><button id="coach-skip">SKIP</button></div>
   <button id="h-pause" class="hpause" aria-label="Pause"><i class="ic-pause"></i></button>
   <button id="h-waive" class="waive hidden"><span class="play">▶</span> Waive the fine</button>
 </div>
@@ -64,7 +65,7 @@
   <nav class="menu">
     <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · open road</small></button>
     <div class="row modes"><button data-go="tracks" class="grow">RACE<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>12 modes</small></button></div>
-    <button data-go="garage">GARAGE<small id="m-car">—</small></button>
+    <div class="row modes"><button data-go="career" class="grow career-btn">CAREER<small>Map · clubs</small></button><button data-go="garage" class="grow">GARAGE<small id="m-car">—</small></button></div>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
     <button data-go="settings">SETTINGS<small>Audio · graphics</small></button>
     <div class="row native-only hidden" id="m-games"><button id="m-lb" class="grow">LEADERBOARDS</button><button id="m-ach" class="grow">ACHIEVEMENTS</button></div>
@@ -93,6 +94,14 @@
       <button data-go="play" data-mode="autobahn" data-variant="daily"><b>📅 DAILY RUN</b><small>Today's car, weather and traffic, the same for everyone. Three minutes, one try.</small><i id="md-daily"></i></button>
     </div>
     <nav class="menu small"><button data-go="main">BACK</button></nav></div>
+</section>
+
+<!-- ============ CAREER ============ -->
+<section id="s-career" class="screen center hidden">
+  <div class="panel careerpanel"><div class="crtop"><div><div class="tiny">CAREER · <span id="cr-stars" data-noi18n>★ 0</span></div><h2>Germany</h2></div>
+    <div class="row seg crtabs"><button id="cr-tmap" class="on">MAP</button><button id="cr-tclub">CLUB</button><button data-go="main" class="crback">BACK</button></div></div>
+    <div id="cr-mapbox" class="crbody"><div class="crmap"><svg id="cr-svg" viewBox="-6 -5 80 98" preserveAspectRatio="xMidYMid meet"></svg></div><div id="cr-info" class="crinfo"></div></div>
+    <div id="cr-club" class="crclub hidden"></div></div>
 </section>
 
 <!-- ============ RACE TRACKS ============ -->
@@ -181,7 +190,8 @@
     <div class="form">
       <label>Steering<select data-set="controls"><option value="buttons">Touch buttons</option><option value="tilt">Tilt the phone</option></select></label>
       <label>Gas<select data-set="gas"><option value="pedal">Gas pedal</option><option value="auto">Automatic (brake to slow)</option></select></label>
-      <label>Vibration<select data-set="haptics"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Vibration<select data-set="haptics"><option value="1">All</option><option value="c">Hits only</option><option value="0">Off</option></select></label>
+      <label>Weather events<select data-set="wevents"><option value="1">On</option><option value="0">Off</option></select></label>
     </div>
     <h2>More</h2>
     <div class="row"><button id="set-tutorial" class="grow">SHOW TUTORIAL</button><button id="set-policy" class="grow">PRIVACY POLICY</button></div>
@@ -204,7 +214,7 @@
   <div class="rp-bar"><i id="rp-bar"></i></div>
   <div class="rp-ctl"><button id="rp-restart" aria-label="Restart">⏮</button><button id="rp-play" aria-label="Play or pause">❚❚</button><button id="rp-speed">1×</button><button id="rp-cam" class="primary">🎥 CHASE</button></div></div>
 <section id="s-over" class="screen center hidden">
-  <div class="panel overpanel"><div class="o-head"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div><div id="o-stars" class="ostars hidden"></div>
+  <div class="panel overpanel"><div class="o-head"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div><div id="o-stars" class="ostars hidden"></div><div id="o-career" class="ocareer hidden"></div>
     <div class="earn"><b id="o-money" data-noi18n>+0 €</b> <span>earned</span></div></div>
     <div class="o-body"><div class="specs four"><div><b id="o-dist">0</b><small>km</small></div><div><b id="o-top">0</b><small id="o-unit">top km/h</small></div><div><b id="o-near">0</b><small>near misses</small></div><div><b id="o-fines">0</b><small>Blitzer</small></div></div>
     <ol id="o-results" class="results hidden"></ol>

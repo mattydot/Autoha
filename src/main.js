@@ -31,6 +31,7 @@ import { Cockpit } from './cockpit.js';
 import { Replay, CAMS } from './replay.js';
 import { Fx, setPointLimit } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
+import { Campaign, EVENTS, CLUBS, CLUB_RANKS, GERMANY, project, clubRank } from './campaign.js';
 import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
 import { Track, TRACKS } from './track.js';
@@ -46,7 +47,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -55,6 +56,8 @@ if (!settings.pedals17) { settings.gas = 'pedal'; settings.pedals17 = true; }
 if (settings.policeTotal == null) settings.policeTotal = settings.policeBest || 0;
 const save = () => { try { localStorage.setItem('autobahn-rush', JSON.stringify(settings)); } catch {} };
 const career = new Career(settings, save), store = new Store(), games = new Games();
+const camp = new Campaign(settings, save, career);
+let careerEv = null, crSel = null, crTab = 'map';   // the career event being driven, the one picked on the map
 // language: the saved choice, or the phone's language
 { const sel = document.getElementById('set-lang'); for (const l of LANGS) { const o = document.createElement('option'); o.value = l; o.textContent = LANG_NAMES[l]; o.setAttribute('data-noi18n', ''); sel.appendChild(o); } }
 applyLang(resolveLang(settings.lang));
@@ -131,8 +134,13 @@ let mode = 'menu', prevScreen = 'main', camMode = +settings.cam || 0, shake = 0,
 function setCar(i, loaner = false) {
   i = (i + CARS.length) % CARS.length; if (!loaner) { settings.car = i; save(); }
   const spec = loaner ? { ...CARS[i], loaner: true } : tunedSpec(CARS[i], career.tuneOf(CARS[i].id)), ci = loaner ? 0 : settings.colors[spec.id] || 0;
-  installCar(spec, buildPlayerCar(spec, ci, loaner ? {} : career.styleOf(spec.id)));
+  installCar(spec, buildPlayerCar(spec, ci, loaner ? {} : { ...career.styleOf(spec.id), club: clubLook() }));
   if (!loaner) updateGarageUI();
+}
+// the club look for every car: club paint, livery and rims, each opened by the club rank
+function clubLook() {
+  const c = camp.club, r = camp.rank, l = settings.clubLook || {}; if (!c || r < 1) return null;
+  const k = { col: c.col, paint: !!l.paint, liv: !!l.liv && r >= 2, rims: !!l.rims && r >= 3 }; return k.paint || k.liv || k.rims ? k : null;
 }
 // the Polizei and LKW modes' own vehicles (given back by restoreAutobahn, like a loaner)
 function setSpecial(kind) {
@@ -183,7 +191,7 @@ const tc = new TouchControls($('touch'), (a) => {
   else if (a === 'radio') audio.radio?.cycle(1);
   else if (a === 'recover') recover();
 });
-function applyControls() { tc.setMode(settings.controls, settings.gas === 'auto'); setHaptics(settings.haptics === '1'); }
+function applyControls() { tc.setMode(settings.controls, settings.gas === 'auto'); setHaptics(settings.haptics); }
 function setTouchMode(on) { touchMode = on; document.body.classList.toggle('touch', on); if (mode === 'play') show(null); }
 setTouchMode(isTouch);
 addEventListener('touchstart', () => { if (!touchMode) setTouchMode(true); }, { passive: true });
@@ -219,7 +227,7 @@ function dailyDef() {
 /* ------------------------------ game flow ------------------------------ */
 let challenge = null;   // a friend's lap from a ghost code, raced on the next start
 function currentCup() { if (!settings.cup || settings.cup.done) { settings.cup = newSeason(); save(); } return settings.cup; }
-function restoreAutobahn() { document.body.classList.remove('course');
+function restoreAutobahn() { document.body.classList.remove('course'); wevStop();
   if (veh.spec.loaner) setCar(settings.car);
   police.disabled = false; traffic.playerSiren = false;
   if (!course && world.sceneObjs[0]?.visible !== false) return;
@@ -229,7 +237,7 @@ function restoreAutobahn() { document.body.classList.remove('course');
   world.reset(); traffic.reset(); police.reset(); events.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
 }
 function startRun() {
-  replay.clear();
+  replay.clear(); wevStop(); wev.t = 45 + Math.random() * 50; run.cev = careerEv; run.cevHit = false; run.cevDone = false; coachStart();
   { const sp = document.querySelector('#touch .brake span'); if (sp) { const hb = gameMode === 'land' && variant === 'drift'; sp.textContent = t(hb ? 'HANDBRAKE' : 'BRAKE'); sp.classList.toggle('long', hb); } }   // in Drift the brake is the handbrake
   if (skyForced && !(gameMode === 'land' && variant === 'drift' && driftKind === 'touge')) { skyForced = false; applyWorldSettings(); }   // the touge's night ends with it
   if (gameMode !== 'autobahn') return startCourse();
@@ -257,7 +265,7 @@ function startRun() {
   else if (variant === 'convoy') toast('CONVOY', 'Follow the green car 12 km to the meet · do not lose him', 'good');
   else if (variant === 'bounty') toast('BOUNTY HUNTER', 'Five wanted cars · ram them off the road · leave the others alone', 'good');
   else toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
-  showRadioPop();
+  cevToast(); showRadioPop();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
 }
 // race track or Landstraße: same car, same physics, true scale
@@ -324,7 +332,7 @@ async function startCourse() {
   else if (variant === 'drift') toast('DRIFT', 'Brake = handbrake · throttle holds the slide · chain drifts', 'good');
   else if (variant === 'taxi') toast('TAXI', 'The whole city is yours · follow the blue line to each fare', 'good');
   else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
-  showRadioPop();
+  cevToast(); showRadioPop();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
 }
 // loading screen while a circuit is built: its name, country and a tip
@@ -341,7 +349,7 @@ function toast(text, sub, cls = '') {
   if (sub) { const s = document.createElement('small'); s.textContent = t(sub); el.appendChild(s); }
   const box = $('toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => el.remove(), 2400);
 }
-const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes'];
+const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career'];
 function show(name) { for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name); $('hud').classList.toggle('hidden', mode !== 'play'); $('touch').classList.toggle('hidden', !(touchMode && mode === 'play')); }
 function go(target) {
   audio.click();
@@ -354,10 +362,11 @@ function go(target) {
     case 'resume': mode = 'play'; show(null); if (touchMode) { enterGameMode(); tc.calibrate(); } break;
     case 'pause': mode = 'paused'; prevScreen = 'pause'; endPhoto(); show('pause'); releaseWake(); break;
     case 'photo': if (mode === 'paused') startPhoto(); break;
-    case 'main': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); updateMainUI(); show('main'); break;
+    case 'main': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); resetToCruise(); updateMainUI(); show('main'); break;
     case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); updateGarageUI(); show('garage'); break;
-    case 'modes': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); renderModes(); show('modes'); break;
-    case 'tracks': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); renderTrackList(); show('tracks'); break;
+    case 'modes': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderModes(); show('modes'); break;
+    case 'career': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); careerEv = null; renderCareer(); show('career'); break;
+    case 'tracks': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderTrackList(); show('tracks'); break;
     case 'music': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } musicSel = audio.radio?.station >= 0 ? audio.radio.station : musicSel; updateMusicUI(); show('music'); break;
     case 'settings': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } show('settings'); break;
     case 'over': mode = 'over'; show('over'); releaseWake(); break;
@@ -388,7 +397,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; boot();
   if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); }   // every 3rd run, between runs
   if (b.dataset.variant === 'daily' && settings.daily?.day === dailyDef().day) { toast('ALREADY PLAYED', 'One try per day · come back tomorrow', ''); return; }
-  if (b.dataset.mode) { gameMode = b.dataset.mode; variant = b.dataset.variant || ''; driftKind = b.dataset.sub || ''; }
+  if (b.dataset.mode) { gameMode = b.dataset.mode; variant = b.dataset.variant || ''; driftKind = b.dataset.sub || ''; careerEv = null; }
   go(b.dataset.go);
 });
 // a championship round is over: points by the finishing order; after the last round, the trophy and the prize
@@ -516,7 +525,7 @@ $('o-continue').addEventListener('click', async (e) => {
   const ok = await rewarded();
   if (ok) revive(); else toast('KEINE WERBUNG VERFÜGBAR', 'Try again in a moment', '');
 });
-$('set-tutorial').addEventListener('click', () => showTutorial());
+$('set-tutorial').addEventListener('click', () => { settings.tutSeen = {}; save(); showTutorial(); toast('TUTORIALS RESET', 'Each mode shows its guide again', 'good'); });
 // codes: only a hash is stored here, never the code itself
 const CODES = { '5778141d117aae66ecb8a295ee0a533b6fb1f95fed6b36ef4b0241235abeca83': 'all' };
 async function redeem(code) {
@@ -604,13 +613,15 @@ function gameOver() {
   $('o-ghost').classList.toggle('hidden', !(variant === 'attack' && Ghost.saved('stage:' + stageSeed()) || variant === 'drift' && driftKind === 'week' && Ghost.saved('dstage:' + dweekSeed())));
   if (variant === 'drift' && course) stat(Math.round(drift.best).toLocaleString('en'), 'best drift', Math.round(settings.driftBest || 0).toLocaleString('en'), 'record');
   // stars for the mode: bronze, silver, gold, each paid once
-  { const key = gameMode === 'track' ? null : variant === 'drift' && driftKind ? { tandem: 'tandem', touge: 'touge', week: 'dweek' }[driftKind] : variant || gameMode, r = key ? career.stars(key, Math.round(run.score)) : null, el = $('o-stars'); el.classList.toggle('hidden', !r);
+  let r0 = null;
+  { const key = gameMode === 'track' ? null : variant === 'drift' && driftKind ? { tandem: 'tandem', touge: 'touge', week: 'dweek' }[driftKind] : variant || gameMode, r = key ? career.stars(key, Math.round(run.score)) : null, el = $('o-stars'); el.classList.toggle('hidden', !r); r0 = r;
     if (variant === 'drift') mission('driftRun', run.score, 'max');
     if (r) { el.innerHTML = `<span class="st">${[0, 1, 2].map((k) => `<i class="${k < r.stars ? 'on' : ''} s${k}">★</i>`).join('')}</span><small></small>`;
       el.querySelector('small').textContent = r.fresh ? `+${r.fresh} ★ · +${euro(r.pay)}` : r.next ? `${t('next star at')} ${r.next.toLocaleString('en')}` : t('all stars'); el.classList.toggle('fresh', r.fresh > 0); if (r.fresh) audio.bonus(); } }
+  careerResult(r0);
   run.adDue = !settings.noAds && ads.countRun(); $('o-continue').classList.toggle('hidden', !!run.continued);
   // money for this run (once, even if the run is continued later: only the new part counts)
-  const km = (course ? run.dist : veh.s / PACE) / 1000, earned = career.payout(run.score - (run.paidScore || 0), km - (run.paidKm || 0)); run.paidScore = run.score; run.paidKm = km;
+  const km = (course ? run.dist : veh.s / PACE) / 1000, earned = Math.round(career.payout(run.score - (run.paidScore || 0), km - (run.paidKm || 0)) * (camp.rank >= 4 ? 1.1 : 1)); run.paidScore = run.score; run.paidKm = km;
   career.earn(earned); run.earned = earned; $('o-money').textContent = '+' + euro(earned); $('o-double').classList.toggle('hidden', !!run.doubled || earned < 20);
   for (const el of document.querySelectorAll('.adcta small')) el.classList.toggle('hidden', !!settings.noAds);
   if (gameMode === 'track' || run.doneT) $('o-continue').classList.add('hidden');
@@ -1248,7 +1259,7 @@ function updateGarageUI() {
   s.colors.forEach((c, i) => { const b = document.createElement('button'); b.style.background = '#' + c.toString(16).padStart(6, '0'); if (i === ci) b.className = 'on';
     const have = career.paintOwned(s.id, i); if (!have) { b.classList.add('locked'); b.title = euro(PAINT_PRICE); }
     b.onclick = () => { if (!have) { if (!career.owns(s.id) || !career.buyPaint(s.id, i)) { toast(career.owns(s.id) ? 'Not enough money' : 'LOCKED · ' + euro(priceOf(s.id)), euro(PAINT_PRICE), 'bad'); return; } toast('New paint', '−' + euro(PAINT_PRICE), 'good'); }
-      settings.colors[s.id] = i; save(); setCarColor(carMesh, s, i); updateGarageUI(); audio.click(); }; box.appendChild(b); });
+      settings.colors[s.id] = i; save(); if (settings.clubLook?.paint) { settings.clubLook.paint = false; save(); setCar(settings.car); } else { setCarColor(carMesh, s, i); updateGarageUI(); } audio.click(); }; box.appendChild(b); });
   // upgrades
   const tb = $('g-tune'); tb.innerHTML = ''; const tn = career.tuneOf(s.id);
   for (const part of TUNE_PARTS) {
@@ -1271,6 +1282,18 @@ function updateGarageUI() {
         if (!have) toast(t(n), '−' + euro(STYLE_PRICE[key]), 'good'); audio.click(); setCar(settings.car); };
       row.appendChild(b);
     });
+    sb.appendChild(row);
+  }
+  // the club's look (free once the club rank opens it): paint, livery, rims
+  if (camp.club) {
+    const c = camp.club, rk = camp.rank, row = document.createElement('div'); row.className = 'srow club-row'; row.style.setProperty('--club', c.hex);
+    const l = document.createElement('span'); l.textContent = t('CLUB'); row.appendChild(l);
+    for (const [key, lab, need] of [['paint', 'PAINT', 1], ['liv', 'LIVERY', 2], ['rims', 'RIMS', 3]]) {
+      const b = document.createElement('button'), open = rk >= need, on = open && !!settings.clubLook?.[key]; b.className = 'chip' + (on ? ' on' : '') + (open ? '' : ' locked');
+      b.innerHTML = `${t(lab)}${open ? '' : `<small>🔒 ${t(CLUB_RANKS[need].name)}</small>`}`; b.disabled = !open || !career.owns(s.id);
+      b.onclick = () => { boot(); settings.clubLook = { ...(settings.clubLook || {}), [key]: !on }; save(); audio.click(); setCar(settings.car); };
+      row.appendChild(b);
+    }
     sb.appendChild(row);
   }
   // drift setup (free, for every car): steering lock, handbrake bite, how loose the rear is
@@ -1439,6 +1462,153 @@ for (const el of document.querySelectorAll('[data-set]')) {
   el.addEventListener('input', () => { settings[k] = el.type === 'range' ? +el.value : el.value; save(); applyAudioSettings(); applyWorldSettings(); applyControls(); if (k === 'quality') setupQuality(); if (k === 'lang') { applyLang(resolveLang(settings.lang)); updateMainUI(); updateGarageUI(); updateMusicUI(); } });
 }
 
+/* ------------------------------ weather events ------------------------------ */
+// on the open road (dynamic weather only): a warning, then a storm or a fog bank for 40-70 s, then it clears.
+// Getting through pays, more if the car came out clean.
+const wev = { phase: 'idle', t: 60, kind: '', prev: 'clear', dmg: 0, d0: 0 };
+const runDist = () => (course ? run.dist || 0 : veh.s / PACE);
+function wevStop() { if (wev.phase === 'on') { sky.setWeatherMode(settings.weather); sky.setWeather(wev.prev); } wev.phase = 'idle'; wev.t = 60 + Math.random() * 60; }
+function weatherEvents(dt) {
+  if (settings.wevents === '0' || settings.weather !== 'dynamic' || skyForced || run.daily || gameMode === 'track' || variant === 'attack' || (variant === 'drift' && driftKind) || veh.wrecked) return;
+  wev.t -= dt;
+  if (wev.phase === 'idle' && wev.t <= 0) {
+    if (['rain', 'storm', 'mist', 'snow'].includes(sky.weather)) { wev.t = 40; return; }   // already wild out there
+    wev.kind = sky.snowCover > 0.3 ? 'snow' : Math.random() < 0.55 ? 'storm' : 'mist'; wev.phase = 'warn'; wev.t = 6;
+    toast(wev.kind === 'mist' ? 'FOG WARNING' : wev.kind === 'snow' ? 'SNOW WARNING' : 'STORM WARNING', wev.kind === 'mist' ? 'Thick fog ahead · ease off, keep your distance' : 'Heavy weather ahead · less grip, longer braking', 'bad');
+    audio.click(); haptic([30, 60, 30]);
+  } else if (wev.phase === 'warn' && wev.t <= 0) {
+    wev.phase = 'on'; wev.t = 40 + Math.random() * 30; wev.prev = sky.weather; wev.dmg = veh.damage; wev.d0 = runDist();
+    sky.weatherMode = 'event'; sky.setWeather(wev.kind);
+  } else if (wev.phase === 'on' && wev.t <= 0) {
+    const km = Math.max(0, runDist() - wev.d0) / 1000, clean = veh.damage - wev.dmg < 3, pts = Math.round((300 + km * 450) * (clean ? 1.5 : 1) / 10) * 10;
+    sky.setWeatherMode(settings.weather); sky.setWeather(wev.prev); wev.phase = 'idle'; wev.t = 110 + Math.random() * 90;
+    run.score += pts; toast(wev.kind === 'mist' ? 'FOG LIFTED' : 'WEATHER CLEARING', `${clean ? t('Clean') + ' · ' : ''}+${pts}`, 'good'); audio.bonus(); haptic(15);
+  }
+}
+
+/* ------------------------------ feel: vibration for slides, kerbs and rough ground ------------------------------ */
+const hap = { t: 0 };
+function feel(dt) {
+  hap.t -= dt; if (hap.t > 0 || veh.wrecked || veh.rolling) return;
+  const slip = veh.speed > 6 ? Math.abs(Math.asin(clamp(veh.w / Math.max(veh.speed, 1), -1, 1))) * 57.3 : 0;
+  const g = course?.grip ? course.grip(veh.x, veh.s) : 1;
+  if (slip > 14) { haptic(Math.round(8 + Math.min(24, slip * 0.3)), true); hap.t = clamp(0.32 - slip * 0.004, 0.1, 0.28); return; }   // the slide: faster, longer pulses the wider it gets
+  if (veh.speed > 5 && g > 0.9 && g < 0.99) { haptic(7, true); hap.t = clamp(1.6 / veh.speed, 0.05, 0.14); return; }   // kerbs: a buzz with the speed
+  if (veh.speed > 4 && (g < 0.7 || run.roadKind === 'dirt')) { haptic(5, true); hap.t = 0.18; return; }   // grass and gravel
+  hap.t = 0.06;
+}
+
+/* ------------------------------ coach: a short guided first drive in each mode ------------------------------ */
+// each step: what to do, and (optionally) a test that it was done; a step moves on when done or after a while
+const kmh = () => veh.speed * KMH;
+const COACH = {
+  autobahn: [['Hold GAS to accelerate · ◀ ▶ to steer', 'Hold W to accelerate · A and D to steer', () => kmh() > 110],
+    ['Round signs are limits: past a speed camera too fast and you pay', null], ['Pass close to cars for NEAR MISS points · chain them for a combo', null, () => run.near > 0],
+    ['✦ flashes your lights: slow cars move over', 'F flashes your lights: slow cars move over', null]],
+  land: [['Country roads: brake before the bend, not in it', null], ['Yellow arrows show how sharp the bend is', null, () => kmh() > 70], ['Hairpins pay a bonus · villages have a 50 limit', null]],
+  police: [['You are the patrol: speeders show up ahead', null], ['Stay on the speeder\'s tail until it pulls over', null, () => !!patrol.ev], ['Hitting other cars costs a strike · three and you are out', null]],
+  cannon: [['Hamburg to München against the clock', null], ['Watch the fuel gauge · pull into the Raststätten to refuel', null], ['Each city on the way is a checkpoint', null]],
+  truck: [['A 40-tonne truck: brake early, turn gently', null], ['Follow the exit number to your drop-off', null], ['Keep right: the left lane costs you a fine', null]],
+  taxi: [['Follow the blue line to the next fare', null, () => taxi.state === 'seek' || taxi.state === 'ride'], ['Stop next to the passenger to pick them up', null, () => taxi.state === 'ride'], ['Drive smoothly: bumps cut the tip · red lights cost a fine', null]],
+  drift: [['Build some speed first', null, () => kmh() > 45], ['Into a bend: tap HANDBRAKE and steer in', 'Into a bend: tap S (handbrake) and steer in', () => drift.angle > 18],
+    ['Catch the slide with opposite steering · keep GAS on', 'Catch the slide with opposite steering · keep W on', () => drift.cur > 400], ['Straighten up to bank the points · chain drifts for more', null]],
+  tandem: [['Catch the lead car first', null, () => drift.lead && drift.lead.d - (course?.loc?.along || 0) < 30], ['Slide right behind him at his angle', null], ['Closer and the same angle pay most', null]],
+  touge: [['Night pass: the flares mark each drift zone', null], ['The crowd pays ×1.5 in the zones', null]],
+  week: [['A fixed 3 km stage, no traffic', null], ['Your best score is your ghost · share it as a code', null]],
+  attack: [['A fixed 4 km stage, no traffic', null], ['Beat your ghost · share it as a code', null]],
+  convoy: [['Stay right behind the green car', null], ['He will take an exit: get over to the right when he indicates', null], ['Bumping him three times loses the convoy', null]],
+  bounty: [['Wanted cars show on the pill above', null], ['Catch one and ram it until it stops', null], ['Leave the innocent drivers alone', null]],
+  daily: [['Today\'s car and weather, the same for everyone', null], ['Three minutes, one try: make it count', null]],
+  track: [['Lights out: GAS when they go off', 'Lights out: W when they go off', null], ['Brake in a straight line, then turn in', null], ['Kerbs are fine · grass and gravel are slow', null]],
+};
+const coach = { steps: null, i: 0, t: 0, key: '' };
+function coachKey() { return gameMode === 'track' ? 'track' : variant === 'drift' && driftKind ? driftKind : variant || gameMode; }
+function coachStart() {
+  const k = coachKey(), seen = settings.tutSeen || {}; coach.steps = null; $('coach').classList.add('hidden');
+  if (seen[k] || !COACH[k]) return;
+  coach.steps = COACH[k]; coach.i = 0; coach.t = -3; coach.key = k;   // starts after the mode's own message
+}
+function coachDraw() {
+  const st = coach.steps[coach.i], txt = touchMode || !st[1] || typeof st[1] === 'function' ? st[0] : st[1];
+  $('coach-k').textContent = `${t('GUIDE')} · ${coach.i + 1} / ${coach.steps.length}`; $('coach-t').textContent = t(txt); $('coach').classList.remove('hidden');
+}
+function coachEnd() { if (!coach.steps) return; (settings.tutSeen ||= {})[coach.key] = true; save(); coach.steps = null; $('coach').classList.add('hidden'); }
+function coachUpdate(dt) {
+  if (!coach.steps) return; const was = coach.t; coach.t += dt; if (coach.t < 0) return;
+  if (was < 0) { coachDraw(); return; }
+  const st = coach.steps[coach.i], test = typeof st[1] === 'function' ? st[1] : st[2];
+  let done = false; try { done = test ? test() : false; } catch {}
+  if ((done && coach.t > 2.5) || coach.t > (test ? 12 : 5.5)) {
+    if (done) audio.click();
+    if (++coach.i >= coach.steps.length) coachEnd(); else { coach.t = 0; coachDraw(); }
+  }
+}
+$('coach-skip').addEventListener('click', (e) => { e.stopPropagation(); coachEnd(); });
+
+/* ------------------------------ career map and clubs ------------------------------ */
+function cevToast() { const ev = run.cev; if (!ev) return; setTimeout(() => toast(`${t('CAREER')} · ${ev.city}`, `${t(ev.name)} · ${camp.text(ev)}`, 'good'), 2600); }
+function cevUpdate() {
+  const ev = run.cev; if (!ev || run.cevHit || ev.mode === 'track') return;
+  if (run.score >= ev.goal) { run.cevHit = true; toast('TARGET REACHED', `${t(ev.name)} · ${t('finish the run to bank it')}`, 'good'); audio.bonus(); haptic([30, 30, 60]); }
+}
+function careerResult(r) {
+  const el = $('o-career'); let html = '';
+  const fresh = r?.fresh || 0, win = gameMode === 'track' && track.race_ && run.pos === 1 ? 1 : 0;
+  const rep = camp.rep(fresh + win);
+  const ev = run.cev;
+  if (ev && !run.cevDone) {
+    run.cevDone = true; const res = camp.finish(ev, run.score, run.pos || 0);
+    html += res.won ? `<b class="ok">✓ ${esc(t(ev.name))}</b><small>${res.first ? t('EVENT WON') : t('won again')} · +${euro(res.pay)}${res.rep ? ` · +${res.rep} ${t('rep')}` : ''}</small>`
+      : `<b class="no">✗ ${esc(t(ev.name))}</b><small>${esc(camp.text(ev))}</small>`;
+    if (res.won && res.first) audio.bonus();
+    if (res.rankUp) html += `<b class="up">${esc(camp.club.name)} · ${t(res.rankUp.name).toUpperCase()}</b><small>${t(res.rankUp.unlock)} ${t('unlocked')}</small>`;
+  }
+  if (rep.rep && camp.club) html += `<small class="rep" style="color:${camp.club.hex}">${esc(camp.club.name)} · +${rep.rep} ${t('rep')}</small>`;
+  if (rep.rankUp) html += `<b class="up">${esc(camp.club.name)} · ${t(rep.rankUp.name).toUpperCase()}</b><small>${t(rep.rankUp.unlock)} ${t('unlocked')}</small>`;
+  el.innerHTML = html; el.classList.toggle('hidden', !html);
+}
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MODE_NAMES = { '': 'Free run', truck: 'Truck', taxi: 'Taxi', police: 'Police', convoy: 'Convoy', bounty: 'Bounty', drift: 'Drift', attack: 'Time attack', cannon: 'Cannonball' };
+function evMode(ev) { return ev.mode === 'track' ? t('Race') : ev.sub ? { tandem: t('Tandem'), touge: t('Touge night') }[ev.sub] : ev.mode === 'land' && !ev.variant ? t('Country') : t(MODE_NAMES[ev.variant] || 'Autobahn'); }
+function renderCareer() {
+  const stars = camp.stars(), won = EVENTS.filter((e) => camp.done(e)).length;
+  $('cr-stars').textContent = `★ ${stars} · ${won} / ${EVENTS.length}`;
+  $('cr-tmap').classList.toggle('on', crTab === 'map'); $('cr-tclub').classList.toggle('on', crTab === 'club');
+  $('cr-mapbox').classList.toggle('hidden', crTab !== 'map'); $('cr-club').classList.toggle('hidden', crTab !== 'club');
+  if (crTab === 'club') return renderClub();
+  if (!crSel) crSel = EVENTS.find((e) => camp.open(e) && !camp.done(e)) || EVENTS[0];
+  const P = (e) => project(e.lon, e.lat), home = camp.club?.home || [];
+  let svg = `<path class="de" d="M${GERMANY.map(([lo, la]) => project(lo, la).map((v) => v.toFixed(1)).join(' ')).join(' L')} Z"/>`;
+  for (const e of EVENTS) {
+    const [x, y] = P(e), cls = camp.done(e) ? 'done' : camp.open(e) ? 'open' : 'locked', sel = e === crSel ? ' sel' : '';
+    svg += `<g class="node ${cls}${sel}${home.includes(e.id) ? ' home' : ''}" data-ev="${e.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="hit" r="4.2"/><circle class="dot" r="1.9"/>${cls === 'done' ? '<text class="ic" y="0.75">✓</text>' : cls === 'locked' ? '<text class="ic" y="0.7">·</text>' : ''}<text class="lb" y="-2.9">${esc(e.city)}</text></g>`;
+  }
+  $('cr-svg').innerHTML = svg; $('cr-svg').style.setProperty('--club', camp.club?.hex || '#fff');
+  for (const g of $('cr-svg').querySelectorAll('[data-ev]')) g.onclick = () => { crSel = EVENTS.find((e) => e.id === g.dataset.ev); audio.click(); renderCareer(); };
+  const e = crSel, open = camp.open(e), done = camp.done(e), info = $('cr-info');
+  info.innerHTML = `<div class="tiny">${esc(e.city)} · ${esc(evMode(e))}${home.includes(e.id) ? ` · <span style="color:${camp.club.hex}">${t('CLUB HOME')}</span>` : ''}</div><h3>${esc(t(e.name))}</h3><p class="muted">${esc(camp.text(e))}</p>
+    <div class="crrow"><span>${t('Reward')}</span><b data-noi18n>${euro(e.pay)}</b></div><div class="crrow"><span>${t('Needs')}</span><b>★ ${e.need}</b></div>
+    <div class="crrow"><span>${t('Status')}</span><b class="${done ? 'ok' : ''}">${done ? '✓ ' + t('WON') : open ? t('Open') : '🔒 ' + t('Locked')}</b></div>
+    <button id="cr-go" class="primary"${open ? '' : ' disabled'}>${open ? (done ? t('DRIVE AGAIN') : t('START EVENT')) : `🔒 ★ ${e.need}`}</button>`;
+  $('cr-go').onclick = () => { if (!camp.open(e)) return; boot();
+    gameMode = e.mode; variant = e.variant || ''; driftKind = e.sub || '';
+    if (e.mode === 'track') { settings.trackId = e.track; settings.trackRace = '1'; settings.trackElim = '0'; settings.trackWeather = '0'; save(); }
+    careerEv = e; go('play'); };
+}
+function renderClub() {
+  const box = $('cr-club'), c = camp.club; let html = '';
+  if (c) {
+    const rk = camp.rank, nx = CLUB_RANKS[rk + 1], cur = CLUB_RANKS[rk], pct = nx ? (settings.clubRep - cur.at) / (nx.at - cur.at) * 100 : 100;
+    html += `<div class="clubhead" style="--club:${c.hex}"><b>${esc(c.name)}</b><span>${t(cur.name)} · ${settings.clubRep} ${t('rep')}${nx ? ` · ${t(nx.name)} ${nx.at}` : ''}</span><i><u style="width:${pct.toFixed(0)}%"></u></i></div>
+      <ul class="unlocks">${CLUB_RANKS.slice(1).map((r, k) => `<li class="${rk >= k + 1 ? 'on' : ''}"><b>${rk >= k + 1 ? '✓' : '🔒'} ${t(r.name)}</b><small>${t(r.unlock)} · ${r.at} ${t('rep')}</small></li>`).join('')}</ul>
+      <p class="muted small">${t('Rep: new stars, race wins, career events (double in your club\'s cities) · the club look is in the garage')}</p><div class="tiny">${t('SWITCH CLUB · keeps half your rep')}</div>`;
+  } else html += `<p class="muted">${t('Join a club: wins earn rep, and rank unlocks club paint, a club livery and club rims for every car.')}</p>`;
+  html += `<div class="clubs">${CLUBS.map((k) => `<button data-club="${k.id}" class="${k.id === settings.club ? 'on' : ''}" style="--club:${k.hex}"><b>${esc(k.name)}</b><small>${esc(t(k.motto))}</small><small class="home">${k.home.map((id) => esc(EVENTS.find((e) => e.id === id).city)).join(' · ')}</small></button>`).join('')}</div>`;
+  box.innerHTML = html;
+  for (const b of box.querySelectorAll('[data-club]')) b.onclick = () => { if (b.dataset.club === settings.club) return; camp.join(b.dataset.club); audio.bonus(); toast(t('JOINED'), camp.club.name, 'good'); setCar(settings.car); renderCareer(); };
+}
+$('cr-tmap').onclick = () => { crTab = 'map'; audio.click(); renderCareer(); }; $('cr-tclub').onclick = () => { crTab = 'club'; audio.click(); renderCareer(); };
+
 /* ------------------------------ main loop ------------------------------ */
 const clock = new THREE.Clock();
 let elapsed = 0;
@@ -1480,7 +1650,7 @@ function simulate(dt) {
   elapsed += dt; readInput(dt);
   let engineOn = true, thr = 0; veh.scrape = 0;
   if (mode === 'loading') { audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
-  if (mode === 'play') { physics(dt, true); rules(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; }
+  if (mode === 'play') { physics(dt, true); rules(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; weatherEvents(dt); feel(dt); coachUpdate(dt); cevUpdate(); }
   else if (mode === 'over') { physics(dt, false); engineOn = false; }
   else { // menu / garage: the car idles or cruises for the camera
     const tv = mode === 'garage' ? 0 : 118 / KMH; veh.vs += (tv - veh.vs) * Math.min(1, dt * 0.9); veh.s += veh.vs * dt * PACE; veh.vx = 0;
@@ -1532,5 +1702,5 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, replay, photo, savePhoto };
+  get mode() { return mode; }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, taxi, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();

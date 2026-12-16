@@ -478,7 +478,7 @@ body.touch .minimap { left: calc(14px + var(--sl)); top: calc(86px + var(--st));
 @media (max-height: 520px) { .modespanel { padding: 12px 16px; } .modespanel > .tiny { display: none; } .modespanel h2 { font-size: 18px; margin: 0 0 6px; } .modegrid button { padding: 8px 10px; gap: 2px; } .modegrid small { font-size: 10.5px; } }
 @media (max-width: 420px) { .modegrid { grid-template-columns: 1fr; } }
 .styles { display: grid; gap: 5px; }
-.styles .srow { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; } .styles .srow::-webkit-scrollbar { display: none; } .styles .srow .chip { flex: none; } .styles .srow > span { font-size: 10px; letter-spacing: 0.14em; opacity: 0.6; width: 52px; flex: none; }
+.styles .srow { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; } .styles .srow::-webkit-scrollbar { display: none; } .styles .srow .chip { flex: none; } .styles .srow > span { font-size: 10px; letter-spacing: 0.1em; opacity: 0.6; width: 52px; flex: none; overflow: hidden; text-overflow: ellipsis; } .styles .drift-setup > span { width: 74px; }
 .styles .chip { padding: 4px 8px; font-size: 10.5px; letter-spacing: 0.06em; min-height: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.2; border-radius: 6px; }
 .styles .chip small { font-size: 9px; opacity: 0.65; letter-spacing: 0; } .styles .chip.on { border-color: var(--accent); background: rgba(255, 210, 58, 0.14); }
 body.touch .styles .chip { min-height: 30px; }
@@ -594,4 +594,73 @@ button.primary { background: linear-gradient(180deg, #ffe14d, #ffc400); box-shad
   .modegrid button { padding: 7px 9px 7px 11px; } .modegrid b { font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .modegrid small { font-size: 10px; -webkit-line-clamp: 3; } .modegrid i { font-size: 10px; line-height: 1.25; }
   .modespanel > .menu.small { margin-top: 6px; }
+}
+
+/* ---------- career map, clubs, coach ---------- */
+.careerpanel { width: min(900px, 94vw); max-height: 94vh; }
+.crtop { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.crtabs { gap: 6px; } .crtabs button { padding: 8px 18px; }
+.crtabs button, .crtabs button:focus { opacity: 0.7; color: var(--ink); border-color: var(--line); background: rgba(255, 255, 255, 0.06); }
+.crtabs button.on, .crtabs button.on:focus { opacity: 1; color: #0b0c0f; background: var(--accent); border-color: var(--accent); }
+.crtabs .crback { opacity: 1; }
+.crbody { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr); gap: 16px; min-height: 0; }
+.crmap { position: relative; height: min(58vh, 470px); border: 1px solid var(--line); border-radius: 10px; background: radial-gradient(ellipse at 50% 40%, rgba(255, 214, 10, 0.06), rgba(0, 0, 0, 0.25)); }
+.crmap svg { width: 100%; height: 100%; display: block; }
+.crmap .de { fill: rgba(255, 255, 255, 0.06); stroke: rgba(255, 255, 255, 0.35); stroke-width: 0.35; stroke-linejoin: round; }
+.crmap .route { fill: none; stroke: rgba(255, 214, 10, 0.35); stroke-width: 0.3; stroke-dasharray: 1 1; }
+.crmap .node { cursor: pointer; }
+.crmap .node .hit { fill: transparent; }
+.crmap .node .dot { fill: #3a3f48; stroke: rgba(255, 255, 255, 0.5); stroke-width: 0.3; }
+.crmap .node.open .dot { fill: var(--accent); stroke: #fff; }
+.crmap .node.done .dot { fill: #34c26a; stroke: #c9ffd9; }
+.crmap .node.home .dot { stroke: var(--club, #fff); stroke-width: 0.7; }
+.crmap .node.sel .dot { r: 2.6; stroke: #fff; stroke-width: 0.6; }
+.crmap .node .ic { font-size: 2.4px; text-anchor: middle; fill: #0b0c0f; font-weight: 900; pointer-events: none; }
+.crmap .node.locked .ic { fill: #9aa3af; }
+.crmap .node .lb { font-size: 2.5px; text-anchor: middle; fill: #dfe3ea; font-weight: 700; letter-spacing: 0.04em; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, 0.75); stroke-width: 0.6px; }
+.crmap .node.locked .lb { fill: #7d8590; }
+.crinfo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.crinfo h3 { margin: 0; font-size: 22px; letter-spacing: 0.04em; }
+.crinfo p { margin: 0; font-size: 14px; line-height: 1.35; }
+.crrow { display: flex; justify-content: space-between; font-size: 13px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.crrow span { color: var(--muted); } .crrow b.ok, .ocareer b.ok { color: #5be37d; }
+.crinfo button { margin-top: auto; padding: 12px; }
+.crinfo button:disabled { opacity: 0.5; }
+.crclub { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 68vh; }
+.crback { margin-left: 10px; }
+.crclub p { margin: 0; }
+.clubhead { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--club); background: color-mix(in srgb, var(--club) 16%, transparent); }
+.clubhead b { color: var(--club); font-size: 18px; letter-spacing: 0.12em; } .clubhead span { font-size: 13px; color: var(--muted); }
+.clubhead i { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; } .clubhead u { display: block; height: 100%; background: var(--club); }
+.unlocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.unlocks li { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; opacity: 0.6; }
+.unlocks li.on { opacity: 1; border-color: rgba(91, 227, 125, 0.5); }
+.unlocks b { font-size: 13px; } .unlocks small { font-size: 11px; color: var(--muted); }
+.clubs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.clubs button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px; border-left: 4px solid var(--club); }
+.clubs button b { color: var(--club); font-size: 13px; letter-spacing: 0.08em; } .clubs button small { font-size: 11px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.clubs button small.home { color: #cfd5dd; }
+.clubs button.on { background: color-mix(in srgb, var(--club) 18%, transparent); border-color: var(--club); }
+.club-row .chip { border-color: color-mix(in srgb, var(--club) 60%, transparent); }
+.club-row .chip.on { background: var(--club); color: #fff; border-color: var(--club); }
+.club-row .chip.locked { opacity: 0.55; }
+.ocareer { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 4px; }
+.ocareer b { font-size: 14px; letter-spacing: 0.08em; } .ocareer b.no { color: #ff7a6a; } .ocareer b.up { color: var(--accent); margin-top: 3px; }
+.ocareer small { font-size: 12px; color: var(--muted); }
+.career-btn { border-color: rgba(255, 214, 10, 0.45); }
+.coach { position: absolute; left: 50%; top: calc(158px + var(--st, 0px)); transform: translateX(-50%); width: min(420px, 48vw); padding: 8px 12px 9px; border-radius: 9px; background: rgba(8, 10, 14, 0.72);
+  border: 1px solid rgba(255, 214, 10, 0.5); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; pointer-events: none; animation: coachIn 0.35s ease; }
+.coach .tiny { grid-column: 1; color: var(--accent); font-size: 10px; letter-spacing: 0.18em; }
+.coach p { grid-column: 1; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.coach button { grid-column: 2; grid-row: 1 / span 2; pointer-events: auto; padding: 6px 10px; font-size: 11px; }
+@keyframes coachIn { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-height: 520px) {
+  .careerpanel { padding: 10px 14px; gap: 6px; } .careerpanel h2 { font-size: 18px; }
+  .crmap { height: calc(100vh - 96px); } .crinfo h3 { font-size: 17px; } .crinfo p { font-size: 12px; } .crrow { font-size: 12px; padding: 2px 0; }
+  .crinfo button { padding: 8px; } .crclub { max-height: calc(100vh - 90px); gap: 7px; } .clubhead { padding: 7px 10px; } .clubhead b { font-size: 15px; }
+  .clubs button { padding: 7px; } .unlocks li { padding: 5px 7px; }
+  .coach { top: calc(146px + var(--st, 0px)); width: min(380px, 44vw); padding: 6px 10px; } .coach p { font-size: 12px; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .crbody { grid-template-columns: 1fr; } .crmap { height: 46vh; } .clubs, .unlocks { grid-template-columns: repeat(2, 1fr); } .coach { width: 86vw; }
 }

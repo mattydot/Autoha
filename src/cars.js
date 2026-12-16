@@ -643,12 +643,14 @@ function livery(paint, b, kind) {
         if (uLiv > 0.5 && uLiv < 1.5) m = step(0.09, ax) * step(ax, 0.23) * step(uDim.y, y);
         else if (uLiv > 1.5 && uLiv < 2.5) m = step(ax, 0.3) * step(uDim.y, y);
         else if (uLiv > 2.5 && uLiv < 3.5) m = step(uDim.x * 0.78, ax) * step(uDim.z, y) * step(y, uDim.z + 0.085);
-        else if (uLiv > 3.5) m = step(y, uDim.w);
+        else if (uLiv > 3.5 && uLiv < 4.5) m = step(y, uDim.w);
+        else if (uLiv > 4.5) m = max(step(0.07, ax) * step(ax, 0.19) * step(uDim.y, y), step(uDim.x * 0.78, ax) * step(uDim.z - 0.02, y) * step(y, uDim.z + 0.12));
         diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol, m); }`);
   };
   paint.customProgramCacheKey = () => 'livery';
 }
-function liveryColour(car) { const u = car.userData.paint.userData.livery; if (!u) return; const c = car.userData.paint.color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; u.uLivCol.value.setHex(l > 0.35 ? 0x121316 : 0xf0f0f0); }
+function liveryColour(car) { const u = car.userData.paint.userData.livery; if (!u) return; const c = car.userData.paint.color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b, k = car.userData.club;
+  u.uLivCol.value.setHex(k?.liv && !k.paint ? k.col : l > 0.35 ? 0x121316 : 0xf0f0f0); }
 
 export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.colors[colorIndex], metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
@@ -657,13 +659,14 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   const tail = tailProto.clone();
   const plates = { maybach: 'S MB 680', m3: 'M DR 3', rs6: 'IN RS 6', w16: 'W 16 SS', r6: 'WOB R 600', m5b: 'M BK 750', g4: 'GZ G 4', kay: 'S KT 640', xm: 'M XM 748', dakar: 'S DK 911', gt3: 'S RS 525', gtb: 'WN GT 730' };
   const mats = { paint, roof, tail, plate: plateMat(plates[spec.id] || 'A TR ' + spec.sound.cyl),
-    rim: RIM_MATS[style.rim || 0] || (spec.blackWheels ? RIM_BLACK : MATS.rim), chrome: spec.blackout ? CHROME_BLACK : null,
+    rim: style.club?.rims ? new THREE.MeshStandardMaterial({ color: style.club.col, roughness: 0.3, metalness: 0.8 }) : RIM_MATS[style.rim || 0] || (spec.blackWheels ? RIM_BLACK : MATS.rim), chrome: spec.blackout ? CHROME_BLACK : null,
     accent: spec.id === 'r6' ? new THREE.MeshStandardMaterial({ color: 0x2a6cff, emissive: 0x0a2050, roughness: 0.4 }) : null };
-  livery(paint, spec.body, style.liv || 0);
+  if (style.club?.paint) { paint.color.setHex(style.club.col); paintFinish(paint, spec, 0); }
+  livery(paint, spec.body, style.club?.liv ? 5 : style.liv || 0);
   const car = assemble(spec.body, mats, true, true);
   if (style.wing) addWing(car, spec.body, style.wing, paint);
   car.add(shadowMesh(spec.body.L, spec.body.W));
-  Object.assign(car.userData, { paint, roof, tail, spec });
+  Object.assign(car.userData, { paint, roof, tail, spec, club: style.club || null });
   liveryColour(car);
   return car;
 }
