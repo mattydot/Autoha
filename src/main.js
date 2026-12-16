@@ -292,11 +292,11 @@ async function startCourse() {
     }
   }
   const race = kind === '1' || kind === 'cup';
-  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.cityMode = variant === 'taxi', country.start());
-  if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else ghost.hide();
+  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.cityMode = variant === 'taxi', country.noTraffic = variant === 'attack', country.start(variant === 'attack' ? stageSeed() : undefined));
+  if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
   veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
-  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null, pos: 0, lastPos: 0, candPos: 0, candT: 0, cupRes: null, weekRes: null, elimT: 0, doneT: 0, event: null });
+  Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, atk: null, atkTime: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null, pos: 0, lastPos: 0, candPos: 0, candT: 0, cupRes: null, weekRes: null, elimT: 0, doneT: 0, event: null });
   camX = veh.x; view.camYaw = veh.psi; mode = 'play'; show(null);
   if (gameMode === 'track') {
     const name = track.def.name.toUpperCase(), rain = wet ? ' · 🌧' : '';
@@ -356,6 +356,7 @@ function renderModes() {
   $('md-convoy').textContent = settings.convoyBest ? `${t('BEST')} ${settings.convoyBest.toLocaleString('en')}` : '';
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
   $('md-taxi').textContent = settings.taxiBest ? `${t('BEST')} ${settings.taxiBest.toLocaleString('en')} €` : '';
+  if ($('md-attack')) $('md-attack').textContent = `${t('Stage')} ${stageSeed() - 9960}${settings.stageBest?.seed === stageSeed() ? ` · ${t('BEST')} ${timeFmt(settings.stageBest.t)}` : ''}`;
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
   for (const k of ['police', 'cannon', 'truck', 'taxi', 'drift', 'convoy', 'bounty', 'daily', 'attack']) { const el = $('md-' + k); if (!el) continue; const n = career.starsOf(k), st = '★'.repeat(n) + '☆'.repeat(3 - n), txt = el.textContent.replace(/^[★☆]{3}( · )?/, ''); el.textContent = txt ? `${st} · ${txt}` : st; }
 }
@@ -479,9 +480,17 @@ $('gb-race').addEventListener('click', async () => {
   audio.click();
   try {
     const g = await decodeGhost($('gb-text').value), q = TRACKS.find((x) => x.id === g.track);
+    if (g.track.startsWith('stage:')) { challenge = g; $('ghostbox').classList.add('hidden'); toast('GHOST-DUELL', `${t('Stage')} ${+g.track.slice(6) - 9960} · ${timeFmt(g.time)}`, 'good'); gameMode = 'land'; variant = 'attack'; go('play'); return; }
     challenge = g; settings.trackId = g.track; settings.trackRace = '0'; save(); $('ghostbox').classList.add('hidden');
     toast('GHOST-DUELL', `${q.name} · ${lapFmt(g.time)}`, 'good'); gameMode = 'track'; go('play');
   } catch { ghostMsg('That is not a valid ghost code.', true); }
+});
+$('o-ghost').addEventListener('click', async (e) => {
+  e.stopPropagation(); audio.click(); const id = 'stage:' + stageSeed(), g = Ghost.saved(id); if (!g) return;
+  try { const code = await encodeGhost(id, g), text = `Autobahn Rush · ${t('Stage')} ${stageSeed() - 9960} · ${timeFmt(g.time)}\n${code}`;
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch { /* cancelled */ } }
+    try { await navigator.clipboard.writeText(code); toast(t('Code copied. Send it to a friend.'), '', 'good'); } catch { $('gb-text').value = code; ghostMsg(''); $('ghostbox').classList.remove('hidden'); }
+  } catch { toast(t('Could not make a code on this device.'), '', 'bad'); }
 });
 function lapFmt(t) { if (!(t > 0)) return '–:––.–––'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}`; }
 // keep going after a crash or an arrest by watching one rewarded ad (once per run)
@@ -573,6 +582,8 @@ function gameOver() {
   if (variant === 'convoy' && !course) { stat(`${Math.round(convoy.tightT / Math.max(1, run.time) * 100)}%`, 'right behind him', `${Math.min(convoy.goal, convoy.km).toFixed(1)} km`, 'distance'); if (run.score > (settings.convoyBest || 0)) { settings.convoyBest = Math.round(run.score); save(); } }
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }
   if (variant === 'taxi' && course) stat(taxi.fares, 'fares', `${Math.round(settings.taxiBest || 0).toLocaleString('en')} €`, 'record');
+  if (variant === 'attack' && course) stat(run.atkTime ? timeFmt(run.atkTime) : '–', 'time', settings.stageBest?.seed === stageSeed() ? timeFmt(settings.stageBest.t) : '–', 'best');
+  $('o-ghost').classList.toggle('hidden', !(variant === 'attack' && Ghost.saved('stage:' + stageSeed())));
   if (variant === 'drift' && course) stat(Math.round(drift.best).toLocaleString('en'), 'best drift', Math.round(settings.driftBest || 0).toLocaleString('en'), 'record');
   // stars for the mode: bronze, silver, gold, each paid once
   { const key = gameMode === 'track' ? null : variant || gameMode, r = key ? career.stars(key, Math.round(run.score)) : null, el = $('o-stars'); el.classList.toggle('hidden', !r);
@@ -625,6 +636,9 @@ function renderCupBox() {
   }
   box.classList.toggle('hidden', !on);
 }
+// the time-attack stage: the same 4 km for everyone this week (or the stage of a ghost code)
+const STAGE_M = 4000;
+function stageSeed() { return run.challenge?.track?.startsWith('stage:') ? +run.challenge.track.slice(6) : (challenge?.track?.startsWith('stage:') ? +challenge.track.slice(6) : 7000 + Math.floor(Date.now() / 6048e5)); }
 const timeFmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
 // a mode reached its end (München, the delivery, or a missed exit)
 function modeFinish(m) {
@@ -848,7 +862,21 @@ function courseRules(dt) {
     }
   } else {
     const lim = c.limit(); run.limit = lim;
-    if (variant === 'drift') {   // drift mode: only sliding scores
+    if (variant === 'attack') {   // time attack: a fixed 4 km stage with no traffic, against the best ghost
+      if (!run.atk) { run.atk = { t: 0, on: false }; }
+      const A = run.atk; if (!A.on && run.wreckT <= 0) { A.on = true; ghost.lapStart(); }
+      if (A.on && !run.doneT && run.wreckT <= 0) A.t += dt;
+      ghost.update(dt, veh, (x, s) => c.heightAt(x, s));
+      const km = Math.min(STAGE_M, c.dist) / 1000, dl = ghost.delta(veh);
+      run.event = run.doneT ? null : { title: `TIME ATTACK · ${km.toFixed(1)}/${STAGE_M / 1000} km`, sub: `${timeFmt(A.t)}${dl !== null ? ` · ${dl <= 0 ? '−' : '+'}${Math.abs(dl).toFixed(1)} s ${t('vs ghost')}` : run.stageBest ? ` · ${t('best')} ${timeFmt(run.stageBest)}` : ''}`, bar: km * 1000 / STAGE_M, kind: dl !== null && dl > 0 ? 'warn' : 'escort' };
+      if (c.dist >= STAGE_M && !run.doneT && run.wreckT <= 0) {
+        const time = A.t, beat = ghost.best && time < ghost.best.time; ghost.lapDone(time, veh.spec.id); run.atkTime = time;
+        run.score = Math.max(0, Math.round((300 - time) * 50)); run.end = 'STAGE COMPLETE'; run.doneT = 0.001;
+        toast(beat ? t('GHOST BEATEN!') : t('STAGE COMPLETE'), `${timeFmt(time)}${ghost.best && !beat ? ` · ${t('best')} ${timeFmt(ghost.best.time)}` : ''}`, 'good'); audio.bonus();
+        if (beat) mission('ghostWins', 1);
+        if (!run.challenge && (!settings.stageBest || settings.stageBest.seed !== stageSeed() || time < settings.stageBest.t)) { settings.stageBest = { seed: stageSeed(), t: time }; save(); }
+      }
+    } else     if (variant === 'drift') {   // drift mode: only sliding scores
       run.event = run.wreckT <= 0 && !run.doneT ? drift.update(dt, veh, c) : null;
       for (const m of drift.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
       if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }

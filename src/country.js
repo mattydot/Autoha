@@ -421,8 +421,8 @@ export class Country {
   }
 
   /* ------------------------------ per frame ------------------------------ */
-  start() {
-    this.reset(); const P = this.path;
+  start(seed) {
+    this.reset(seed); const P = this.path;
     this.loc = P.locate(P.X[25], P.S[25], 25, {}); this.dist = 0; this.lastAlong = P.D[25];
     this._stream(true);
     return { x: P.X[25] + P.TS[25] * LANE, s: P.S[25] - P.TX[25] * LANE, psi: P.heading(25), i: 25 };
@@ -452,7 +452,7 @@ export class Country {
     for (const m of this.marks) if (m.hairpin && !m.passed && this.loc.along > P.D[m.i] + 60 && this.loc.along < P.D[m.i] + 140) { m.passed = true; ev.push({ type: 'hairpin' }); }
     if ((this._prune = (this._prune || 0) + 1) % 120 === 0) this.marks = this.marks.filter((m) => P.D[m.i] > this.loc.along - 600 || !m.shown && m.enter);
     this.clock += dt; this._junctions(dt, veh, ev, this.loc.along - d);
-    this._traffic(dt, veh);
+    if (!this.noTraffic) this._traffic(dt, veh);
     return ev;
   }
   biome() { return this.B[this.loc.i] || 'fields'; }

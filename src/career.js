@@ -36,7 +36,7 @@ const MODE_POOL = [
 // stars per mode: bronze, silver and gold scores, each paid once
 export const STARS = {
   autobahn: [10000, 30000, 70000], land: [5000, 15000, 35000], police: [2500, 7000, 14000], cannon: [6000, 16000, 30000], truck: [4000, 10000, 20000],
-  taxi: [2500, 7000, 14000], drift: [10000, 30000, 60000], convoy: [8000, 14000, 20000], bounty: [4000, 10000, 18000], daily: [10000, 30000, 70000], attack: [3000, 6000, 9000],
+  taxi: [2500, 7000, 14000], drift: [10000, 30000, 60000], convoy: [8000, 14000, 20000], bounty: [4000, 10000, 18000], daily: [10000, 30000, 70000], attack: [5000, 7000, 8500],
 };
 export const STAR_PAY = [400, 800, 1600];
 
