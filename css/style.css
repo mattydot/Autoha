@@ -537,3 +537,13 @@ body.photomode #hud .hpause { display: none; }
 #replay .rp-ctl { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--sb)); display: flex; gap: 8px; }
 #replay .rp-ctl button { min-height: 46px; min-width: 52px; padding: 0 14px; white-space: nowrap; }
 .replaybtn { width: 100%; margin-top: 8px; }
+
+/* stars per mode: on the results screen and on the mode cards */
+.ostars { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 6px 0 2px; }
+.ostars .st { font-size: 26px; letter-spacing: 0.12em; line-height: 1; }
+.ostars i { font-style: normal; color: rgba(255, 255, 255, 0.18); }
+.ostars i.on.s0 { color: #d58b4a; } .ostars i.on.s1 { color: #d9dee6; } .ostars i.on.s2 { color: #ffcc33; }
+.ostars small { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; }
+.ostars.fresh small { color: #ffcc33; font-weight: 700; }
+.ostars.fresh .st { animation: starpop 0.6s ease-out; }
+@keyframes starpop { 0% { transform: scale(0.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }

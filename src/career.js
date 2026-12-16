@@ -20,6 +20,26 @@ const POOL = [
   { id: 'clean', stat: 'cleanKm', n: [5, 10], reward: [600, 1100], text: 'Drive {n} km in one run without damage', max: true },
 ];
 
+// the modes' own missions: one or two of these are in every day's three
+const MODE_POOL = [
+  { id: 'drift', stat: 'driftRun', n: [8000, 20000], reward: [600, 1100], text: 'Score {n} points in one Drift run', max: true },
+  { id: 'zones', stat: 'zones', n: [2, 5], reward: [500, 1000], text: 'Score {n} drift zones' },
+  { id: 'fares', stat: 'fares', n: [2, 5], reward: [500, 1000], text: 'Complete {n} taxi fares' },
+  { id: 'smooth', stat: 'smoothFares', n: [1, 3], reward: [700, 1200], text: '{n} taxi fares without a bump' },
+  { id: 'deliver', stat: 'deliveries', n: [1, 3], reward: [600, 1100], text: 'Deliver {n} truck loads' },
+  { id: 'meet', stat: 'meets', n: [1, 1], reward: [800, 1200], text: 'Follow the convoy leader to the meet' },
+  { id: 'bounty', stat: 'bounties', n: [2, 4], reward: [600, 1100], text: 'Collect {n} bounties' },
+  { id: 'arrest', stat: 'arrests', n: [2, 4], reward: [600, 1100], text: 'Make {n} arrests on patrol' },
+  { id: 'ghost', stat: 'ghostWins', n: [1, 1], reward: [700, 1100], text: 'Beat a ghost on the country time attack' },
+];
+
+// stars per mode: bronze, silver and gold scores, each paid once
+export const STARS = {
+  autobahn: [10000, 30000, 70000], land: [5000, 15000, 35000], police: [2500, 7000, 14000], cannon: [6000, 16000, 30000], truck: [4000, 10000, 20000],
+  taxi: [2500, 7000, 14000], drift: [10000, 30000, 60000], convoy: [8000, 14000, 20000], bounty: [4000, 10000, 18000], daily: [10000, 30000, 70000], attack: [3000, 6000, 9000],
+};
+export const STAR_PAY = [400, 800, 1600];
+
 // upgrades: three levels each of engine, tyres and brakes, per car. Dearer on dearer cars.
 export const TUNE_PARTS = ['engine', 'tyres', 'brakes'];
 export const TUNE_MAX = 3;
@@ -62,17 +82,25 @@ export class Career {
     const p = tunePrice(id, lvl); if (this.st.money < p) return false;
     this.st.money -= p; t[part] = lvl + 1; (this.st.tune ||= {})[id] = t; this.save(); return true;
   }
+  /** stars for a run in mode `key`: returns { stars, fresh, pay, next } and pays for stars not had before */
+  stars(key, score) {
+    const T = STARS[key]; if (!T) return null; const had = this.st.stars?.[key] || 0, n = T.filter((x) => score >= x).length;
+    let pay = 0; for (let k = had; k < n; k++) pay += STAR_PAY[k];
+    if (n > had) { (this.st.stars ||= {})[key] = n; this.st.money += pay; this.save(); }
+    return { stars: Math.max(n, had), got: n, fresh: Math.max(0, n - had), pay, next: T[Math.max(n, had)] ?? null };
+  }
+  starsOf(key) { return this.st.stars?.[key] || 0; }
   earn(n) { this.st.money += Math.max(0, Math.round(n)); this.save(); }
   /** euros for a run: about one euro per 8 points, plus a little for distance */
   payout(score, km) { return Math.round(score / 8 + km * 20); }
 
   // three missions a day, the same for everyone on that day
   daily() {
-    const d = today(); if (this.st.missions?.day === d && !this.st.missions.list.some((q) => q.stat === 'offKm')) return this.st.missions;
-    const rnd = seeded(d), pool = [...POOL], list = [];
-    while (list.length < 3) { const t = pool.splice((rnd() * pool.length) | 0, 1)[0]; const k = rnd();
+    const d = today(); if (this.st.missions?.day === d && this.st.missions.v === 2) return this.st.missions;
+    const rnd = seeded(d), pool = [...POOL], modes = [...MODE_POOL], list = [], nMode = rnd() < 0.5 ? 1 : 2;
+    while (list.length < 3) { const from = list.length < nMode ? modes : pool, t = from.splice((rnd() * from.length) | 0, 1)[0]; const k = rnd();
       list.push({ id: t.id, stat: t.stat, max: !!t.max, target: Math.round(t.n[0] + (t.n[1] - t.n[0]) * k), reward: Math.round((t.reward[0] + (t.reward[1] - t.reward[0]) * k) / 50) * 50, progress: 0, done: false, text: t.text }); }
-    this.st.missions = { day: d, list }; this.save(); return this.st.missions;
+    this.st.missions = { day: d, v: 2, list }; this.save(); return this.st.missions;
   }
   /** report progress: `add` for counters (km, near misses...), `max` for records within a run (top speed, clean km). Returns missions completed just now. */
   track(stat, value, mode = 'add') {

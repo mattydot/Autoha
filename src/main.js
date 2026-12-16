@@ -357,6 +357,7 @@ function renderModes() {
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
   $('md-taxi').textContent = settings.taxiBest ? `${t('BEST')} ${settings.taxiBest.toLocaleString('en')} €` : '';
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
+  for (const k of ['police', 'cannon', 'truck', 'taxi', 'drift', 'convoy', 'bounty', 'daily', 'attack']) { const el = $('md-' + k); if (!el) continue; const n = career.starsOf(k), st = '★'.repeat(n) + '☆'.repeat(3 - n), txt = el.textContent.replace(/^[★☆]{3}( · )?/, ''); el.textContent = txt ? `${st} · ${txt}` : st; }
 }
 function showTutorial(done) {
   const el = $('tutorial'), steps = [...el.querySelectorAll('.tut-step')]; let i = 0;
@@ -573,6 +574,11 @@ function gameOver() {
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }
   if (variant === 'taxi' && course) stat(taxi.fares, 'fares', `${Math.round(settings.taxiBest || 0).toLocaleString('en')} €`, 'record');
   if (variant === 'drift' && course) stat(Math.round(drift.best).toLocaleString('en'), 'best drift', Math.round(settings.driftBest || 0).toLocaleString('en'), 'record');
+  // stars for the mode: bronze, silver, gold, each paid once
+  { const key = gameMode === 'track' ? null : variant || gameMode, r = key ? career.stars(key, Math.round(run.score)) : null, el = $('o-stars'); el.classList.toggle('hidden', !r);
+    if (variant === 'drift') mission('driftRun', run.score, 'max');
+    if (r) { el.innerHTML = `<span class="st">${[0, 1, 2].map((k) => `<i class="${k < r.stars ? 'on' : ''} s${k}">★</i>`).join('')}</span><small></small>`;
+      el.querySelector('small').textContent = r.fresh ? `+${r.fresh} ★ · +${euro(r.pay)}` : r.next ? `${t('next star at')} ${r.next.toLocaleString('en')}` : t('all stars'); el.classList.toggle('fresh', r.fresh > 0); if (r.fresh) audio.bonus(); } }
   run.adDue = !settings.noAds && ads.countRun(); $('o-continue').classList.toggle('hidden', !!run.continued);
   // money for this run (once, even if the run is continued later: only the new part counts)
   const km = (course ? run.dist : veh.s / PACE) / 1000, earned = career.payout(run.score - (run.paidScore || 0), km - (run.paidKm || 0)); run.paidScore = run.score; run.paidKm = km;
@@ -844,16 +850,16 @@ function courseRules(dt) {
     const lim = c.limit(); run.limit = lim;
     if (variant === 'drift') {   // drift mode: only sliding scores
       run.event = run.wreckT <= 0 && !run.doneT ? drift.update(dt, veh, c) : null;
-      for (const m of drift.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
+      for (const m of drift.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
       if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
     } else if (variant === 'taxi') {   // taxi: only fares pay
       run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null;
-      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
+      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.clean) mission('smoothFares', 1); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
       if (taxi.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'SHIFT OVER · TAXI'; run.doneT = 0.001; if (run.score > (settings.taxiBest || 0)) { settings.taxiBest = Math.round(run.score); save(); } }
     } else if (run.wreckT <= 0) run.score += veh.speed * dt * 0.1 * Math.pow(veh.speed * KMH / 100, 2) * (c.biome() === 'mountain' ? 1.5 : 1);
     if (!variant) {   // plain Landstraße: the odd hitchhiker at the roadside
       run.event = run.wreckT <= 0 && !run.doneT ? taxi.update(dt, veh) : null; if (!taxi.active) run.event = null;
-      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
+      for (const m of taxi.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.clean) mission('smoothFares', 1); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
     }
     for (const e of ev) if (e.type === 'redlight' || e.type === 'zebra') {   // city junctions: a ticket, and the passenger notices
       const fine = e.type === 'redlight' ? 250 : 300; run.score = Math.max(0, run.score - fine); run.fines++; audio.blitz(); haptic(60); taxi.hit(2.9);
@@ -956,10 +962,11 @@ function rules(dt) {
     if (left <= 0 && running) { run.end = 'TIME UP'; run.doneT = 0.001; toast('TIME UP', `${Math.round(run.score).toLocaleString('en')} points`, 'good'); }
   }
   for (const m of src.msgs.splice(0)) {
-    toast(m.title, m.sub, m.kind);
+    toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1);
     if (m.pts) { run.score = Math.max(0, run.score + m.pts); if (m.pts > 0) { run.events++; audio.bonus(); haptic([30, 30, 60]); } } else if (m.ok === false) haptic([40, 40, 40]);
     if (m.finish) modeFinish(m);
     if (variant === 'police' && m.ok && m.pts > 0) {   // an arrest counts for the career; a promotion takes effect next shift
+      mission('arrests', 1);
       const r0 = rankOf(settings.policeTotal || 0); settings.policeTotal = (settings.policeTotal || 0) + 1; const r1 = rankOf(settings.policeTotal); save();
       if (r1 > r0) setTimeout(() => toast('PROMOTED!', `${t(RANKS[r1].name)} · ${RANKS[r1].ps} PS${RANKS[r1].heli ? ' · 🚁' : ''} next shift`, 'good'), 1600);
     }

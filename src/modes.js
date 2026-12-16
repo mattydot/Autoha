@@ -140,8 +140,8 @@ export class Haulage {
     this.drops++; this.earned += pay; this.job = null;
     if (this.drops >= this.shift) {
       const bonus = 3000 + (this.misses ? 0 : 2000);
-      this.done = true; this.msgs.push({ title: 'SHIFT COMPLETE!', sub: `${this.drops} drops · bonus +${bonus}`, kind: 'good', pts: pay + bonus, finish: true });
-    } else this.msgs.push({ title: late ? 'DELIVERED LATE' : 'DELIVERED!', sub: `${b.cargo} · +${pay} · on-ramp back to the A 9`, kind: late ? '' : 'good', pts: pay });
+      this.done = true; this.msgs.push({ title: 'SHIFT COMPLETE!', sub: `${this.drops} drops · bonus +${bonus}`, kind: 'good', pts: pay + bonus, finish: true, stat: 'deliveries' });
+    } else this.msgs.push({ title: late ? 'DELIVERED LATE' : 'DELIVERED!', sub: `${b.cargo} · +${pay} · on-ramp back to the A 9`, kind: late ? '' : 'good', pts: pay, stat: 'deliveries' });
     return true;
   }
   update(dt, player, ctx) {
@@ -206,7 +206,7 @@ export class Drift {
     const sc = [clamp((ang - 10) / 38 * 10 + j(), 0, 10), clamp(frac * 11 - z.off / z.t * 12 - (z.hit ? 4 : 0) + j(), 0, 10), clamp(kmh / 70 * 10 * (0.4 + 0.6 * frac) + j(), 0, 10)].map((x) => Math.round(x * 10) / 10);
     const sum = sc[0] + sc[1] + sc[2], pts = Math.round(sum * sum * 12);
     this.total += pts; this.clock += 4;
-    this.msgs.push({ title: `${sum >= 26 ? 'PERFECT ZONE' : sum >= 20 ? 'GREAT ZONE' : 'ZONE'} · ${sc.map((x) => x.toFixed(1)).join(' · ')}`, sub: `angle · line · style · +${pts} · +4 s`, kind: 'good', pts });
+    this.msgs.push({ title: `${sum >= 26 ? 'PERFECT ZONE' : sum >= 20 ? 'GREAT ZONE' : 'ZONE'} · ${sc.map((x) => x.toFixed(1)).join(' · ')}`, sub: `angle · line · style · +${pts} · +4 s`, kind: 'good', pts, stat: 'zones' });
   }
   update(dt, veh, C = null) {
     this.clock -= dt;
@@ -284,7 +284,7 @@ export class Bounty {
     if (c.crashed || e.hp <= 0) {   // taken down: it stops on the spot and the bounty is paid
       c.crashed = true; c.vd = 0; c.rival = 'leaving'; this._unmark(); this.car = null; this.ev = null; this.caught++; this.idx++; this.earned += e.pay;
       const last = this.idx >= this.total;
-      this.msgs.push({ title: last ? 'ALL BOUNTIES COLLECTED!' : 'BOUNTY COLLECTED!', sub: `${e.name} · +${e.pay}${last ? ' · +5000' : ''}`, kind: 'good', pts: e.pay + (last ? 5000 : 0), ok: true, finish: last });
+      this.msgs.push({ title: last ? 'ALL BOUNTIES COLLECTED!' : 'BOUNTY COLLECTED!', sub: `${e.name} · +${e.pay}${last ? ' · +5000' : ''}`, kind: 'good', pts: e.pay + (last ? 5000 : 0), ok: true, finish: last , stat: 'bounties' });
       if (last) this.done = true; this.next = rand(5, 8); return null;
     }
     if (ds > 1200 || e.t > e.limit) {
@@ -364,7 +364,7 @@ export class Taxi {
     if (!this.hitch) this.msgs.push({ title: 'NEW FARE', sub: `${this.fare.kind} · ${this.fare.sub} · ${Math.round(this.pickup.d - along)} m ahead`, kind: '' });
   }
   /** the player hit something or slid hard: the passenger notices */
-  hit(dv) { if (this.state !== 'ride' || dv < 1) return; const k = this.fare.comfort; if (k < 0) return; this.comfort = Math.max(0, this.comfort - Math.min(40, dv * 6) * k); if (dv > 3) this.msgs.push({ title: 'HEY!', sub: 'the passenger is not amused', kind: 'bad' }); }
+  hit(dv) { if (this.state !== 'ride' || dv < 1) return; this.bumped = true; const k = this.fare.comfort; if (k < 0) return; this.comfort = Math.max(0, this.comfort - Math.min(40, dv * 6) * k); if (dv > 3) this.msgs.push({ title: 'HEY!', sub: 'the passenger is not amused', kind: 'bad' }); }
   get active() { return this.state === 'ride' || this.state === 'seek' && (!this.hitch || this.pickup && this.pickup.d - this.C.loc.along < 300); }
   update(dt, veh) {
     const C = this.C; if (!C) return null;
@@ -383,7 +383,7 @@ export class Taxi {
           this.wait = 0; this.pickup.obj.parent?.remove(this.pickup.obj);
           const dist = this.hitch ? 1400 + Math.random() * 1200 : 1500 + Math.random() * 1800, place = HITCH_PLACES[(Math.random() * HITCH_PLACES.length) | 0];
           this.dest = this._put(beamOnly(), along + dist, 4.25 + 1.5);
-          this.start = along; this.dist = dist; this.t = 0; this.allowed = dist / 17 * this.fare.time; this.comfort = 100; this.lastV = veh.speed; this.state = 'ride';
+          this.start = along; this.dist = dist; this.t = 0; this.bumped = false; this.allowed = dist / 17 * this.fare.time; this.comfort = 100; this.lastV = veh.speed; this.state = 'ride';
           this.msgs.push({ title: this.hitch ? 'HITCHHIKER ON BOARD' : 'PASSENGER ON BOARD', sub: `${this.hitch ? `to ${place}` : this.fare.sub} · ${(dist / 1000).toFixed(1)} km`, kind: 'good' });
         }
       } else this.wait = 0;
@@ -404,7 +404,7 @@ export class Taxi {
     const fare = Math.round(base * this.fare.pay * f), timeB = Math.round(Math.max(0, quick) * base * 0.8 * this.fare.pay * f), tip = Math.round(this.comfort / 100 * base * 0.5 * this.fare.pay * f);
     const late = quick < 0 ? Math.round(-quick * base * 0.4) : 0, pts = Math.max(50, fare + timeB + tip - late);
     this.fares++; this.earned += pts; this.best = Math.max(this.best, pts); if (!this.hitch) this.clock += 25;
-    this.msgs.push({ title: this.hitch ? 'THANKS FOR THE LIFT!' : pts > base * 1.6 ? 'GREAT RIDE!' : 'FARE PAID', sub: `+${pts}${timeB ? ` · fast +${timeB}` : late ? ` · late −${late}` : ''} · tip +${tip}`, kind: 'good', pts });
+    this.msgs.push({ title: this.hitch ? 'THANKS FOR THE LIFT!' : pts > base * 1.6 ? 'GREAT RIDE!' : 'FARE PAID', sub: `+${pts}${timeB ? ` · fast +${timeB}` : late ? ` · late −${late}` : ''} · tip +${tip}`, kind: 'good', pts, stat: this.hitch ? null : 'fares', clean: !this.hitch && !this.bumped });
     this._clear(); this.state = 'idle';
     if (this.hitch) this.next = 2500 + Math.random() * 3000;
   }
@@ -530,14 +530,14 @@ export class Convoy {
         if (!off && player.s > ex.s0 + 330 * PACE) { this._lose('He took the exit · you missed it'); return null; }
         if (off && player.s > this.j.sj + 30 * PACE) {
           this.done = true; const share = this.tightT / Math.max(1, ctx.time), bonus = 6000 + Math.round(share * 6000) + (this.bumps ? 0 : 2000);
-          this.msgs.push({ title: 'MADE IT TO THE MEET', sub: `${Math.round(share * 100)}% right behind him · +${bonus}`, kind: 'good', pts: bonus, ok: true, finish: true });
+          this.msgs.push({ title: 'MADE IT TO THE MEET', sub: `${Math.round(share * 100)}% right behind him · +${bonus}`, kind: 'good', pts: bonus, ok: true, finish: true, stat: 'meets' });
           c.ctl = null; c.rival = 'leaving'; c.vd = 0; return null;
         }
       } else if (rd === ex && player.s > ex.s0 + 330 * PACE) { this._lose('You took the exit without him'); return null; }
     }
     if (ctx.running && !this.j && this.km >= this.goal + 6) {
       this.done = true; const share = this.tightT / Math.max(1, ctx.time), bonus = 6000 + Math.round(share * 6000) + (this.bumps ? 0 : 2000);
-      this.msgs.push({ title: 'MADE IT TO THE MEET', sub: `${Math.round(share * 100)}% right behind him · +${bonus}`, kind: 'good', pts: bonus, ok: true, finish: true });
+      this.msgs.push({ title: 'MADE IT TO THE MEET', sub: `${Math.round(share * 100)}% right behind him · +${bonus}`, kind: 'good', pts: bonus, ok: true, finish: true, stat: 'meets' });
       c.ctl = null; c.rival = 'leaving'; c.vd = 90 / KMH; return null;
     }
     const warn = gap > 200 || gap < -20;
