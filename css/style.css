@@ -665,3 +665,19 @@ button.primary { background: linear-gradient(180deg, #ffe14d, #ffc400); box-shad
   .crbody { grid-template-columns: 1fr; } .crmap { height: 46vh; } .clubs, .unlocks { grid-template-columns: repeat(2, 1fr); } .coach { width: 86vw; }
 }
 body:not(.xmas) .xmas-only { display: none !important; }
+
+/* Christmas */
+#menu-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#s-main > *:not(#menu-snow) { position: relative; z-index: 1; }
+.brand .greet { color: #ffd6d6; font-weight: 700; letter-spacing: 0.08em; font-size: 13px; margin-top: 4px; text-shadow: 0 1px 6px rgba(255, 60, 80, 0.6); }
+.advent-btn { background: linear-gradient(90deg, rgba(200, 16, 46, 0.55), rgba(24, 120, 60, 0.55)) !important; }
+.adventpanel { max-width: 720px; }
+.adv-note { font-size: 12px; opacity: 0.75; margin: 4px 0 10px; }
+.advgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.advgrid button { aspect-ratio: 1; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; min-width: 0;
+  background: linear-gradient(160deg, #a3122a, #5e0a18); border: 1px solid rgba(255, 214, 120, 0.5); color: #ffe7a8; }
+.advgrid button small { font-size: 9px; font-weight: 600; opacity: 0.9; letter-spacing: 0; }
+.advgrid button.open { background: linear-gradient(160deg, #1d5a34, #0f3320); color: #d9ffe4; }
+.advgrid button.today { box-shadow: 0 0 0 2px #ffd34a, 0 0 14px rgba(255, 211, 74, 0.7); }
+.advgrid button:disabled { opacity: 0.35; }
+@media (max-height: 460px) { .advgrid { grid-template-columns: repeat(12, 1fr); } .adv-note { display: none; } .advgrid button { font-size: 14px; } }

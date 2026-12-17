@@ -556,7 +556,7 @@ export class World {
     // weather on surfaces
     const wet = sky.wet, snow = sky.snowCover;
     this.roadMat.roughness = 0.92 - wet * 0.62; this.roadMat.metalness = wet * 0.25;
-    this.roadMat.color.setScalar(1 - wet * 0.35); this.uSnow.value = snow;
+    this.roadMat.color.setScalar(1 - wet * 0.35); this.uSnow.value = Math.max(snow, this.decorSnow || 0);
     this.hillMat.color.setHex(0x30462f).lerp(_snowFar, snow * 0.6).lerp(this.scene.fog.color, 0.55 + Math.min(0.45, this.scene.fog.density * 150));
     this.reflMat.emissiveIntensity = sky.night * 2.5;
   }

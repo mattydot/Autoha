@@ -61,11 +61,13 @@
 
 <!-- ============ MAIN MENU ============ -->
 <section id="s-main" class="screen">
-  <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>No speed limit. Mostly.</p></header>
+  <canvas id="menu-snow" class="xmas-only"></canvas>
+  <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>No speed limit. Mostly.</p><p class="xmas-only greet">❄ Frohe Weihnachten · Merry Christmas ❄</p></header>
   <nav class="menu">
     <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · open road</small></button>
     <div class="row modes"><button data-go="tracks" class="grow">RACE<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>12 modes</small></button></div>
     <div class="row modes"><button data-go="career" class="grow career-btn">CAREER<small>Map · clubs</small></button><button data-go="garage" class="grow">GARAGE<small id="m-car">—</small></button></div>
+    <button data-go="advent" class="xmas-only advent-btn">🎄 ADVENT CALENDAR<small id="m-advent">A door a day until the 24th</small></button>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
     <button data-go="settings">SETTINGS<small>Audio · graphics</small></button>
     <div class="row native-only hidden" id="m-games"><button id="m-lb" class="grow">LEADERBOARDS</button><button id="m-ach" class="grow">ACHIEVEMENTS</button></div>
@@ -96,6 +98,14 @@
       <button data-go="play" data-mode="land" data-variant="drift" data-sub="week"><b>🏆 DRIFT STAGE</b><small>This week's 3 km drift stage, no traffic. Beat your ghost's score, share it as a code.</small><i id="md-dweek"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="daily"><b>📅 DAILY RUN</b><small>Today's car, weather and traffic, the same for everyone. Three minutes, one try.</small><i id="md-daily"></i></button>
     </div>
+    <nav class="menu small"><button data-go="main">BACK</button></nav></div>
+</section>
+
+<!-- ============ ADVENT ============ -->
+<section id="s-advent" class="screen center hidden">
+  <div class="panel adventpanel"><div class="tiny">FROHE WEIHNACHTEN</div><h2>Advent calendar</h2>
+    <p class="adv-note">One door a day from the 1st to the 24th of December. Missed one? You can still open it.</p>
+    <div id="adv-grid" class="advgrid"></div>
     <nav class="menu small"><button data-go="main">BACK</button></nav></div>
 </section>
 
@@ -196,6 +206,7 @@
       <label>Vibration<select data-set="haptics"><option value="1">All</option><option value="c">Hits only</option><option value="0">Off</option></select></label>
       <label>Weather events<select data-set="wevents"><option value="1">On</option><option value="0">Off</option></select></label>
       <label>Fuel in free runs<select data-set="fuel"><option value="0">Off</option><option value="1">On</option></select></label>
+      <label>Seasons<select data-set="seasons"><option value="1">Real date</option><option value="0">Always summer</option></select></label>
       <label>Christmas<select data-set="xmas"><option value="auto">In season</option><option value="1">Always</option><option value="0">Off</option></select></label>
     </div>
     <h2>More</h2>

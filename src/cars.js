@@ -619,7 +619,8 @@ function paintFinish(m, spec, i) {
 /* garage styling: rims, a wing and a livery (src/career.js keeps what is bought) */
 export const RIM_STYLES = ['STOCK', 'BLACK', 'GOLD', 'BRONZE', 'WHITE'];
 export const WING_STYLES = ['STOCK', 'DUCKTAIL', 'GT WING'];
-export const LIVERIES = ['NONE', 'STRIPES', 'WIDE STRIPE', 'SIDE STRIPE', 'TWO-TONE'];
+export const LIVERIES = ['NONE', 'STRIPES', 'WIDE STRIPE', 'SIDE STRIPE', 'TWO-TONE', 'CANDY CANE'];
+export const ROOF_STYLES = ['NONE', 'XMAS TREE'];
 const RIM_MATS = [null, RIM_BLACK,
   new THREE.MeshStandardMaterial({ color: 0xc9a03a, roughness: 0.28, metalness: 0.95 }),
   new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.32, metalness: 0.85 }),
@@ -629,6 +630,15 @@ function addWing(car, b, kind, paint) {
   if (kind === 1) { const d = box(W * 0.78, 0.045, 0.2, paint, 0, b.tailH + 0.035, z - 0.14); d.rotation.x = -0.3; car.add(d); return; }
   const carbon = MATS.black, y = b.tailH + 0.3, blade = box(W * 0.9, 0.03, 0.3, carbon, 0, y, z - 0.28); blade.rotation.x = 0.1; car.add(blade);
   for (const sx of [-1, 1]) { car.add(box(0.03, 0.3, 0.16, carbon, sx * W * 0.24, b.tailH + 0.15, z - 0.26)); car.add(box(0.015, 0.1, 0.34, carbon, sx * W * 0.45, y + 0.01, z - 0.28)); }
+}
+// a little Christmas tree strapped to the roof, with a star and baubles
+function addRoofTree(car, b) {
+  const g = new THREE.Group(), green = new THREE.MeshLambertMaterial({ color: 0x1f6a34 }), y0 = (b.H || 1.4) + 0.02;
+  for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.42 - k * 0.11, 0.42, 8), green); c.position.y = 0.26 + k * 0.24; g.add(c); }
+  const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), new THREE.MeshBasicMaterial({ color: 0xffe066 })); st.position.y = 1.04; g.add(st);
+  const cols = [0xff3040, 0xffd34a, 0x3aa0ff]; for (let k = 0; k < 9; k++) { const a = k * 2.3, h = 0.15 + (k % 3) * 0.24, r = 0.36 - (k % 3) * 0.1, m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: cols[k % 3] })); m.position.set(Math.cos(a) * r, h + 0.06, Math.sin(a) * r); g.add(m); }
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(b.W * 0.86, 0.03, 0.06), MATS.black); strap.position.y = 0.05; g.add(strap);
+  g.scale.setScalar(0.72); g.position.set(0, y0 - 0.05, 0.3); car.add(g);
 }
 // stripes and two-tone are drawn in the paint shader from the body's own coordinates, so they follow any shape
 function livery(paint, b, kind) {
@@ -644,6 +654,7 @@ function livery(paint, b, kind) {
         else if (uLiv > 1.5 && uLiv < 2.5) m = step(ax, 0.3) * step(uDim.y, y);
         else if (uLiv > 2.5 && uLiv < 3.5) m = step(uDim.x * 0.78, ax) * step(uDim.z, y) * step(y, uDim.z + 0.085);
         else if (uLiv > 3.5 && uLiv < 4.5) m = step(y, uDim.w);
+        else if (uLiv > 5.5) m = step(0.5, fract((vLivPos.x * 0.7 + vLivPos.z) * 1.6)) * step(uDim.y * 0.6, y);
         else if (uLiv > 4.5) m = max(step(0.07, ax) * step(ax, 0.19) * step(uDim.y, y), step(uDim.x * 0.78, ax) * step(uDim.z - 0.02, y) * step(y, uDim.z + 0.12));
         diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol, m); }`);
   };
@@ -662,9 +673,10 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
     rim: style.club?.rims ? new THREE.MeshStandardMaterial({ color: style.club.col, roughness: 0.3, metalness: 0.8 }) : RIM_MATS[style.rim || 0] || (spec.blackWheels ? RIM_BLACK : MATS.rim), chrome: spec.blackout ? CHROME_BLACK : null,
     accent: spec.id === 'r6' ? new THREE.MeshStandardMaterial({ color: 0x2a6cff, emissive: 0x0a2050, roughness: 0.4 }) : null };
   if (style.club?.paint) { paint.color.setHex(style.club.col); paintFinish(paint, spec, 0); }
-  livery(paint, spec.body, style.club?.liv ? 5 : style.liv || 0);
+  livery(paint, spec.body, style.club?.liv ? 5 : style.liv === 5 ? 6 : style.liv || 0);
   const car = assemble(spec.body, mats, true, true);
   if (style.wing) addWing(car, spec.body, style.wing, paint);
+  if (style.roof === 1) addRoofTree(car, spec.body);
   car.add(shadowMesh(spec.body.L, spec.body.W));
   Object.assign(car.userData, { paint, roof, tail, spec, club: style.club || null });
   liveryColour(car);

@@ -29,6 +29,33 @@ export class City {
     this.open = true; this.cars = []; this.pool = {}; this.loc = { i: 0, along: 0, lat: 0 }; this.dist = 0; this.clock = 0; this.built = false;
   }
   setVisible(v) { this.group.visible = v; }
+  /** Christmas: a big tree on every market square, fairy lights along every street, lit up at night */
+  setXmas(on) {
+    this.wantXmas = on; if (!this.built) return;
+    if (this.xmas) { this.xmas.visible = on; return; } if (!on) return;
+    const g = this.xmas = new THREE.Group(); this.group.add(g);
+    const green = new THREE.MeshLambertMaterial({ color: 0x1f5a2e }), trunk = new THREE.MeshLambertMaterial({ color: 0x5a3a22 }), star = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    const ball = new THREE.SphereGeometry(0.32, 8, 6), bulbCols = [0xff3040, 0xffd34a, 0x3aa0ff, 0x40e070, 0xffffff];
+    const plazas = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (this.kind[i + j * N] === 'plaza') plazas.push([i, j]);
+    if (!plazas.length) plazas.push([6, 5], [5, 6], [2, 7], [9, 2], [7, 8]);
+    for (const [i, j] of plazas) {
+      const x = (i + 0.5) * P + 26, s = (j + 0.5) * P - 20, t = new THREE.Group();
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 2.5, 8), trunk); tr.position.y = 1.25; t.add(tr);
+      for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(5.2 - k * 0.95, 3.8, 10), green); c.position.y = 3.2 + k * 2.3; t.add(c); }
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.8), star); st.position.y = 15.6; t.add(st);
+      for (let k = 0; k < 40; k++) { const h = 2.2 + Math.random() * 11, r = (5.2 - (h - 2.2) / 11 * 4.6) * 0.92, a = Math.random() * 6.28, b = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: bulbCols[k % 5] }));
+        b.position.set(Math.cos(a) * r, h + 0.6, Math.sin(a) * r); t.add(b); }
+      t.position.set(x, 0.17, -s); g.add(t);
+    }
+    // fairy lights: one instanced mesh, a string along each kerb, sagging between the poles
+    const n = (N + 1) * N * 2 * 2 * 10, im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), n), m = new THREE.Matrix4(), col = new THREE.Color();
+    let k = 0;
+    for (let a = 0; a <= N; a++) for (let b = 0; b < N; b++) for (const side of [-1, 1]) for (let q = 0; q < 10; q++) {
+      const u = b * P + HW + 4 + q * (P - 2 * HW - 8) / 9, y = 5.2 - Math.sin((q % 5) / 4 * Math.PI) * 0.6, o = a * P + side * (HW + 0.6);
+      for (const [x, s] of [[o, u], [u, o]]) { if (k >= n) break; m.makeTranslation(x, y, -s); im.setMatrixAt(k, m); im.setColorAt(k, col.setHex(bulbCols[(k + a) % 5])); k++; }
+    }
+    im.count = k; im.frustumCulled = false; g.add(im);
+  }
   get size() { return N * P; }
 
   /* ------------------------------ layout ------------------------------ */
@@ -197,7 +224,7 @@ export class City {
 
   /* ------------------------------ the run ------------------------------ */
   start() {
-    this._build(); for (const c of this.cars) this._release(c); this.cars = []; this.clock = 0; this.dist = 0;
+    this._build(); if (this.wantXmas !== undefined) this.setXmas(this.wantXmas); for (const c of this.cars) this._release(c); this.cars = []; this.clock = 0; this.dist = 0;
     this.Rt = rng((Math.random() * 1e9) | 0);
     const i = 4, j = 3, x = i * P + LO, s = j * P + JB + 6;   // northbound, just past a junction
     this.loc = { i: 0, along: 0, lat: LO }; this.prev = { x, s }; this.redSeen = null;

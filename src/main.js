@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SpeedStreaks, RadialBlurShader } from './speedfx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES } from './cars.js';
+import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES } from './cars.js';
 import { TRUCK } from './specs.js';
 import { RANKS, rankOf } from './modes.js';
 import { Patrol, Cannonball, Haulage, Drift, Bounty, Taxi, Convoy, LEGS } from './modes.js';
@@ -48,7 +48,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { fuel: '0', xmas: 'auto', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -329,7 +329,7 @@ async function startCourse() {
     roam.clear();
     if (CITYV(variant)) {   // Taxi, free roam, street races, the gift run: the open-world city
       if (!city) city = new City(scene, traffic.factory, world.land.village, settings.quality);
-      course = city; track.setVisible(false); country?.setVisible(false); city.setVisible(true); drift.reset();
+      course = city; track.setVisible(false); country?.setVisible(false); city.setVisible(true); drift.reset(); city.setXmas(xmasOn());
       if (variant === 'taxi') taxi.reset(city, false);
       else { taxi.reset(null, true); roam.reset(city, variant, { xmas: xmasOn(), found: settings.plates || [], fuel: 1 }); }
       if (variant === 'street') { sky.setTimeMode('night'); sky.setWeather('clear', true); sky.wet = 0; skyForced = true; }
@@ -392,7 +392,7 @@ function toast(text, sub, cls = '') {
   if (sub) { const s = document.createElement('small'); s.textContent = t(sub); el.appendChild(s); }
   const box = $('toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => el.remove(), 2400);
 }
-const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career'];
+const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career', 'advent'];
 function show(name) { for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name); $('hud').classList.toggle('hidden', mode !== 'play'); $('touch').classList.toggle('hidden', !(touchMode && mode === 'play')); }
 function go(target) {
   audio.click();
@@ -408,12 +408,37 @@ function go(target) {
     case 'main': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); resetToCruise(); updateMainUI(); show('main'); break;
     case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); updateGarageUI(); show('garage'); break;
     case 'modes': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderModes(); show('modes'); break;
+    case 'advent': mode = 'menu'; prevScreen = 'main'; renderAdvent(); show('advent'); break;
     case 'career': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); careerEv = null; renderCareer(); show('career'); break;
     case 'tracks': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderTrackList(); show('tracks'); break;
     case 'music': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } musicSel = audio.radio?.station >= 0 ? audio.radio.station : musicSel; updateMusicUI(); show('music'); break;
     case 'settings': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } show('settings'); break;
     case 'over': mode = 'over'; show('over'); releaseWake(); break;
   }
+}
+// the advent calendar: a door a day from the 1st to the 24th of December, each pays; the 24th pays most
+const ADVENT_PAY = (d) => (d === 24 ? 5000 : d % 6 === 0 ? 1500 : 400 + d * 40);
+function renderAdvent() {
+  const now = new Date(), dec = now.getMonth() === 11, today = dec ? now.getDate() : now.getMonth() === 0 && now.getDate() <= 6 ? 24 : 0, yr = dec ? now.getFullYear() : now.getFullYear() - 1;
+  const A = settings.advent?.year === yr ? settings.advent : (settings.advent = { year: yr, open: [] }), g = $('adv-grid'); g.innerHTML = '';
+  // the doors in a fixed muddle, like a real calendar
+  for (const d of [7, 19, 2, 13, 22, 5, 16, 10, 1, 24, 11, 4, 18, 8, 21, 14, 3, 12, 23, 6, 17, 9, 20, 15]) {
+    const b = document.createElement('button'), open = A.open.includes(d); b.className = (open ? 'open' : '') + (d === Math.min(today, 24) && !open ? ' today' : ''); b.disabled = d > today && !open;
+    b.innerHTML = open ? `${d === 24 ? '🎄' : d % 6 === 0 ? '⭐' : '🎁'}<small data-noi18n>${euro(ADVENT_PAY(d))}</small>` : `<span data-noi18n>${d}</span>`;
+    b.onclick = () => { if (open || d > today) return; A.open.push(d); career.earn(ADVENT_PAY(d)); save(); audio.bonus(); haptic(20);
+      toast(d === 24 ? 'FROHE WEIHNACHTEN!' : `DOOR ${d}`, `+${euro(ADVENT_PAY(d))}`, 'good'); renderAdvent(); updateMainUI(); };
+    g.appendChild(b);
+  }
+}
+// snow falling over the main menu at Christmas
+const menuSnow = { flakes: [], on: false };
+function snowMenu() {
+  const c = $('menu-snow'); if (!c) return; const on = xmasOn() && mode === 'menu' && !$('s-main').classList.contains('hidden');
+  if (!on) { if (menuSnow.on) { c.getContext('2d').clearRect(0, 0, c.width, c.height); menuSnow.on = false; } return; }
+  menuSnow.on = true; const w = c.clientWidth, h = c.clientHeight; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const F = menuSnow.flakes; while (F.length < 90) F.push({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.4, v: 18 + Math.random() * 40, p: Math.random() * 6 });
+  const g = c.getContext('2d'), t = performance.now() / 1000; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const f of F) { f.y += f.v / 60; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } const x = f.x + Math.sin(t + f.p) * 12; g.beginPath(); g.arc(x, f.y, f.r, 0, 7); g.fill(); }
 }
 function renderModes() {
   { const n = settings.policeTotal || 0, r = rankOf(n), nx = RANKS[r + 1]; $('md-police').textContent = `${t(RANKS[r].name)} · ${n} ${t('arrests')}${nx ? ` · ${t(nx.name)} ${nx.at}` : ''}`; }
@@ -1296,6 +1321,7 @@ function showRadioPop() { const info = audio.radio?.info; if (!info) return; set
 function updateMainUI() {
   $('m-car').textContent = veh.spec ? veh.spec.name : ''; $('m-best').textContent = settings.best ? t(`BEST ${settings.best.toLocaleString('en')} PTS`) : '';
   $('m-money').textContent = euro(settings.money); renderMissions();
+  document.body.classList.toggle('xmas', xmasOn()); if (xmasOn()) { const A = settings.advent, d = new Date(), today = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0, left = today ? today - (A?.year === d.getFullYear() ? A.open.filter((q) => q <= today).length : 0) : 0; $('m-advent').textContent = left > 0 ? `${left} ${t(left === 1 ? 'door to open' : 'doors to open')}` : t('A door a day until the 24th'); }
   $('m-radio').textContent = audio.radio && audio.radio.station >= 0 ? STATIONS[audio.radio.station].name : 'Radio';
 }
 function updateGarageUI() {
@@ -1320,7 +1346,7 @@ function updateGarageUI() {
   }
   // styling: rims, wing, livery (bought once per car, then free to switch)
   const sb = $('g-style'); sb.innerHTML = ''; const sty = career.styleOf(s.id);
-  for (const [key, names, lab] of [['rim', RIM_STYLES, 'RIMS'], ['wing', WING_STYLES, 'WING'], ['liv', LIVERIES, 'LIVERY']]) {
+  for (const [key, names, lab] of [['rim', RIM_STYLES, 'RIMS'], ['wing', WING_STYLES, 'WING'], ['liv', LIVERIES, 'LIVERY'], ['roof', ROOF_STYLES, 'ROOF']]) {
     const row = document.createElement('div'); row.className = 'srow'; const l = document.createElement('span'); l.textContent = t(lab); row.appendChild(l);
     names.forEach((n, i) => {
       const b = document.createElement('button'), have = career.ownsStyle(s.id, key, i); b.className = 'chip' + (sty[key] === i ? ' on' : '');
@@ -1504,7 +1530,10 @@ $('mu-prev').onclick = () => audio.radio?.next(-1); $('mu-next').onclick = () =>
 $('mu-files').addEventListener('change', async (e) => { await boot(); await audio.radio.user.add([...e.target.files]); e.target.value = ''; musicSel = STATIONS.findIndex((s) => s.user); audio.radio.setStation(musicSel, Math.max(0, audio.radio.user.list.length - 1)); updateMusicUI(); });
 
 function applyAudioSettings() { audio.vol = { master: settings.master / 100, music: settings.music / 100, engine: settings.engine / 100, sfx: settings.sfx / 100 }; audio.applyVolumes(); }
-function applyWorldSettings() { sky.setTimeMode(settings.time); sky.setWeatherMode(settings.weather); traffic.density = +settings.traffic; }
+// the season by the real date: snow on the fields in winter, golden leaves in autumn (the roads stay clear)
+function season() { if (settings.seasons === '0') return 'summer'; const m = new Date().getMonth(); return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
+function applySeason() { const se = season(); world.decorSnow = se === 'winter' ? 0.72 : 0; world.leafMat?.color.setHex(se === 'autumn' ? 0xffa860 : se === 'spring' ? 0xd8ffd0 : 0xffffff); document.body.classList.toggle('xmas', xmasOn()); }
+function applyWorldSettings() { sky.setTimeMode(settings.time); sky.setWeatherMode(settings.weather); traffic.density = +settings.traffic; applySeason(); }
 for (const el of document.querySelectorAll('[data-set]')) {
   const k = el.dataset.set; el.value = settings[k];
   el.addEventListener('input', () => { settings[k] = el.type === 'range' ? +el.value : el.value; save(); applyAudioSettings(); applyWorldSettings(); applyControls(); if (k === 'quality') setupQuality(); if (k === 'lang') { applyLang(resolveLang(settings.lang)); updateMainUI(); updateGarageUI(); updateMusicUI(); } });
@@ -1663,7 +1692,7 @@ let elapsed = 0;
 const perf = { t: 0, n: 0 };
 let saverAcc = 0;
 function frame() {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); snowMenu();
   if (settings.quality === 'saver') { saverAcc += clock.getDelta(); if (saverAcc < 1 / 31) return; }   // battery saver: about 30 fps
   const real = settings.quality === 'saver' ? Math.min(0.1, saverAcc) : clock.getDelta(); saverAcc = 0;
   simulate(Math.min(0.05, real));
