@@ -33,7 +33,7 @@ export const DRIFT = { rear: 0.12, cg: 1, split: 0.1, spin: 0.3 };
 // and speed (rad/s), auto counter-steer share, wheelspin (where it starts and how far the engine can push
 // past the rear's grip, how much side grip it takes), handbrake side-grip loss, speed kept in a slide,
 // yaw damping, and the angle (rad) past which the car is helped back before it spins
-export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 1.1, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.65, yawDamp: 1.2, spinAt: 0.8, catchK: 3, keepLift: 0.3, thrYaw: 0.8, flick: 1.6, hbDrag: 0.55, aim: 0.5, pull: 0, slideDrive: 0.7 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
+export const DRIFT_FEEL = { grip: 1.15, front: 1.8, lock: 0.62, steerRate: 4.5, assist: 1.1, spinFrom: 0.55, powerCap: 1.3, spinLoss: 0.4, hbLoss: 0.7, keep: 0.65, yawDamp: 1.2, spinAt: 0.8, catchK: 3, keepLift: 0.3, thrYaw: 0.8, flick: 1.6, hbDrag: 0.55, aim: 0.5, pull: 1.3, slideDrive: 0.7 };   // tuned with a button-input bench (all cars hold 25-70 degrees, none spin, letting go straightens the car)   // tuned with a closed-loop drift driver: every car can hold a 25-40° slide
 export class Vehicle {
   constructor(spec) { this.events = []; this.setSpec(spec); this.reset(0, 0, 0); }
 
