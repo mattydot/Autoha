@@ -1,5 +1,17 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.20.0**
+
+- **Drifting fixed**: a held slide now carves round the bend instead of carrying on straight while you are sideways. The car's path follows its nose, so you can hold a long drift through a corner; let go of the wheel and it straightens.
+- **Christmas** (December to 6 January): an advent calendar on the main menu with a prize behind every door, snow on the menu, Christmas trees and fairy lights in the city, a candy-cane livery and a roof Christmas tree, the **Gift run** mode, and **WINTER FM**, a radio station of traditional carols. On New Year's Eve after dark there are **fireworks** over the horizon.
+- **Free roam**: the whole city with no clock, 40 hidden plates (presents at Christmas), petrol stations, city police and roads out of town onto the Autobahn and the Landstraße.
+- **Street race**: the city at night against three racers through five checkpoints.
+- **Boss duels**: four rivals on the career map race you head to head; beat one and their car is yours.
+- **Drift battle**: lead, then chase, against a ladder of five rivals.
+- **Hill climb**: a weekly mountain stage with a co-driver calling the pace notes, and ghost codes.
+- **Sponsors** that pay for goals, and **weekly boards** on career events (local, against AI rivals).
+- **Manual gearbox** (Settings), **visible damage** that stays until the body shop fixes it, **fuel** in free runs (optional), **seasons**, **tunnels and bridges** with their own sound, **photo filters, frames and a gallery**, and a **test drive** in the garage for cars you don't own yet.
+
 **New in 1.19.0**
 
 - **Open-world Taxi city**: a whole city to drive around instead of one long street, with a grid of streets about 1 km across, districts, parks and squares, traffic lights, cars that turn and stop at red, and a GPS with a blue route line, turn arrows and a map.
