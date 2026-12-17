@@ -85,6 +85,7 @@ export class GameAudio {
   // called every frame
   update(st) {
     if (!this.ready) return; const t = this.ctx.currentTime;
+    if (!Number.isFinite(st.rpm) || !Number.isFinite(st.throttle)) return;   // a bad frame must never stop the game loop
     if (this.engine) {
       this.engine.parameters.get('rpm').setTargetAtTime(st.rpm, t, 0.03);
       this.engine.parameters.get('throttle').setTargetAtTime(st.throttle, t, 0.03);
