@@ -1419,9 +1419,9 @@ addEventListener('pointermove', (e) => { if (dragging) { const dx = e.clientX - 
 const photo = { on: false, yaw: 0, pitch: 0.25, dist: 7, pts: new Map(), pinch: 0 };
 function startPhoto() {
   photo.on = true; photo.yaw = (course ? veh.psi : view.camYaw) + 0.6; photo.pitch = 0.22; photo.dist = Math.max(5.5, veh.L * 1.25);
-  show(null); $('photo').classList.remove('hidden'); document.body.classList.add('photomode');
+  show(null); $('photo').classList.remove('hidden'); document.body.classList.add('photomode'); phApply();
 }
-function endPhoto() { if (!photo.on) return; photo.on = false; photo.pts.clear(); $('photo').classList.add('hidden'); document.body.classList.remove('photomode'); }
+function endPhoto() { if (!photo.on) return; photo.on = false; photo.pts.clear(); $('photo').classList.add('hidden'); document.body.classList.remove('photomode'); phApply(); }
 function photoCam() {
   carMesh.getWorldPosition(_v); _v.y += Math.min(1.6, veh.spec.body.H * 0.4);
   const cp = Math.cos(photo.pitch);
@@ -1430,7 +1430,41 @@ function photoCam() {
   camera.lookAt(_v); cockpit.setVisible(false);
   if (camera.near !== 0.3 || camera.fov !== viewFov(55)) { camera.near = 0.3; camera.fov = viewFov(55); camera.updateProjectionMatrix(); }
 }
-function savePhoto() { render(); saveImage(canvas.toDataURL('image/jpeg', 0.92)); }
+// filters and frames: the live view gets a CSS filter and an overlay, the saved picture is drawn the same way
+const PH_FILTERS = [['NONE', ''], ['B&W', 'grayscale(1) contrast(1.1)'], ['VINTAGE', 'sepia(0.55) contrast(1.05) saturate(0.85)'], ['VIVID', 'saturate(1.5) contrast(1.12)'], ['NOIR', 'grayscale(1) contrast(1.55) brightness(0.9)'], ['FROST', 'hue-rotate(-12deg) saturate(0.7) brightness(1.08)']];
+const PH_FRAMES = ['NONE', 'CINEMA', 'CLASSIC', 'POLAROID', 'XMAS'];
+const phSet = { f: 0, fr: 0 };
+function phApply() { canvas.style.filter = photo.on ? PH_FILTERS[phSet.f][1] : ''; const fr = PH_FRAMES[phSet.fr]; $('ph-letter').className = photo.on && fr !== 'NONE' ? fr.toLowerCase() : '';
+  $('ph-filter').querySelector('small').textContent = PH_FILTERS[phSet.f][0]; $('ph-frame').querySelector('small').textContent = fr; }
+function photoImage() {
+  render(); const W = canvas.width, H = canvas.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.filter = PH_FILTERS[phSet.f][1] || 'none'; g.drawImage(canvas, 0, 0); g.filter = 'none';
+  const fr = PH_FRAMES[phSet.fr], k = H / 720, cap = `AUTOBAHN RUSH · ${veh.spec.name} · ${new Date().toLocaleDateString('en-GB')}`;
+  if (fr === 'CINEMA') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H * 0.09); g.fillRect(0, H * 0.91, W, H * 0.09); g.fillStyle = '#ddd'; g.font = `600 ${14 * k}px system-ui`; g.textAlign = 'right'; g.fillText(cap, W - 20 * k, H - H * 0.035); }
+  else if (fr === 'CLASSIC') { g.strokeStyle = '#f4f2ea'; g.lineWidth = 28 * k; g.strokeRect(0, 0, W, H); g.strokeStyle = '#2a2a2a'; g.lineWidth = 3 * k; g.strokeRect(14 * k, 14 * k, W - 28 * k, H - 28 * k); }
+  else if (fr === 'POLAROID') { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, W, 12 * k); g.fillRect(0, 0, 12 * k, H); g.fillRect(W - 12 * k, 0, 12 * k, H); g.fillRect(0, H - 64 * k, W, 64 * k); g.fillStyle = '#333'; g.font = `italic 600 ${22 * k}px Georgia, serif`; g.textAlign = 'center'; g.fillText(cap, W / 2, H - 24 * k); }
+  else if (fr === 'XMAS') { g.strokeStyle = '#b3122c'; g.lineWidth = 28 * k; g.strokeRect(0, 0, W, H); g.strokeStyle = '#1d6a3a'; g.lineWidth = 10 * k; g.strokeRect(14 * k, 14 * k, W - 28 * k, H - 28 * k); g.fillStyle = '#fff'; g.font = `${20 * k}px system-ui`;
+    for (let x = 30 * k; x < W; x += 90 * k) { g.fillText('❄', x, 10 * k + 10 * k); g.fillText('❄', x + 45 * k, H - 2 * k); } g.fillStyle = '#ffd34a'; g.font = `800 ${22 * k}px system-ui`; g.textAlign = 'center'; g.fillText('FROHE WEIHNACHTEN', W / 2, H - 34 * k); }
+  return c;
+}
+// the gallery: small copies of the last 12 photos, kept on this device
+const GAL_KEY = 'autobahn-rush-gallery';
+function galLoad() { try { return JSON.parse(localStorage.getItem(GAL_KEY)) || []; } catch { return []; } }
+function galAdd(c) { const t = document.createElement('canvas'); t.width = 640; t.height = Math.round(640 * c.height / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  let list = galLoad(); list.unshift({ d: t.toDataURL('image/jpeg', 0.8), at: Date.now(), car: veh.spec.name }); list = list.slice(0, 12);
+  for (;;) { try { localStorage.setItem(GAL_KEY, JSON.stringify(list)); break; } catch { if (list.length <= 1) break; list.pop(); } } }
+let galSel = -1;
+function galShow() { const list = galLoad(), g = $('gal-grid'); g.innerHTML = ''; $('gal-empty').classList.toggle('hidden', list.length > 0); $('gal-view').classList.add('hidden'); g.classList.remove('hidden');
+  list.forEach((p, i) => { const im = document.createElement('img'); im.src = p.d; im.alt = p.car; im.onclick = () => { galSel = i; $('gal-img').src = p.d; $('gal-view').classList.remove('hidden'); g.classList.add('hidden'); }; g.appendChild(im); });
+  $('gallery').classList.remove('hidden'); }
+$('gal-close').onclick = () => { audio.click(); $('gallery').classList.add('hidden'); };
+$('gal-back').onclick = () => { audio.click(); galShow(); };
+$('gal-save').onclick = () => { const p = galLoad()[galSel]; if (p) saveImage(p.d, 'gallery'); };
+$('gal-del').onclick = () => { const list = galLoad(); list.splice(galSel, 1); try { localStorage.setItem(GAL_KEY, JSON.stringify(list)); } catch { /* full */ } audio.click(); galShow(); };
+$('ph-filter').onclick = (e) => { e.stopPropagation(); phSet.f = (phSet.f + 1) % PH_FILTERS.length; audio.click(); phApply(); };
+$('ph-frame').onclick = (e) => { e.stopPropagation(); phSet.fr = (phSet.fr + 1) % PH_FRAMES.length; if (PH_FRAMES[phSet.fr] === 'XMAS' && !xmasOn()) phSet.fr = 0; audio.click(); phApply(); };
+$('ph-gallery').onclick = (e) => { e.stopPropagation(); audio.click(); galShow(); };
+function savePhoto() { const c = photoImage(); galAdd(c); saveImage(c.toDataURL('image/jpeg', 0.92)); }
 // the best drift of the run as a picture: frames are grabbed (small) while a big slide is on, and the
 // one from the drift that became the run's best is kept; the results screen saves it with the score on it
 const dshot = { pend: null, best: null, want: false, t: 0, pmeta: null, meta: null };

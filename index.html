@@ -225,7 +225,11 @@
     <div class="keys muted small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>C</kbd> camera · <kbd>R</kbd> recover · <kbd>F</kbd> Lichthupe · <kbd>Q</kbd><kbd>E</kbd><kbd>N</kbd> radio</div>
     <nav class="menu small"><button data-go="resume" class="primary">RESUME</button><button data-go="play">RESTART</button><button data-go="photo">📷 PHOTO</button><button data-go="music">MUSIC</button><button data-go="settings">SETTINGS</button><button data-go="main">MAIN MENU</button></nav></div>
 </section>
-<div id="photo" class="hidden"><button id="photo-close" aria-label="Close">✕</button><div class="ph-hint muted small">Drag to turn · pinch or scroll to zoom</div><button id="photo-save" class="primary">📷 SAVE PHOTO</button></div>
+<div id="photo" class="hidden"><button id="photo-close" aria-label="Close">✕</button><div class="ph-hint muted small">Drag to turn · pinch or scroll to zoom</div><button id="photo-save" class="primary">📷 SAVE PHOTO</button>
+  <div class="ph-tools"><button id="ph-filter">FILTER<small data-noi18n>NONE</small></button><button id="ph-frame">FRAME<small data-noi18n>NONE</small></button><button id="ph-gallery">🖼 GALLERY</button></div><div id="ph-letter"></div></div>
+<div id="gallery" class="screen center hidden"><div class="panel gallerypanel"><div class="tiny">PHOTO MODE</div><h2>Gallery</h2><p class="muted small" id="gal-empty">No photos yet: take one in photo mode (pause → PHOTO).</p>
+  <div id="gal-grid" class="galgrid"></div><div id="gal-view" class="galview hidden"><img id="gal-img" alt=""><div class="row"><button id="gal-save" class="grow primary">SAVE</button><button id="gal-del" class="grow">DELETE</button><button id="gal-back" class="grow">BACK</button></div></div>
+  <nav class="menu small"><button id="gal-close">CLOSE</button></nav></div></div>
 <div id="photo-flash"></div>
 <div id="replay" class="hidden"><button id="rp-close" aria-label="Close">✕</button><div class="rp-hint muted small">Drag to turn · pinch or scroll to zoom</div>
   <div class="rp-bar"><i id="rp-bar"></i></div>

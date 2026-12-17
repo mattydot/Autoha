@@ -689,3 +689,19 @@ body.manual #touch .shifter { display: flex; }
 #touch .shifter b { text-align: center; font-size: 20px; font-weight: 900; color: var(--accent); text-shadow: 0 1px 4px #000; line-height: 1; }
 #touch .shifter button { width: 52px; height: 52px; border-radius: 14px; font-size: 18px; padding: 0; min-height: 0; }
 .gear.manual { box-shadow: 0 0 0 2px var(--accent); }
+
+/* photo mode: filters, frames, gallery */
+.ph-tools { position: absolute; left: calc(16px + var(--sl, 0px)); bottom: calc(18px + var(--sb)); display: flex; gap: 8px; pointer-events: auto; }
+#photo .ph-tools button { position: static; min-height: 44px; padding: 4px 12px; display: flex; flex-direction: column; align-items: center; font-size: 11px; letter-spacing: 0.1em; }
+#photo .ph-tools button small { font-size: 10px; color: var(--accent); letter-spacing: 0.04em; }
+#ph-letter { position: absolute; inset: 0; pointer-events: none; }
+#ph-letter.cinema { border-top: 9vh solid #000; border-bottom: 9vh solid #000; }
+#ph-letter.classic { border: 14px solid #f4f2ea; box-shadow: inset 0 0 0 2px #2a2a2a; }
+#ph-letter.polaroid { border: 12px solid #fbfaf6; border-bottom-width: 64px; }
+#ph-letter.xmas { border: 14px solid #b3122c; box-shadow: inset 0 0 0 5px #1d6a3a, inset 0 0 0 7px #ffd34a; }
+#gallery { z-index: 35; background: rgba(5, 7, 10, 0.6); }
+.gallerypanel { max-width: 760px; width: min(760px, 94vw); }
+.galgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 52vh; overflow: auto; }
+.galgrid img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.15); }
+.galview img { width: 100%; max-height: 56vh; object-fit: contain; border-radius: 8px; margin-bottom: 8px; }
+@media (max-height: 460px) { .galgrid { grid-template-columns: repeat(6, 1fr); max-height: 46vh; } .galview img { max-height: 48vh; } #photo-save { left: auto; right: calc(76px + var(--sr)); transform: none; } }
