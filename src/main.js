@@ -48,7 +48,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { voice: '1', gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -110,7 +110,10 @@ const fx = new Fx(world);
 // the other game modes: race tracks and the endless Landstraße ("courses": roads that go anywhere)
 const track = new Track(scene, traffic.factory);
 const minimap = new MiniMap($('h-map')), ghost = new Ghost(scene, traffic.factory);
-let driftKind = '', skyForced = false;   // Drift's events: '' plain, 'tandem', 'touge' (night mountain pass), 'week' (the weekly drift stage)
+let driftKind = '', skyForced = false;
+// drift battles: each win brings a better rival
+const BATTLE_RIVALS = [{ name: 'Lukas', kind: 'm3', col: 0x2a6cff, base: 7000 }, { name: 'Mira', kind: 'gtb', col: 0xff8a00, base: 12000 }, { name: 'Der Graf', kind: 'm5b', col: 0x111111, base: 18000 },
+  { name: 'Yuki', kind: 'v10', col: 0xf2f2f2, base: 26000 }, { name: 'Phantom', kind: 'gtb', col: 0x7a2cff, base: 36000 }];   // Drift's events: '' plain, 'tandem', 'touge' (night mountain pass), 'week' (the weekly drift stage)
 let country = null, city = null, course = null, gameMode = 'autobahn', carH = 0;
 // variant: a mode on top of the Autobahn ('police', 'cannon', 'truck') or the Landstraße ('drift'); '' for the plain one
 let variant = '';
@@ -345,6 +348,7 @@ async function startCourse() {
       drift.kind = variant === 'drift' ? driftKind : ''; drift.factory = traffic.factory; drift.crowd = drift.kind === 'touge' ? () => world.land.village.ped() : null;
       if (drift.kind === 'touge') { sky.setTimeMode('night'); sky.setWeather('clear', true); sky.wet = 0; skyForced = true; }
       if (drift.kind === 'week') drift.clock = 180;
+      if (drift.kind === 'battle') { const w = settings.battleWins || 0, r = BATTLE_RIVALS[Math.min(w, BATTLE_RIVALS.length - 1)]; drift.clock = 150; drift.battle = { phase: 1, half: 75, rival: { ...r, lead: r.base, chase: r.base * 0.85 } }; }
       taxi.reset(variant === 'drift' ? null : country, true);
     }
   }
@@ -357,8 +361,8 @@ async function startCourse() {
     }
   }
   const race = kind === '1' || kind === 'cup';
-  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : CITYV(variant) ? city.start() : (country.cityMode = false, country.wide = variant === 'drift', country.touge = variant === 'drift' && driftKind === 'touge', country.noTraffic = variant === 'attack' || (variant === 'drift' && driftKind === 'week'), country.start(variant === 'attack' ? stageSeed() : variant === 'drift' && driftKind === 'week' ? dweekSeed() : undefined));
-  if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else if (variant === 'drift' && driftKind === 'week') ghost.begin('dstage:' + dweekSeed(), true, challenge); else ghost.hide();
+  const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : CITYV(variant) ? city.start() : (country.cityMode = false, country.wide = variant === 'drift', country.touge = (variant === 'drift' && driftKind === 'touge') || variant === 'hill', country.noTraffic = variant === 'attack' || variant === 'hill' || (variant === 'drift' && driftKind === 'week'), country.start(variant === 'hill' ? hillSeed() : variant === 'attack' ? stageSeed() : variant === 'drift' && driftKind === 'week' ? dweekSeed() : undefined));
+  if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else if (variant === 'hill') { ghost.begin('hill:' + hillSeed(), true, null); run.stageBest = ghost.best?.time || 0; pace.last = ''; } else if (variant === 'drift' && driftKind === 'week') ghost.begin('dstage:' + dweekSeed(), true, challenge); else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
   veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
   dshot.pend = dshot.best = null; dshot.meta = null; dshot.t = 0;
@@ -373,6 +377,8 @@ async function startCourse() {
     else toast(name, track.race_ ? `Race · 3 laps${rain} · lights out and away` : `Time trial${rain} · go when you are ready`, 'good');
   }
   else if (variant === 'drift' && driftKind === 'tandem') toast('TANDEM', 'Slide right behind the lead car, at his angle · closer pays more', 'good');
+  else if (variant === 'hill') toast(`HILL CLIMB · STAGE ${hillSeed() - 5300}`, `3 km of mountain road · listen to the pace notes · ${run.stageBest ? t('best') + ' ' + timeFmt(run.stageBest) : t('set a time')}`, 'good');
+  else if (variant === 'drift' && driftKind === 'battle') { const r = drift.battle.rival; toast(`DRIFT BATTLE · VS ${r.name.toUpperCase()}`, 'Run 1: you lead, he chases · run 2: chase him · the judges add both', 'good'); }
   else if (variant === 'drift' && driftKind === 'touge') toast('TOUGE · NIGHT', 'A mountain pass after dark · the crowd lines every zone · zones pay ×1.5', 'good');
   else if (variant === 'drift' && driftKind === 'week') toast(`${t('DRIFT STAGE')} ${dweekSeed() - 7960}`, `3 km · no traffic · ${ghost.best ? t('beat your ghost') + ' · ' + Math.round(-ghost.best.time).toLocaleString('en') : t('set a ghost for this week')}`, 'good');
   else if (variant === 'drift') toast('DRIFT', 'Brake = handbrake · throttle holds the slide · chain drifts', 'good');
@@ -455,6 +461,7 @@ function renderModes() {
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
   $('md-roam').textContent = `${xmasOn() ? '🎁' : 'PLATES'} ${(settings.plates || []).length}/${PLATES}`; $('md-gifts').textContent = settings.giftBest ? `${t('BEST')} ${settings.giftBest.toLocaleString('en')}` : '';
   document.body.classList.toggle('xmas', xmasOn());
+  $('md-hill').textContent = `${t('Stage')} ${hillSeed() - 5300}${settings.hillBest?.seed === hillSeed() ? ` · ${t('BEST')} ${timeFmt(settings.hillBest.t)}` : ''}`; $('md-battle').textContent = `${settings.battleWins || 0} ${t('wins')} · ${t('next')}: ${BATTLE_RIVALS[Math.min(settings.battleWins || 0, BATTLE_RIVALS.length - 1)].name}`;
   $('md-taxi').textContent = settings.taxiBest ? `${t('BEST')} ${settings.taxiBest.toLocaleString('en')} €` : '';
   if ($('md-dweek')) $('md-dweek').textContent = `${t('Stage')} ${dweekSeed() - 7960}${Ghost.saved('dstage:' + dweekSeed()) ? ` · ${t('BEST')} ${Math.round(-Ghost.saved('dstage:' + dweekSeed()).time).toLocaleString('en')}` : ''}`;
   if ($('md-attack')) $('md-attack').textContent = `${t('Stage')} ${stageSeed() - 9960}${settings.stageBest?.seed === stageSeed() ? ` · ${t('BEST')} ${timeFmt(settings.stageBest.t)}` : ''}`;
@@ -685,6 +692,7 @@ function gameOver() {
   if (variant === 'convoy' && !course) { stat(`${Math.round(convoy.tightT / Math.max(1, run.time) * 100)}%`, 'right behind him', `${Math.min(convoy.goal, convoy.km).toFixed(1)} km`, 'distance'); if (run.score > (settings.convoyBest || 0)) { settings.convoyBest = Math.round(run.score); save(); } }
   if (variant === 'bounty' && !course) { stat(`${bounty.caught}/${bounty.total}`, 'caught', `${bounty.earned.toLocaleString('en')} €`, 'bounty'); if (bounty.earned > (settings.bountyBest || 0)) { settings.bountyBest = bounty.earned; save(); } }
   if (variant === 'taxi' && course) stat(taxi.fares, 'fares', `${Math.round(settings.taxiBest || 0).toLocaleString('en')} €`, 'record');
+  if (variant === 'hill' && course) stat(run.atkTime ? timeFmt(run.atkTime) : '–', 'time', settings.hillBest?.seed === hillSeed() ? timeFmt(settings.hillBest.t) : '–', 'best');
   if (variant === 'attack' && course) stat(run.atkTime ? timeFmt(run.atkTime) : '–', 'time', settings.stageBest?.seed === stageSeed() ? timeFmt(settings.stageBest.t) : '–', 'best');
   $('o-dphoto').classList.toggle('hidden', !(variant === 'drift' && dshot.best));
   $('o-ghost').classList.toggle('hidden', !(variant === 'attack' && Ghost.saved('stage:' + stageSeed()) || variant === 'drift' && driftKind === 'week' && Ghost.saved('dstage:' + dweekSeed())));
@@ -745,7 +753,25 @@ function renderCupBox() {
 // the time-attack stage: the same 4 km for everyone this week (or the stage of a ghost code)
 const STAGE_M = 4000;
 function dweekSeed() { const c = run.challenge?.track?.startsWith('dstage:') ? run.challenge : challenge?.track?.startsWith('dstage:') ? challenge : null; return c ? +c.track.slice(7) : 8000 + Math.floor(Date.now() / 6048e5); }
-const DSTAGE_M = 3000;
+const DSTAGE_M = 3000, HILL_M = 3000;
+const hillSeed = () => 5300 + Math.floor(Date.now() / 6048e5);
+// rally pace notes: the next bend from the road's curvature, graded 6 (fast) to 1 and hairpin
+const pace = { last: '', t: 0, note: null };
+function paceNote(c) {
+  const P = c.path, here = c.loc.along; let a = -1;
+  for (let d = here + 25; d < here + 190; d += 4) { if (Math.abs(P.K[c._idx(d)]) > 1 / 260) { a = d; break; } }
+  if (a < 0) return null;
+  let kmax = 0, e = a, k1 = 0, k2 = 0, n1 = 0, n2 = 0; for (let d = a; d < a + 260; d += 4) { const k = Math.abs(P.K[c._idx(d)]); if (k < 1 / 320) break; kmax = Math.max(kmax, k); e = d; }
+  for (let d = a; d <= e; d += 4) { const k = Math.abs(P.K[c._idx(d)]); if (d < (a + e) / 2) { k1 += k; n1++; } else { k2 += k; n2++; } }
+  const i0 = c._idx(a), i1 = c._idx(e), dh = ((P.heading(i1) - P.heading(i0) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, R = 1 / Math.max(kmax, 1e-4);
+  const grade = R < 22 ? 'HAIRPIN' : R < 38 ? '1' : R < 60 ? '2' : R < 95 ? '3' : R < 150 ? '4' : R < 250 ? '5' : '6';
+  const extra = [e - a > 90 ? 'LONG' : '', n2 && n1 && k2 / n2 > (k1 / n1) * 1.35 ? 'TIGHTENS' : n2 && n1 && k1 / n1 > (k2 / n2) * 1.35 ? 'OPENS' : ''].filter(Boolean);
+  return { text: `${dh > 0 ? 'RIGHT' : 'LEFT'} ${grade}${extra.length ? ' · ' + extra.join(' · ') : ''}`, dist: Math.round(a - here), at: Math.round(a) };
+}
+function sayNote(n) {
+  if (settings.voice === '0' || !window.speechSynthesis) return;
+  try { const u = new SpeechSynthesisUtterance(n.text.toLowerCase().replace(/ · /g, ', ').replace('hairpin', 'hair pin')); u.rate = 1.25; u.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
+}
 function stageSeed() { return run.challenge?.track?.startsWith('stage:') ? +run.challenge.track.slice(6) : (challenge?.track?.startsWith('stage:') ? +challenge.track.slice(6) : 7000 + Math.floor(Date.now() / 6048e5)); }
 const timeFmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
 // a mode reached its end (München, the delivery, or a missed exit)
@@ -992,6 +1018,20 @@ function courseRules(dt) {
         if (beat) mission('ghostWins', 1);
         if (!run.challenge && (!settings.stageBest || settings.stageBest.seed !== stageSeed() || time < settings.stageBest.t)) { settings.stageBest = { seed: stageSeed(), t: time }; save(); }
       }
+    } else if (variant === 'hill') {   // hill climb: this week's mountain stage, against the clock and the ghost, with pace notes
+      if (!run.atk) { run.atk = { t: 0, on: false }; }
+      const A = run.atk; if (!A.on && run.wreckT <= 0) { A.on = true; ghost.lapStart(); }
+      if (A.on && !run.doneT && run.wreckT <= 0) A.t += dt;
+      ghost.update(dt, veh, (x, s) => c.heightAt(x, s));
+      if ((pace.t -= dt) <= 0) { pace.t = 0.25; pace.note = paceNote(c); if (pace.note && pace.note.at + pace.note.text !== pace.last && pace.note.dist < 150) { pace.last = pace.note.at + pace.note.text; sayNote(pace.note); } }
+      const km = Math.min(HILL_M, c.dist) / 1000, dl = ghost.delta(veh), n = pace.note;
+      run.event = run.doneT ? null : { title: n ? `${n.text} · ${n.dist} m` : 'STRAIGHT', sub: `${t('HILL CLIMB')} ${km.toFixed(1)}/${HILL_M / 1000} km · ${timeFmt(A.t)}${dl !== null ? ` · ${dl <= 0 ? '−' : '+'}${Math.abs(dl).toFixed(1)} s` : run.stageBest ? ` · ${t('best')} ${timeFmt(run.stageBest)}` : ''}`, bar: km * 1000 / HILL_M, kind: n && /HAIRPIN| 1| 2/.test(n.text) ? 'warn' : 'race' };
+      if (c.dist >= HILL_M && !run.doneT && run.wreckT <= 0) {
+        const time = A.t, beat = ghost.best && time < ghost.best.time; ghost.lapDone(time, veh.spec.id); run.atkTime = time;
+        run.score = Math.max(0, Math.round((260 - time) * 60)); run.end = 'SUMMIT · HILL CLIMB'; run.doneT = 0.001;
+        toast(beat ? t('GHOST BEATEN!') : t('AT THE SUMMIT'), `${timeFmt(time)}${ghost.best && !beat ? ` · ${t('best')} ${timeFmt(ghost.best.time)}` : ''}`, 'good'); audio.bonus();
+        if (!settings.hillBest || settings.hillBest.seed !== hillSeed() || time < settings.hillBest.t) { settings.hillBest = { seed: hillSeed(), t: time }; save(); }
+      }
     } else     if (variant === 'drift') {   // drift mode: only sliding scores
       run.event = run.wreckT <= 0 && !run.doneT ? drift.update(dt, veh, c) : null;
       if (drift.cur > 300 && drift.angle > 26 && (dshot.t -= dt) <= 0 && drift.cur > drift.best * 0.5) { dshot.t = 0.7; dshot.want = true; dshot.pmeta = { deg: drift.angle, kmh: veh.speed * KMH }; }
@@ -1003,6 +1043,9 @@ function courseRules(dt) {
         if (c.dist >= DSTAGE_M && !run.doneT && run.wreckT <= 0) { drift.clock = 0; ghost.lapDone(-Math.round(run.score + drift.cur), veh.spec.id); run.end = 'STAGE COMPLETE · DRIFT'; run.doneT = 0.001; }
       }
       for (const m of drift.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.pts) { run.score += m.pts; audio.bonus(); haptic(15); } }
+      if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0 && drift.battle) { const v = drift.verdict(); run.end = v.win ? 'BATTLE WON' : 'BATTLE LOST'; run.doneT = 0.001;
+        toast(v.win ? `YOU BEAT ${v.rival.name.toUpperCase()}!` : `${v.rival.name.toUpperCase()} WINS`, `${v.me.toLocaleString('en')} – ${v.him.toLocaleString('en')} · run 2: ${v.me2.toLocaleString('en')} vs ${v.him2.toLocaleString('en')}`, v.win ? 'good' : 'bad');
+        if (v.win) { run.score += 5000; settings.battleWins = (settings.battleWins || 0) + 1; save(); audio.bonus(); } }
       if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
     } else if (variant === 'roam' || variant === 'street' || variant === 'gifts') {   // the city outside of a taxi shift
       run.event = run.wreckT <= 0 && !run.doneT ? roam.update(dt, veh, input) : null;
@@ -1594,7 +1637,7 @@ const wev = { phase: 'idle', t: 60, kind: '', prev: 'clear', dmg: 0, d0: 0 };
 const runDist = () => (course ? run.dist || 0 : veh.s / PACE);
 function wevStop() { if (wev.phase === 'on') { sky.setWeatherMode(settings.weather); sky.setWeather(wev.prev); } wev.phase = 'idle'; wev.t = 60 + Math.random() * 60; }
 function weatherEvents(dt) {
-  if (settings.wevents === '0' || settings.weather !== 'dynamic' || skyForced || run.daily || gameMode === 'track' || variant === 'attack' || (variant === 'drift' && driftKind) || veh.wrecked) return;
+  if (settings.wevents === '0' || settings.weather !== 'dynamic' || skyForced || run.daily || gameMode === 'track' || variant === 'attack' || variant === 'hill' || (variant === 'drift' && driftKind) || veh.wrecked) return;
   wev.t -= dt;
   if (wev.phase === 'idle' && wev.t <= 0) {
     if (['rain', 'storm', 'mist', 'snow'].includes(sky.weather)) { wev.t = 40; return; }   // already wild out there

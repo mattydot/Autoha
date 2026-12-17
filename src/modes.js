@@ -165,7 +165,7 @@ const GATE = { mat: null, pole: null };
 const FLARE = {};
 export class Drift {
   constructor() { this.msgs = []; this.zones = []; this.reset(); }
-  reset() { if (this.lead) { this.lead.mesh.parent?.remove(this.lead.mesh); this.lead = null; } this.tandem = 0; this.tandemT = 0; this.tandemBest = 0; this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; this.signed = 0;
+  reset() { if (this.lead) { this.lead.mesh.parent?.remove(this.lead.mesh); this.lead = null; } if (this.chaser) { this.chaser.mesh.parent?.remove(this.chaser.mesh); this.chaser = null; } this.battle = null; this.tandem = 0; this.tandemT = 0; this.tandemBest = 0; this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.total = 0; this.clock = 120; this.best = 0; this.msgs.length = 0; this.angle = 0; this.signed = 0;
     for (const z of this.zones) { z.gate?.parent?.remove(z.gate); for (const o of z.crowd || []) o.parent?.remove(o); } this.zones = []; this.scanI = 0; this.C = null; this.banked = 0; this.idle = 0; this.low = 0; this.hint = ''; this.hintT = 0; this.zoneN = 0; this.failed = false; }
   /** a hit or leaving the road: the drift being built is lost */
   fail() { if (this.cur > 0) this.msgs.push({ title: 'DRIFT VERLOREN', sub: `−${Math.round(this.cur)}`, kind: 'bad' }); this.cur = 0; this.dt = 0; this.chain = 0; this.grace = 0; this.failed = true;
@@ -241,6 +241,28 @@ export class Drift {
     if (gap > 30) return { title: 'TANDEM · CATCH HIM', sub: `${Math.round(gap)} m ahead · ${Math.max(0, Math.ceil(this.clock))} s`, bar: clamp(1 - gap / 120, 0, 1), kind: 'warn' };
     return null;
   }
+  // drift battle: two runs against a rival. Run 1 you lead and he chases, run 2 he leads and you chase
+  // (the tandem). The judges score both runs; the rival's runs depend on how good he is.
+  _battle(dt, veh, drifting, deg) {
+    const B = this.battle, C = this.C, P = C.path, here = C.loc.along;
+    if (B.phase === 1) {
+      if (!this.chaser) { const mesh = this.factory.create(B.rival.kind); mesh.userData.paint?.color.setHex(B.rival.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh); this.chaser = { mesh, d: here - 12, ang: 0 }; }
+      const ch = this.chaser; ch.d += (Math.max(0, here - 9 - ch.d) * 1.6 + veh.speed * 0.98) * dt * (ch.d < here - 9 ? 1 : 0.6); ch.ang += ((drifting ? this.signed / 57.3 : 0) * 0.95 - ch.ang) * Math.min(1, dt * 2.5);
+      const p = C._pt(ch.d, 0), m = ch.mesh; m.position.set(p.x, p.y, p.z); m.rotation.y = -(p.head + ch.ang); const u = m.userData; if (u.wheels) for (const w of u.wheels) w.rotation.z -= veh.speed * dt / (u.wheelR || 0.33);
+      if (this.clock <= B.half) {   // run 1 over: score it, swap roles
+        B.me1 = Math.round(this.total + this.cur); B.him1 = Math.round(B.rival.lead * (0.88 + Math.random() * 0.24)); this.total = 0; this.cur = 0; this.chain = 0; B.phase = 2;
+        this.chaser.mesh.parent?.remove(this.chaser.mesh); this.chaser = null;
+        this.msgs.push({ title: `RUN 1 · ${B.me1 > B.him1 ? 'YOURS' : B.rival.name.toUpperCase() + "'S"}`, sub: `you ${B.me1.toLocaleString('en')} · ${B.rival.name} ${B.him1.toLocaleString('en')} · now chase him`, kind: B.me1 > B.him1 ? 'good' : 'bad' });
+      }
+      return { title: `BATTLE · RUN 1 · LEAD`, sub: `${Math.round(this.total + this.cur).toLocaleString('en')} · ${B.rival.name} chasing · ${Math.max(0, Math.ceil(this.clock - B.half))} s`, bar: clamp((this.clock - B.half) / B.half, 0, 1), kind: 'race' };
+    }
+    if (!this.lead) { this._tandem(0, veh, false, 0); this.lead.mesh.userData.paint?.color.setHex(B.rival.col); this.msgs.length = Math.max(0, this.msgs.length - 1); }
+    const tp = this._tandem(dt, veh, drifting, deg), me2 = Math.round(this.total + this.cur + this.tandem);
+    return tp ? { ...tp, title: `BATTLE · RUN 2 · ${tp.title}` } : { title: 'BATTLE · RUN 2 · CHASE', sub: `${me2.toLocaleString('en')} · stay on ${B.rival.name}'s door · ${Math.max(0, Math.ceil(this.clock))} s`, bar: clamp(this.clock / B.half, 0, 1), kind: 'race' };
+  }
+  /** the drift battle's result, once the clock is out */
+  verdict() { const B = this.battle; if (!B || B.phase !== 2) return null; B.me2 = Math.round(this.total + this.cur + this.tandem); B.him2 = Math.round(B.rival.chase * (0.88 + Math.random() * 0.24));
+    const me = B.me1 + B.me2, him = B.him1 + B.him2; return { win: me > him, me, him, ...B }; }
   update(dt, veh, C = null) {
     this.clock -= dt;
     if (C && C !== this.C) { this.C = C; this.scanI = 0; }
@@ -267,6 +289,7 @@ export class Drift {
     else if (learning && this.low > 0.8) this._say('Hold the gas to swing the tail wider');
     else if (learning && this.idle > 4) { this._say('Into a bend: tap HANDBRAKE and steer in', 3.5); this.idle = 0; }
     else if (learning && drifting && deg > 25 && deg < 60 && this.dt > 1.2) this._say('Good angle, hold it!', 1.5);
+    if (this.kind === 'battle' && this.C && this.factory) { const bp = this._battle(dt, veh, drifting, deg); if (bp) return bp; }
     if (this.kind === 'tandem' && this.C && this.factory) { const tp = this._tandem(dt, veh, drifting, deg); if (tp) return tp; }
     // zones
     if (this.C) {
