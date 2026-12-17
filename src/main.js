@@ -1766,9 +1766,10 @@ function simulate(dt) {
   if (mode === 'play') updateHUD();
   audio.update({ rpm: veh.rpm, throttle: thr, engineOn, bedsOn: mode === 'play', interior: camMode === 2, speed: veh.speed, wet: sky.wet, rain: sky.cur.rain, scrape: veh.scrape,
     skid: mode === 'play' && !veh.rolling ? veh.skid : 0, slip: mode === 'play' && !veh.rolling ? Math.abs(Math.asin(clamp(veh.w / Math.max(veh.speed, 1), -1, 1))) * 57.3 : 0, night: sky.night,
-    city: mode === 'play' && course && course === city ? 1 : mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 3 ? 1 : country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
+    city: mode === 'play' && course && course === city ? 1 : mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 3 ? 1 : country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, tunnel: mode === 'play' ? run.tunnel || 0 : 0, bridge: mode === 'play' ? run.bridge || 0 : 0, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
   if (bloom) bloom.strength = 0.35 + sky.night * 0.45 + sky.cur.fog * 20;
-  renderer.toneMappingExposure = 1.0 - sky.night * 0.1;
+  const tun = !course && mode !== 'replay' ? world.tunnelAt(veh.s) : 0; run.tunnel = tun; run.bridge = !course ? world.bridgeAt(veh.s) : 0;
+  renderer.toneMappingExposure = (1.0 - sky.night * 0.1) * (1 - 0.42 * tun * (1 - sky.night));
 }
 function render() {
   if (cockpit.group?.visible) cockpit.renderMirror(renderer, scene, carMesh);

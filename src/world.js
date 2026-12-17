@@ -250,6 +250,15 @@ export class World {
       for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 26, 7.3, 4, 1), this.grassMat); e.rotation.y = Math.PI / 4; e.scale.z = 0.9; e.position.set(s > 0 ? rx + 28 : lx - 28, 3.2, 0); g.add(e); }
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(rx - lx, 15), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.45, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(cx, 0.03, 0); g.add(sh);
       return g; });
+    // tunnels: 280 m under a hill, lit by strips along the ceiling
+    const TL = this.TL = 280, tw = new THREE.MeshStandardMaterial({ color: 0x9a988f, roughness: 0.9 }), tlamp = new THREE.MeshBasicMaterial({ color: 0xffe2a8 });
+    this.tunnels = pool(2, () => { const g = new THREE.Group();
+      for (const x of [lx - 1.5, rx + 1.5]) g.add(B(1, 7.6, TL, tw, x, 3.8, -TL / 2));
+      g.add(B(rx - lx + 5, 0.8, TL, m.concrete, cx, 8, -TL / 2));
+      for (const x of [lx + 2.5, ROAD.mirror / 2 - 3, ROAD.mirror / 2 + 3, rx - 2.5]) g.add(B(0.35, 0.12, TL - 4, tlamp, x, 7.55, -TL / 2));
+      for (const z of [0, -TL]) { g.add(B(rx - lx + 34, 5, 1.6, m.concrete, cx, 10.4, z)); g.add(B(rx - lx + 34, 0.6, 2.2, tw, cx, 7.9, z)); }
+      const hill = B(rx - lx + 140, 9, TL - 6, this.grassMat, cx, 12.4, -TL / 2); g.add(hill);
+      return g; });
     const truss = (g) => {
       for (const x of [ROAD.left - 1.2, ROAD.right + 1.6]) g.add(B(0.35, 7.6, 0.35, m.steel, x, 3.8, 0));
       for (const y of [5.25, 7.5]) g.add(B(ROAD.right - ROAD.left + 2.8, 0.14, 0.14, m.steel, (ROAD.left + ROAD.right) / 2 + 0.2, y, 0));
@@ -277,6 +286,9 @@ export class World {
       const f = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 8), fm); f.position.set(0, 2.5, 0.4); g.add(f); g.userData.flash = fm; g.position.x = ROAD.right + 1.6; return g; });
   }
 
+  /** 0 outside, 1 deep in a tunnel (it fades in over the first and last 30 m) */
+  tunnelAt(s) { for (const t of this.tunnels || []) { if (!t.visible) continue; const a = s - t.userData.s; if (a > -10 && a < this.TL + 10) return Math.min(1, (a + 10) / 30, (this.TL + 10 - a) / 30); } return 0; }
+  bridgeAt(s) { for (const b of this.bridges) if (b.visible && Math.abs(b.userData.s - s) < 8) return 1 - Math.abs(b.userData.s - s) / 8; return 0; }
   _take(pool) { let best = pool[0]; for (const o of pool) if (o.userData.s < best.userData.s) best = o; return best; }
   _place(pool, s, x) { const o = this._take(pool); o.userData.s = s; o.position.z = -s; if (x !== undefined) o.position.x = x; o.visible = true; return o; }
   _sign(s, kind, value, plate, both = true) {
@@ -288,8 +300,8 @@ export class World {
     for (const e of this.events) this._dispose(e);
     this.zones = []; this.blitzers = []; this.events = []; this.closures = []; this.spills = []; this.obstacles = [];
     this.vbaLimit = null; this._vbaPassed = new Set();
-    this.genEvent = 1300 + rand(0, 900); this.genBridge = 500; this.genGantry = 2600; this.genVba = 900; this.genBoard = 300; this.genTurbine = 600;
-    for (const p of [this.bridges, this.gantries, this.vbas, this.boards, this.signs, this.blitzerPool]) for (const o of p) { o.userData.s = -1e9; o.visible = false; }
+    this.genEvent = 1300 + rand(0, 900); this.genBridge = 500; this.genTunnel = 3500 + rand(0, 3000); this.genGantry = 2600; this.genVba = 900; this.genBoard = 300; this.genTurbine = 600;
+    for (const p of [this.bridges, this.tunnels, this.gantries, this.vbas, this.boards, this.signs, this.blitzerPool]) for (const o of p) { o.userData.s = -1e9; o.visible = false; }
     for (const g of this.vbas) g.userData.key = '';
     for (const t of this.turbines) { t.userData.s = -1e9; t.position.z = 1e6; }
     for (let i = 0; i < this.treeN; i++) { this.trees[i].s = -1e9; }
@@ -495,6 +507,7 @@ export class World {
     }
     while (this.genVba < horizon) { this._place(this.vbas, this.genVba); this.genVba += rand(1800, 3200); }
     while (this.genBridge < horizon) { const L = this.land.L, sb = this.genBridge; if (!this.land.nearJunction(sb, 350) && (!L.has(sb) || L.xAt(sb) > 150)) this._place(this.bridges, sb); this.genBridge += rand(1300, 2800); }
+    while (this.genTunnel < horizon) { const st = this.genTunnel; if (!this.land.nearJunction(st, 700) && !this.land.nearJunction(st + this.TL, 700) && !this.bridges.some((b) => b.visible && b.userData.s > st - 60 && b.userData.s < st + this.TL + 60)) { this._place(this.tunnels, st); this.genBridge = Math.max(this.genBridge, st + this.TL + 200); } this.genTunnel += rand(7000, 12000); }
     while (this.genGantry < horizon) { this._place(this.gantries, this.genGantry); this.genGantry += rand(3000, 5200); }
     while (this.genBoard < horizon) { if (!this.land.nearJunction(this.genBoard, 100)) this._place(this.boards, this.genBoard); this.genBoard += rand(2500, 4200); }
     while (this.genTurbine < horizon) { const n = 1 + ((Math.random() * 3) | 0);

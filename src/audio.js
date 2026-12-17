@@ -12,7 +12,13 @@ export class GameAudio {
     const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.15;
     this.master.connect(limiter).connect(ctx.destination);
     this.musicGain = ctx.createGain(); this.engineGain = ctx.createGain(); this.sfxGain = ctx.createGain();
-    for (const g of [this.musicGain, this.engineGain, this.sfxGain]) g.connect(this.master);
+    for (const g of [this.engineGain, this.sfxGain]) g.connect(this.master);
+    // the radio through a filter that a tunnel closes down, plus the crackle of a weak signal
+    this.radioLp = ctx.createBiquadFilter(); this.radioLp.type = 'lowpass'; this.radioLp.frequency.value = 20000; this.musicGain.connect(this.radioLp).connect(this.master);
+    // tunnel and bridge echo: two short delays feeding back, dull and wide
+    this.echo = ctx.createGain(); this.echo.gain.value = 0; const eLp = ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 2400;
+    const dA = ctx.createDelay(1), dB = ctx.createDelay(1), fb = ctx.createGain(); dA.delayTime.value = 0.083; dB.delayTime.value = 0.137; fb.gain.value = 0.42;
+    this.echoIn = ctx.createGain(); this.echoIn.connect(eLp); eLp.connect(dA); eLp.connect(dB); dA.connect(fb); dB.connect(fb); fb.connect(eLp); dA.connect(this.echo); dB.connect(this.echo); this.echo.connect(this.master);
 
     // shared noise buffer
     const len = ctx.sampleRate * 3, buf = this.noise = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
@@ -26,7 +32,7 @@ export class GameAudio {
       const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 180; body.Q.value = 0.8; body.gain.value = 4;
       const top = ctx.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 7500;
       this.engineLevel = ctx.createGain(); this.engineLevel.gain.value = 0;
-      this.engine.connect(body).connect(top).connect(this.engineLevel).connect(this.engineGain);
+      this.engine.connect(body).connect(top).connect(this.engineLevel).connect(this.engineGain); this.engineLevel.connect(this.echoIn);
     } catch (e) { console.warn('Engine worklet unavailable', e); }
 
     // looping beds
@@ -96,6 +102,11 @@ export class GameAudio {
     const cy = k * (st.city || 0), busy = 1 - 0.6 * (st.night || 0);
     this.city.gain.setTargetAtTime(cy * 0.16 * busy * (1 - clamp01(v / 40) * 0.4), t, 0.6); this.rumble.g.gain.setTargetAtTime(cy * 0.12 * busy, t, 0.6);
     if (cy > 0.3 && Math.random() < 0.0018 * busy) this._honk();   // somebody in the next street leans on the horn
+    // tunnels and bridges: the engine echoes off the walls; in a tunnel the radio fades to a crackle
+    const tun = st.tunnel || 0; this.echo.gain.setTargetAtTime(Math.min(1, tun) * 0.55 + (st.bridge || 0) * 0.3, t, 0.12);
+    this.radioLp.frequency.setTargetAtTime(tun > 0.5 ? 1800 : 20000, t, 0.25);
+    if (!this.crackle) { const C = this.ctx, src = C.createBufferSource(); src.buffer = this.noise; src.loop = true; const hp = C.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500; this.crackle = C.createGain(); this.crackle.gain.value = 0; src.connect(hp).connect(this.crackle).connect(this.musicGain); src.start(); }
+    this.crackle.gain.setTargetAtTime(tun > 0.5 && this.radio?.station >= 0 ? (Math.random() < 0.3 ? 0.06 + Math.random() * 0.12 : 0.012) : 0, t, 0.02);
     const sr = st.siren || { level: 0, pan: 0, cents: 0 };
     this.sirenOut.gain.setTargetAtTime(sr.level * 0.22, t, 0.15); this.sirenPan.pan.setTargetAtTime(sr.pan, t, 0.1);
     for (const o of this.sirenOsc) o.detune.setTargetAtTime(sr.cents, t, 0.2);
