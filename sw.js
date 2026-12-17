@@ -30,6 +30,7 @@ const FILES = [
   "src/props.js",
   "src/radio.js",
   "src/sky.js",
+  "src/fireworks.js",
   "src/specs.js",
   "src/traffic.js",
   "src/vehicle.js",

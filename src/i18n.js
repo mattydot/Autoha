@@ -410,7 +410,7 @@ const D = [
   ['BUMPER', 'BUMPER', 'STOSSSTANGE', 'PARE-CHOCS', 'PARACHOQUES', 'PARAURTI', 'ZDERZAK', 'TAMPON', 'BUMPER', 'PARA-CHOQUE'],
   ['FREE', 'FREE', 'FREI', 'LIBRE', 'LIBRE', 'LIBERA', 'SWOBODNA', 'SERBEST', 'VRIJ', 'LIVRE'],
   ['Drag to turn · pinch or scroll to zoom', 'Drag to turn · pinch or scroll to zoom', 'Ziehen zum Drehen · Pinch oder Scrollen zum Zoomen', 'Glisser pour tourner · pincer ou molette pour zoomer', 'Arrastra para girar · pellizca o desplaza para zoom', 'Trascina per ruotare · pizzica o scorri per lo zoom', 'Przeciągnij, by obrócić · uszczypnij lub przewiń, by przybliżyć', 'Döndürmek için sürükle · yakınlaştırmak için kıstır veya kaydır', 'Sleep om te draaien · knijp of scroll om te zoomen', 'Arraste para girar · pince ou role para zoom'],
-  ['12 modes', '12 modes', '12 Modi', '12 modes', '12 modos', '12 modalità', '12 trybów', '12 mod', '12 modi', '12 modos'],
+  ['16 modes', '16 modes', '16 Modi', '16 modes', '16 modos', '16 modalità', '16 trybów', '16 mod', '16 modi', '16 modos'],
   ['RETTUNGSGASSE BLOCKIERT', 'CORRIDOR BLOCKED', 'RETTUNGSGASSE BLOCKIERT', 'COULOIR BLOQUÉ', 'CORREDOR BLOQUEADO', 'CORRIDOIO BLOCCATO', 'KORYTARZ ZABLOKOWANY', 'KORİDOR TIKANDI', 'VLUCHTSTROOK GEBLOKKEERD', 'CORREDOR BLOQUEADO'],
   ['DURCH DIE RETTUNGSGASSE', 'DROVE DOWN THE CORRIDOR', 'DURCH DIE RETTUNGSGASSE', 'DANS LE COULOIR DE SECOURS', 'POR EL CORREDOR', 'NEL CORRIDOIO DI EMERGENZA', 'PRZEZ KORYTARZ ŻYCIA', 'KORİDORDAN GEÇTİN', 'DOOR DE VLUCHTSTROOK', 'PELO CORREDOR'],
   ['Wagen repariert', 'Car repaired', 'Wagen repariert', 'Voiture réparée', 'Coche reparado', 'Auto riparata', 'Auto naprawione', 'Araba onarıldı', 'Auto gerepareerd', 'Carro reparado'],

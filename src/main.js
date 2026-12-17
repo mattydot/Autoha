@@ -13,6 +13,7 @@ import { RANKS, rankOf } from './modes.js';
 import { Patrol, Cannonball, Haulage, Drift, Bounty, Taxi, Convoy, LEGS } from './modes.js';
 import { World, LANES, PACE } from './world.js';
 import { Sky, WEATHERS } from './sky.js';
+import { Fireworks, newYearNow } from './fireworks.js';
 import { Traffic } from './traffic.js';
 import { Police } from './police.js';
 import { Ads } from './ads.js';
@@ -98,6 +99,7 @@ addEventListener('resize', setupQuality);
 
 /* ------------------------------ world ------------------------------ */
 const sky = new Sky(scene, renderer);
+const fireworks = new Fireworks(scene);
 const world = new World(scene);
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
@@ -546,6 +548,7 @@ $('tr-elim').addEventListener('click', () => { settings.trackElim = settings.tra
 $('tr-wet').addEventListener('click', () => { settings.trackWeather = '1'; save(); audio.click(); renderTrackList(); });
 const CUP_POINTS_OF = (pos) => [25, 18, 15, 12, 10, 8, 6, 4][pos - 1] || 0;
 // car meet: a build as a short code (car, paint, style, tuning) and a test drive of a friend's build
+let nyeToast = false;
 let meetCar = null, testing = false, testFrom = -1;
 const TEST_T = 60;   // a showroom test drive, in seconds
 const b64u = { enc: (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))) };
@@ -1866,6 +1869,8 @@ function simulate(dt) {
   updateCar(dt); updateCamera(dt, elapsed);
   if (mode === 'play') replay.record(dt, rig, world.s, { psi: veh.psi, u: veh.u, steer: input.steer }, replayMeshes());
   sky.update(dt, camera, veh.speed, veh.s);
+  { const nye = window.__nye ?? (settings.xmas !== '0' && newYearNow()); fireworks.update(dt, camera, sky.night, nye && mode !== 'garage' && mode !== 'paused');
+    if (audio.ready && mode !== 'paused') fireworks.sounds(dt, audio); if (nye && mode === 'play' && sky.night > 0.5 && !nyeToast) { nyeToast = true; toast('FROHES NEUES JAHR', 'Happy New Year · look up', 'good'); } }
   setNight(sky.night); city?.setNight(sky.night);   // lit windows, neon and street lamps in the villages and the city
   const info = audio.radio?.info || {};
   cockpit.update(dt, { speed: veh.speed, speedText: fmtSpeed(veh.speed), unit: settings.units === 'mph' ? 'MPH' : 'KM/H', rpm: veh.rpm, redline: veh.spec.redline, gear: veh.gear, steer: input.steer,
