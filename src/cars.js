@@ -642,12 +642,17 @@ function addRoofTree(car, b) {
 }
 // stripes and two-tone are drawn in the paint shader from the body's own coordinates, so they follow any shape
 function livery(paint, b, kind) {
-  const u = { uLiv: { value: kind }, uLivCol: { value: new THREE.Color(0xf2f2f2) }, uDim: { value: new THREE.Vector4(b.W / 2, b.noseH * 0.92, b.c + (b.beltR - b.c) * 0.5, b.c + 0.36) } };
+  const u = { uDmg: { value: 0 }, uHalfL: { value: b.L / 2 }, uLiv: { value: kind }, uLivCol: { value: new THREE.Color(0xf2f2f2) }, uDim: { value: new THREE.Vector4(b.W / 2, b.noseH * 0.92, b.c + (b.beltR - b.c) * 0.5, b.c + 0.36) } };
   paint.userData.livery = u;
   paint.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLivPos = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;\nuniform float uLiv; uniform vec3 uLivCol; uniform vec4 uDim;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;').replace('#include <common>', '#include <common>\nuniform float uDmg; uniform float uHalfL;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vLivPos = position;
+{ float ends = smoothstep(uHalfL - 0.9, uHalfL, abs(position.z)), n = sin(position.x * 9.1 + position.z * 3.7) * sin(position.y * 11.3 - position.z * 5.3);
+  transformed -= normal * uDmg * (0.025 + 0.06 * ends) * (0.5 + 0.5 * n);
+  transformed.y -= uDmg * uDmg * 0.16 * smoothstep(-uHalfL + 0.55, -uHalfL, position.z) * step(position.y, 0.55) * step(0.0, position.x); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;\nuniform float uLiv; uniform vec3 uLivCol; uniform vec4 uDim; uniform float uDmg; uniform float uHalfL;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       { float ax = abs(vLivPos.x), y = vLivPos.y, m = 0.0;
         if (uLiv > 0.5 && uLiv < 1.5) m = step(0.09, ax) * step(ax, 0.23) * step(uDim.y, y);
@@ -656,7 +661,11 @@ function livery(paint, b, kind) {
         else if (uLiv > 3.5 && uLiv < 4.5) m = step(y, uDim.w);
         else if (uLiv > 5.5) m = step(0.5, fract((vLivPos.x * 0.7 + vLivPos.z) * 1.6)) * step(uDim.y * 0.6, y);
         else if (uLiv > 4.5) m = max(step(0.07, ax) * step(ax, 0.19) * step(uDim.y, y), step(uDim.x * 0.78, ax) * step(uDim.z - 0.02, y) * step(y, uDim.z + 0.12));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol, m); }`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol, m);
+        float sc = step(0.955, fract(sin(dot(floor(vLivPos * vec3(60.0, 30.0, 5.0)), vec3(12.9, 78.2, 37.7))) * 43758.5)) * uDmg;
+        float zone = 0.35 + 0.65 * smoothstep(uHalfL - 1.2, uHalfL, abs(vLivPos.z));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.63, 0.65), sc * zone * 0.6);
+        diffuseColor.rgb *= 1.0 - uDmg * zone * 0.25 * (0.6 + 0.4 * sin(vLivPos.x * 13.0 + vLivPos.z * 7.0)); }`);
   };
   paint.customProgramCacheKey = () => 'livery';
 }
@@ -678,7 +687,17 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   if (style.wing) addWing(car, spec.body, style.wing, paint);
   if (style.roof === 1) addRoofTree(car, spec.body);
   car.add(shadowMesh(spec.body.L, spec.body.W));
-  Object.assign(car.userData, { paint, roof, tail, spec, club: style.club || null });
+  // cracked glass: the car's own copy of the glass, with cracks that spread with the damage
+  const dmg = paint.userData.livery.uDmg, glass = MATS.glass.clone();
+  glass.onBeforeCompile = (sh) => { sh.uniforms.uDmg = dmg;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGPos; uniform float uDmg;').replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 p = vGPos.xz * 7.0 + vGPos.y * 3.0; float a = atan(p.y - 1.3, p.x - 0.7), r = length(p - vec2(0.7, 1.3));
+        float w = a * 7.0 + sin(r * 2.3 + a * 3.0) * 0.8; float crack = smoothstep(0.985, 1.0, abs(sin(w))) * step(r, 0.6 + uDmg * 7.0) * (0.6 + 0.4 * sin(r * 5.0)) + smoothstep(0.992, 1.0, abs(sin(r * 2.1 + a * 0.7))) * step(r, uDmg * 5.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.88), clamp(crack, 0.0, 1.0) * step(0.35, uDmg) * 0.85); }`); };
+  glass.customProgramCacheKey = () => 'glassdmg';
+  car.traverse((o) => { if (o.isMesh && o.material === MATS.glass) o.material = glass; });
+  Object.assign(car.userData, { paint, roof, tail, spec, club: style.club || null, dmg });
   liveryColour(car);
   return car;
 }

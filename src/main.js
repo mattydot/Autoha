@@ -666,6 +666,7 @@ addEventListener('pointerdown', boot);
 function fmtSpeed(ms) { return Math.round(ms * (settings.units === 'mph' ? 2.23694 : 3.6)); }
 
 function gameOver() {
+  if (!veh.spec.loaner && !veh.spec.special && veh.damage > 2) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(0.9, Math.max(settings.dmg[veh.spec.id] || 0, (settings.dmg[veh.spec.id] || 0) + veh.damage / 100 * 0.5)); }
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
   $('o-kicker').textContent = t(run.end || 'TOTALSCHADEN');
   $('o-kicker').classList.toggle('win', gameMode === 'track' && track.finished);
@@ -1395,7 +1396,14 @@ function updateGarageUI() {
     b.innerHTML = `<b>${t('SERVICE')}</b><i data-noi18n>${t('TYRES')} ${Math.round((1 - wr) * 100)}%</i><small data-noi18n>${wr < 0.02 ? t('as new') : euro(price)}</small>`;
     b.onclick = () => { if (wr < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.wear[s.id] = 0; save(); toast('NEW TYRES', s.name, 'good'); audio.click(); updateGarageUI(); };
     tb.appendChild(b); }
+  // body shop: dents and cracked glass stay on the car until they are repaired here
+  { const dm = settings.dmg?.[s.id] || 0, price = Math.max(100, Math.round(dm * 4000 / 10) * 10), b = document.createElement('button'); b.className = 'tune';
+    b.innerHTML = `<b>${t('BODY SHOP')}</b><i data-noi18n>${t('BODY')} ${Math.round((1 - dm) * 100)}%</i><small data-noi18n>${dm < 0.02 ? t('as new') : euro(price)}</small>`;
+    b.onclick = () => { if (dm < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.dmg[s.id] = 0; save(); toast('REPAIRED', s.name, 'good'); audio.click(); updateGarageUI(); };
+    tb.appendChild(b); }
 }
+// visible damage: this run's knocks on top of what is still unrepaired
+function showDamage() { const u = carMesh?.userData?.dmg; if (!u) return; const keep = veh.spec.loaner ? 0 : settings.dmg?.[veh.spec.id] || 0; u.value = Math.min(1, Math.max(keep, mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? veh.damage / 100 : 0)); }
 $('g-drive').onclick = () => { boot(); const s = veh.spec;
   if (career.owns(s.id)) { go('play'); return; }
   if (career.buyCar(s.id)) { toast('Unlocked!', s.name, 'good'); audio.bonus(); updateGarageUI(); if (career.st.owned.length >= 8) games.unlock('collector'); }
@@ -1698,7 +1706,7 @@ let elapsed = 0;
 const perf = { t: 0, n: 0 };
 let saverAcc = 0;
 function frame() {
-  requestAnimationFrame(frame); snowMenu();
+  requestAnimationFrame(frame); snowMenu(); showDamage();
   if (settings.quality === 'saver') { saverAcc += clock.getDelta(); if (saverAcc < 1 / 31) return; }   // battery saver: about 30 fps
   const real = settings.quality === 'saver' ? Math.min(0.1, saverAcc) : clock.getDelta(); saverAcc = 0;
   simulate(Math.min(0.05, real));
