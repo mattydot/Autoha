@@ -293,8 +293,9 @@ function startRun() {
   if (variant === 'police' || variant === 'truck') setSpecial(variant);
   if (meetCar) {   // a friend's build from a car code, driven as a loaner for this run
     const m = meetCar, spec = { ...tunedSpec(CARS[m.i], m.tune), loaner: true }; meetCar = null;
-    installCar(spec, buildPlayerCar(spec, m.ci, m.style)); setTimeout(() => toast('TEST DRIVE', `${spec.name} · a friend's build`, 'good'), 2600);
-  }
+    installCar(spec, buildPlayerCar(spec, m.ci, m.style)); setTimeout(() => toast('TEST DRIVE', m.test ? `${spec.name} · 60 seconds · factory spec` : `${spec.name} · a friend's build`, 'good'), 2600);
+    testing = !!m.test;
+  } else testing = false;
   if (variant === 'daily' && settings.daily?.day === dailyDef().day) { variant = ''; setTimeout(() => toast('ALREADY PLAYED', 'One try per day · this one is a free run', ''), 2500); }   // a restart is not a second try
   if (variant === 'daily') {   // today's conditions; the try counts from the start
     const d = dailyDef(), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
@@ -302,7 +303,7 @@ function startRun() {
     settings.dailyStreak = settings.daily?.day === y ? (settings.dailyStreak || 0) + 1 : 1; settings.daily = { day: d.day, score: 0 }; save();
   }
   veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : 100) / KMH);
-  Object.assign(run, { temp: 90, hot: false, tyreWarn: false, dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0 });
+  Object.assign(run, { temp: 90, hot: false, tyreWarn: false, dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0, testT: testing ? TEST_T : 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   if (variant === 'police') toast('POLIZEI · STREIFE', `${t(RANKS[patrol.rank].name)}${patrol.heli ? ' · 🚁' : ''} · catch the speeders, don't hit anyone`, 'good');
   else if (variant === 'cannon') toast('CANNONBALL', `Hamburg → München · ${LEGS[LEGS.length - 1].km} km · fuel up at the Raststätten`, 'good');
@@ -380,10 +381,10 @@ async function startCourse() {
   else if (variant === 'drift' && driftKind === 'tandem') toast('TANDEM', 'Slide right behind the lead car, at his angle · closer pays more', 'good');
   if (variant === 'duel') { const b = BOSSES.find((q) => q.id === run.cev?.boss) || BOSSES[0]; duel.reset(country, b, traffic.factory); }
   if (variant === 'duel') toast(`DUEL · ${duel.boss.name.toUpperCase()}`, `First to 3 km wins · his ${CARS.find((c) => c.id === duel.boss.car)?.name || 'car'} is the prize`, 'good');
-  else if (variant === 'hill') toast(`HILL CLIMB · STAGE ${hillSeed() - 5300}`, `3 km of mountain road · listen to the pace notes · ${run.stageBest ? t('best') + ' ' + timeFmt(run.stageBest) : t('set a time')}`, 'good');
+  else if (variant === 'hill') toast(`HILL CLIMB · STAGE ${hillSeed() - 8260}`, `3 km of mountain road · listen to the pace notes · ${run.stageBest ? t('best') + ' ' + timeFmt(run.stageBest) : t('set a time')}`, 'good');
   else if (variant === 'drift' && driftKind === 'battle') { const r = drift.battle.rival; toast(`DRIFT BATTLE · VS ${r.name.toUpperCase()}`, 'Run 1: you lead, he chases · run 2: chase him · the judges add both', 'good'); }
   else if (variant === 'drift' && driftKind === 'touge') toast('TOUGE · NIGHT', 'A mountain pass after dark · the crowd lines every zone · zones pay ×1.5', 'good');
-  else if (variant === 'drift' && driftKind === 'week') toast(`${t('DRIFT STAGE')} ${dweekSeed() - 7960}`, `3 km · no traffic · ${ghost.best ? t('beat your ghost') + ' · ' + Math.round(-ghost.best.time).toLocaleString('en') : t('set a ghost for this week')}`, 'good');
+  else if (variant === 'drift' && driftKind === 'week') toast(`${t('DRIFT STAGE')} ${dweekSeed() - 10960}`, `3 km · no traffic · ${ghost.best ? t('beat your ghost') + ' · ' + Math.round(-ghost.best.time).toLocaleString('en') : t('set a ghost for this week')}`, 'good');
   else if (variant === 'drift') toast('DRIFT', 'Brake = handbrake · throttle holds the slide · chain drifts', 'good');
   else if (variant === 'taxi') toast('TAXI', 'The whole city is yours · follow the blue line to each fare', 'good');
   else if (variant === 'roam') toast('FREE ROAM', `${xmasOn() ? 'Presents' : 'Old number plates'} hidden all over town · mind the fuel and the police · signs lead out of town`, 'good');
@@ -420,8 +421,8 @@ function go(target) {
     case 'resume': mode = 'play'; show(null); if (touchMode) { enterGameMode(); tc.calibrate(); } break;
     case 'pause': mode = 'paused'; prevScreen = 'pause'; endPhoto(); show('pause'); releaseWake(); break;
     case 'photo': if (mode === 'paused') startPhoto(); break;
-    case 'main': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); resetToCruise(); updateMainUI(); show('main'); break;
-    case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); updateGarageUI(); show('garage'); break;
+    case 'main': testFrom = -1; mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); resetToCruise(); updateMainUI(); show('main'); break;
+    case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); if (testFrom >= 0) { setCar(testFrom); testFrom = -1; } updateGarageUI(); show('garage'); break;
     case 'modes': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderModes(); show('modes'); break;
     case 'advent': mode = 'menu'; prevScreen = 'main'; renderAdvent(); show('advent'); break;
     case 'career': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); careerEv = null; renderCareer(); show('career'); break;
@@ -464,9 +465,9 @@ function renderModes() {
   $('md-bounty').textContent = settings.bountyBest ? `${t('BEST')} ${settings.bountyBest.toLocaleString('en')} €` : '';
   $('md-roam').textContent = `${xmasOn() ? '🎁' : 'PLATES'} ${(settings.plates || []).length}/${PLATES}`; $('md-gifts').textContent = settings.giftBest ? `${t('BEST')} ${settings.giftBest.toLocaleString('en')}` : '';
   document.body.classList.toggle('xmas', xmasOn());
-  $('md-hill').textContent = `${t('Stage')} ${hillSeed() - 5300}${settings.hillBest?.seed === hillSeed() ? ` · ${t('BEST')} ${timeFmt(settings.hillBest.t)}` : ''}`; $('md-battle').textContent = `${settings.battleWins || 0} ${t('wins')} · ${t('next')}: ${BATTLE_RIVALS[Math.min(settings.battleWins || 0, BATTLE_RIVALS.length - 1)].name}`;
+  $('md-hill').textContent = `${t('Stage')} ${hillSeed() - 8260}${settings.hillBest?.seed === hillSeed() ? ` · ${t('BEST')} ${timeFmt(settings.hillBest.t)}` : ''}`; $('md-battle').textContent = `${settings.battleWins || 0} ${t('wins')} · ${t('next')}: ${BATTLE_RIVALS[Math.min(settings.battleWins || 0, BATTLE_RIVALS.length - 1)].name}`;
   $('md-taxi').textContent = settings.taxiBest ? `${t('BEST')} ${settings.taxiBest.toLocaleString('en')} €` : '';
-  if ($('md-dweek')) $('md-dweek').textContent = `${t('Stage')} ${dweekSeed() - 7960}${Ghost.saved('dstage:' + dweekSeed()) ? ` · ${t('BEST')} ${Math.round(-Ghost.saved('dstage:' + dweekSeed()).time).toLocaleString('en')}` : ''}`;
+  if ($('md-dweek')) $('md-dweek').textContent = `${t('Stage')} ${dweekSeed() - 10960}${Ghost.saved('dstage:' + dweekSeed()) ? ` · ${t('BEST')} ${Math.round(-Ghost.saved('dstage:' + dweekSeed()).time).toLocaleString('en')}` : ''}`;
   if ($('md-attack')) $('md-attack').textContent = `${t('Stage')} ${stageSeed() - 9960}${settings.stageBest?.seed === stageSeed() ? ` · ${t('BEST')} ${timeFmt(settings.stageBest.t)}` : ''}`;
   $('md-drift').textContent = settings.driftBest ? `${t('BEST')} ${settings.driftBest.toLocaleString('en')}` : '';
   for (const k of ['police', 'cannon', 'truck', 'taxi', 'drift', 'convoy', 'bounty', 'daily', 'attack', 'tandem', 'touge', 'dweek']) { const el = $('md-' + k); if (!el) continue; const n = career.starsOf(k), st = '★'.repeat(n) + '☆'.repeat(3 - n), txt = el.textContent.replace(/^[★☆]{3}( · )?/, ''); el.textContent = txt ? `${st} · ${txt}` : st; }
@@ -545,7 +546,8 @@ $('tr-elim').addEventListener('click', () => { settings.trackElim = settings.tra
 $('tr-wet').addEventListener('click', () => { settings.trackWeather = '1'; save(); audio.click(); renderTrackList(); });
 const CUP_POINTS_OF = (pos) => [25, 18, 15, 12, 10, 8, 6, 4][pos - 1] || 0;
 // car meet: a build as a short code (car, paint, style, tuning) and a test drive of a friend's build
-let meetCar = null;
+let meetCar = null, testing = false, testFrom = -1;
+const TEST_T = 60;   // a showroom test drive, in seconds
 const b64u = { enc: (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))) };
 function carCode(id) {
   const st = career.styleOf(id), tn = career.tuneOf(id), body = JSON.stringify([id, settings.colors[id] || 0, st.rim, st.wing, st.liv, tn.engine, tn.tyres, tn.brakes]);
@@ -591,8 +593,8 @@ $('gb-race').addEventListener('click', async () => {
   audio.click();
   try {
     const g = await decodeGhost($('gb-text').value), q = TRACKS.find((x) => x.id === g.track);
-    if (g.track.startsWith('dstage:')) { challenge = g; $('ghostbox').classList.add('hidden'); toast('GHOST-DUELL', `${t('DRIFT STAGE')} ${+g.track.slice(7) - 7960} · ${Math.round(-g.time).toLocaleString('en')}`, 'good'); gameMode = 'land'; variant = 'drift'; driftKind = 'week'; go('play'); return; }
-    if (g.track.startsWith('hill:')) { challenge = g; $('ghostbox').classList.add('hidden'); toast('GHOST-DUELL', `${t('HILL CLIMB')} ${+g.track.slice(5) - 5300} · ${timeFmt(g.time)}`, 'good'); gameMode = 'land'; variant = 'hill'; go('play'); return; }
+    if (g.track.startsWith('dstage:')) { challenge = g; $('ghostbox').classList.add('hidden'); toast('GHOST-DUELL', `${t('DRIFT STAGE')} ${+g.track.slice(7) - 10960} · ${Math.round(-g.time).toLocaleString('en')}`, 'good'); gameMode = 'land'; variant = 'drift'; driftKind = 'week'; go('play'); return; }
+    if (g.track.startsWith('hill:')) { challenge = g; $('ghostbox').classList.add('hidden'); toast('GHOST-DUELL', `${t('HILL CLIMB')} ${+g.track.slice(5) - 8260} · ${timeFmt(g.time)}`, 'good'); gameMode = 'land'; variant = 'hill'; go('play'); return; }
     if (g.track.startsWith('stage:')) { challenge = g; $('ghostbox').classList.add('hidden'); toast('GHOST-DUELL', `${t('Stage')} ${+g.track.slice(6) - 9960} · ${timeFmt(g.time)}`, 'good'); gameMode = 'land'; variant = 'attack'; go('play'); return; }
     challenge = g; settings.trackId = g.track; settings.trackRace = '0'; save(); $('ghostbox').classList.add('hidden');
     toast('GHOST-DUELL', `${q.name} · ${lapFmt(g.time)}`, 'good'); gameMode = 'track'; go('play');
@@ -600,7 +602,7 @@ $('gb-race').addEventListener('click', async () => {
 });
 $('o-ghost').addEventListener('click', async (e) => {
   e.stopPropagation(); audio.click(); const dw = variant === 'drift', hl = variant === 'hill', id = dw ? 'dstage:' + dweekSeed() : hl ? 'hill:' + hillSeed() : 'stage:' + stageSeed(), g = Ghost.saved(id); if (!g) return;
-  try { const code = await encodeGhost(id, g), text = dw ? `Autobahn Rush · ${t('DRIFT STAGE')} ${dweekSeed() - 7960} · ${Math.round(-g.time).toLocaleString('en')}\n${code}` : hl ? `Autobahn Rush · ${t('HILL CLIMB')} ${hillSeed() - 5300} · ${timeFmt(g.time)}\n${code}` : `Autobahn Rush · ${t('Stage')} ${stageSeed() - 9960} · ${timeFmt(g.time)}\n${code}`;
+  try { const code = await encodeGhost(id, g), text = dw ? `Autobahn Rush · ${t('DRIFT STAGE')} ${dweekSeed() - 10960} · ${Math.round(-g.time).toLocaleString('en')}\n${code}` : hl ? `Autobahn Rush · ${t('HILL CLIMB')} ${hillSeed() - 8260} · ${timeFmt(g.time)}\n${code}` : `Autobahn Rush · ${t('Stage')} ${stageSeed() - 9960} · ${timeFmt(g.time)}\n${code}`;
     if (navigator.share) { try { await navigator.share({ text }); return; } catch { /* cancelled */ } }
     try { await navigator.clipboard.writeText(code); toast(t('Code copied. Send it to a friend.'), '', 'good'); } catch { $('gb-text').value = code; ghostMsg(''); $('ghostbox').classList.remove('hidden'); }
   } catch { toast(t('Could not make a code on this device.'), '', 'bad'); }
@@ -1182,6 +1184,9 @@ function rules(dt) {
   else if (variant === 'police' && police.heliOn && !police.active) police.heliOn = false;
   if (variant === 'police' && patrol.strikes >= 3 && !run.doneT && run.wreckT <= 0) { run.end = 'SUSPENDIERT'; run.doneT = 0.001; toast('SUSPENDIERT', 'Three strikes: hand in the badge', 'bad'); }
   if (variant === 'cannon' && cannon.fuel <= 0 && veh.speed < 2 && !run.doneT && run.wreckT <= 0) { run.end = 'TANK LEER'; run.doneT = 0.001; toast('TANK LEER', 'Out of fuel', 'bad'); }
+  if (run.testT > 0 && !run.doneT && run.wreckT <= 0) { const was = run.testT; run.testT -= dt;
+    for (const k of [30, 10]) if (was > k && run.testT <= k) toast('TEST DRIVE', `${k} s left`, '');
+    if (run.testT <= 0) { run.end = 'TEST DRIVE OVER'; run.doneT = 0.001; toast('TEST DRIVE OVER', `${veh.spec.name} · ${euro(priceOf(veh.spec.id))} in the garage`, 'good'); } }
   if (run.doneT > 0) { run.doneT += dt; if (run.doneT > 2.5 && mode === 'play') gameOver(); }
   // slipstream: points for every second tucked in behind a car at speed
   if (run.draft > 0.15 && run.wreckT <= 0) { const p = run.draft * dt * 120; run.score += p; run.draftPts += p; }
@@ -1440,7 +1445,7 @@ function updateGarageUI() {
   }
   const own = career.owns(s.id), price = priceOf(s.id), drive = $('g-drive');
   drive.textContent = own ? t('DRIVE') : t((settings.money >= price ? 'BUY · ' : 'LOCKED · ') + euro(price));
-  drive.classList.toggle('primary', own || settings.money >= price); $('g-money').textContent = euro(settings.money);
+  drive.classList.toggle('primary', own || settings.money >= price); $('g-test').classList.toggle('hidden', own); $('g-money').textContent = euro(settings.money);
   if (own) { settings.lastCar = settings.car; save(); }
   updateMainUI();
   // service: new tyres (wear is kept per car)
@@ -1460,6 +1465,10 @@ $('g-drive').onclick = () => { boot(); const s = veh.spec;
   if (career.owns(s.id)) { go('play'); return; }
   if (career.buyCar(s.id)) { toast('Unlocked!', s.name, 'good'); audio.bonus(); updateGarageUI(); if (career.st.owned.length >= 8) games.unlock('collector'); }
   else toast('Not enough money', euro(priceOf(s.id)), 'bad'); };
+// showroom: a minute on the Autobahn in a car you don't own yet, as it comes from the factory
+$('g-test').onclick = () => { boot(); const s = veh.spec; if (career.owns(s.id)) return;
+  testFrom = settings.car; meetCar = { i: settings.car, tune: { engine: 0, tyres: 0, brakes: 0 }, ci: settings.colors[s.id] || 0, style: {}, test: true };
+  gameMode = 'autobahn'; variant = ''; careerEv = null; go('play'); };
 $('g-prev').onclick = () => { setCar(settings.car - 1); audio.click(); }; $('g-next').onclick = () => { setCar(settings.car + 1); audio.click(); };
 const rev = $('g-rev'); rev.addEventListener('pointerdown', () => { boot(); revHeld = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) rev.addEventListener(ev, () => { revHeld = false; });
 let dragging = false, dragX = 0;

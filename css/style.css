@@ -713,3 +713,5 @@ body.manual #touch .shifter { display: flex; }
 .crboard > div:not(.tiny) { display: flex; justify-content: space-between; padding: 1px 0; opacity: 0.85; }
 .crboard > div.me { color: var(--accent); opacity: 1; font-weight: 700; }
 .clubs.sponsors button { min-height: 0; padding: 8px 10px; }
+@media (max-height: 520px) { #s-garage .row button { letter-spacing: .04em; font-size: 13px; padding-left: 6px; padding-right: 6px; } }
+#s-settings .row button { overflow-wrap: anywhere; hyphens: auto; }
