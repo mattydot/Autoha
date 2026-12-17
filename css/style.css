@@ -705,3 +705,11 @@ body.manual #touch .shifter { display: flex; }
 .galgrid img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.15); }
 .galview img { width: 100%; max-height: 56vh; object-fit: contain; border-radius: 8px; margin-bottom: 8px; }
 @media (max-height: 460px) { .galgrid { grid-template-columns: repeat(6, 1fr); max-height: 46vh; } .galview img { max-height: 48vh; } #photo-save { left: auto; right: calc(76px + var(--sr)); transform: none; } }
+
+/* career: bosses, the weekly board, sponsors */
+.crmap .node.boss .dot { fill: #c8102e; stroke: #ffd34a; stroke-width: 0.5; }
+.crmap .node.boss.done .dot { fill: #34c26a; }
+.crboard { margin: 6px 0 8px; font-size: 11.5px; }
+.crboard > div:not(.tiny) { display: flex; justify-content: space-between; padding: 1px 0; opacity: 0.85; }
+.crboard > div.me { color: var(--accent); opacity: 1; font-weight: 700; }
+.clubs.sponsors button { min-height: 0; padding: 8px 10px; }

@@ -46,6 +46,7 @@ const FILES = [
   "src/city.js",
   "src/campaign.js",
   "src/roam.js",
+  "src/rivals.js",
   "src/replay.js",
   "src/circuits.js",
   "assets/tracks/spa.json",

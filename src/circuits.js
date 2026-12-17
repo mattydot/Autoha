@@ -79,7 +79,7 @@ export async function decodeGhost(code) {
   code = code.trim().replace(/\s+/g, ''); const at = code.indexOf(PREFIX); if (at < 0) throw new Error('not a ghost code');
   const raw = await pipe(unb64(code.slice(at + PREFIX.length)), new DecompressionStream('deflate-raw'));
   const hl = raw[0] | (raw[1] << 8), h = JSON.parse(new TextDecoder().decode(raw.subarray(2, 2 + hl)));
-  if (!TRACKS.some((t) => t.id === h.t) && !/^d?stage:\d+$/.test(h.t)) throw new Error('unknown circuit');   // a circuit, or a country time-attack stage
+  if (!TRACKS.some((t) => t.id === h.t) && !/^(d?stage|hill):\d+$/.test(h.t)) throw new Error('unknown circuit');   // a circuit, or a country time-attack stage
   const off = 2 + hl, body = new Int16Array(raw.slice(off, off + h.n * 6).buffer), p = new Array(h.n * 3);
   let [x, s, a] = h.o || [0, 0, 0];
   for (let j = 0; j < h.n; j++) { x += body[j * 3]; s += body[j * 3 + 1]; a += body[j * 3 + 2]; p[j * 3] = x / 10; p[j * 3 + 1] = s / 10; p[j * 3 + 2] = a / 1000; }

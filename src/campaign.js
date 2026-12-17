@@ -3,6 +3,7 @@
 // events won unlock more of the map. Joining a club earns rep from wins; rank unlocks club paint, a club
 // livery and club rims. Clubs and events are fictional; the places are real.
 
+import { BOSSES } from './rivals.js';
 // a rough outline of Germany (lon, lat), clockwise from the Dutch border on the North Sea
 export const GERMANY = [
   [7.0, 53.65], [7.9, 53.75], [8.6, 53.9], [8.85, 54.2], [8.6, 54.55], [8.55, 54.9], [9.4, 54.83], [10.0, 54.65], [10.95, 54.42],
@@ -33,14 +34,16 @@ export const EVENTS = [
   { id: 'fr', city: 'Freiburg', lon: 7.85, lat: 47.99, name: 'Black Forest Touge', mode: 'land', variant: 'drift', sub: 'touge', goal: 18000, need: 14, pay: 2200, text: 'A mountain pass after dark. Score {g} points.' },
   { id: 'n', city: 'Nürnberg', lon: 11.08, lat: 49.45, name: 'Franconia Attack', mode: 'land', variant: 'attack', goal: 5000, need: 16, pay: 2000, text: 'The weekly stage, no traffic. Score {g} points.' },
   { id: 'm', city: 'München', lon: 11.58, lat: 48.14, name: 'Cannonball Finale', mode: 'autobahn', variant: 'cannon', goal: 12000, need: 19, pay: 3000, text: 'Hamburg to Munich against the clock. Score {g} points.' },
+  { id: 'ost', city: 'Oberstdorf', lon: 10.28, lat: 47.41, name: 'Allgäu Hill Climb', mode: 'land', variant: 'hill', goal: 6000, need: 17, pay: 2400, text: "This week's mountain stage. Score {g} points (a time under 2:40)." },
+  ...BOSSES.map((b) => ({ id: b.id, city: b.city, lon: b.lon, lat: b.lat, name: `Boss · ${b.name}`, mode: 'land', variant: 'duel', boss: b.id, goal: 1, need: b.need, pay: b.pay, text: `${b.name} races you one-on-one over 3 km of Landstraße. Win and the car is yours.` })),
   { id: 'gap', city: 'Garmisch', lon: 11.1, lat: 47.49, name: 'Alpine Crown', mode: 'land', variant: '', goal: 30000, need: 23, pay: 4000, text: 'The final event in the Alps. Score {g} points.' },
 ];
 
 export const CLUBS = [
-  { id: 'nord', name: 'NORDLICHT CREW', home: ['hh', 'hb', 'h'], col: 0x6f4cff, hex: '#6f4cff', motto: 'Night runs on the northern Autobahn.' },
-  { id: 'rhein', name: 'RHEIN RUNNERS', home: ['k', 'ms', 'f', 'nr'], col: 0x1f8cff, hex: '#1f8cff', motto: 'Fast, clean and always on time.' },
-  { id: 'elbe', name: 'ELBE KINGS', home: ['b', 'l', 'dd'], col: 0x18b06a, hex: '#18b06a', motto: 'Big city, big bounty, big slides.' },
-  { id: 'alpen', name: 'ALPEN SLIDERS', home: ['s', 'fr', 'n', 'm', 'gap', 'hk'], col: 0xff7a1a, hex: '#ff7a1a', motto: 'Mountain passes, sideways.' },
+  { id: 'nord', name: 'NORDLICHT CREW', home: ['hh', 'hb', 'h', 'kiel'], col: 0x6f4cff, hex: '#6f4cff', motto: 'Night runs on the northern Autobahn.' },
+  { id: 'rhein', name: 'RHEIN RUNNERS', home: ['k', 'ms', 'f', 'nr', 'dus'], col: 0x1f8cff, hex: '#1f8cff', motto: 'Fast, clean and always on time.' },
+  { id: 'elbe', name: 'ELBE KINGS', home: ['b', 'l', 'dd', 'md'], col: 0x18b06a, hex: '#18b06a', motto: 'Big city, big bounty, big slides.' },
+  { id: 'alpen', name: 'ALPEN SLIDERS', home: ['s', 'fr', 'n', 'm', 'gap', 'hk', 'bgd', 'ost'], col: 0xff7a1a, hex: '#ff7a1a', motto: 'Mountain passes, sideways.' },
 ];
 // rank by rep; each rank from Member up unlocks something for every car
 export const CLUB_RANKS = [
@@ -61,7 +64,7 @@ export class Campaign {
   done(ev) { return !!this.st.cev[ev.id]; }
   text(ev) { return ev.text.replace('{g}', ev.goal.toLocaleString('en')); }
   /** did a run meet the event's goal? */
-  met(ev, score, pos) { return ev.mode === 'track' ? pos > 0 && pos <= ev.goal : score >= ev.goal; }
+  met(ev, score, pos) { return ev.mode === 'track' || ev.variant === 'duel' ? pos > 0 && pos <= ev.goal : score >= ev.goal; }
   /** the run is over: returns { won, first, pay, rep } */
   finish(ev, score, pos) {
     const won = this.met(ev, score, pos); if (!won) return { won };
