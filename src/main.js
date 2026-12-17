@@ -48,7 +48,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -177,6 +177,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyF') { flashT = 0.35; traffic.flashAt(veh); }
     if (e.code === 'KeyH') audio.horn(true);
     if (e.code === 'KeyR') recover();
+    if (e.code === 'KeyX') gearShift(1); if (e.code === 'KeyZ') gearShift(-1);
   } else if (e.code === 'Enter' && (mode === 'menu' || mode === 'over')) go('play');
   if (mode === 'garage') { if (e.code === 'ArrowLeft') setCar(settings.car - 1); if (e.code === 'ArrowRight') setCar(settings.car + 1); }
 });
@@ -192,8 +193,12 @@ const tc = new TouchControls($('touch'), (a) => {
   else if (a === 'flash') { flashT = 0.35; traffic.flashAt(veh); }
   else if (a === 'radio') audio.radio?.cycle(1);
   else if (a === 'recover') recover();
+  else if (a === 'up' || a === 'down') gearShift(a === 'up' ? 1 : -1);
 });
-function applyControls() { tc.setMode(settings.controls, settings.gas === 'auto'); setHaptics(settings.haptics); }
+function applyControls() { tc.setMode(settings.controls, settings.gas === 'auto'); setHaptics(settings.haptics); veh.manual = settings.gearbox === 'manual'; document.body.classList.toggle('manual', veh.manual); document.querySelector('.gear')?.classList.toggle('manual', veh.manual); }
+// manual gearbox: a refused downshift (it would over-rev) says so
+function gearShift(d) { if (!veh.manual || mode !== 'play') return; if (veh.shift(d)) { audio.click(); haptic(6); } else if (veh.events.some((e) => e.type === 'overrev')) { veh.events = veh.events.filter((e) => e.type !== 'overrev'); toast('TOO FAST', 'for that gear', 'bad'); } }
+const gpPrev = [];
 function setTouchMode(on) { touchMode = on; document.body.classList.toggle('touch', on); if (mode === 'play') show(null); }
 setTouchMode(isTouch);
 addEventListener('touchstart', () => { if (!touchMode) setTouchMode(true); }, { passive: true });
@@ -209,6 +214,7 @@ function readInput(dt) {
   let digital = true;   // keys and on-screen buttons are on/off; tilt and sticks are analogue
   if (touchMode) { t = Math.max(t, tc.throttle); b = Math.max(b, tc.brake); if (tc.steer) { s = tc.steer; digital = tc.mode !== 'tilt'; } }
   const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
+  if (gp) { for (const [k, d] of [[5, 1], [4, -1]]) { const on = !!gp.buttons[k]?.pressed; if (on && !gpPrev[k]) gearShift(d); gpPrev[k] = on; } }
   if (gp) { if (Math.abs(gp.axes[0]) > 0.12) { s = gp.axes[0]; digital = false; } t = Math.max(t, gp.buttons[7]?.value || 0, gp.buttons[0]?.value || 0); b = Math.max(b, gp.buttons[6]?.value || 0); }
   const bot = window.__bot; if (bot) { t = bot.throttle; b = bot.brake; s = bot.steer; digital = false; }   // test drivers (like a gamepad)
   input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital, !course && !env.land ? 0.8 : 1); input.steer = steerState.v;
@@ -1258,7 +1264,7 @@ const hud = { last: {} };
 function setText(id, v) { if (hud.last[id] !== v) { hud.last[id] = v; $(id).textContent = v; } }
 function updateHUD() {
   const vk = veh.vs * KMH, limit = run.limit;
-  setText('h-speed', fmtSpeed(veh.speed)); setText('h-unit', settings.units === 'mph' ? 'mph' : 'km/h'); setText('h-gear', veh.gear);
+  setText('h-speed', fmtSpeed(veh.speed)); setText('h-unit', settings.units === 'mph' ? 'mph' : 'km/h'); setText('h-gear', veh.gear); if (veh.manual) setText('h-gear2', veh.gear);
   $('h-rpm').style.width = (veh.rpm / veh.spec.redline * 100).toFixed(1) + '%';
   setText('h-score', Math.round(run.score).toLocaleString('en')); setText('h-dist', ((course ? run.dist : veh.s / PACE) / 1000).toFixed(1) + ' km');
   // race tracks: position, lap and timer; start lights

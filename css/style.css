@@ -681,3 +681,11 @@ body:not(.xmas) .xmas-only { display: none !important; }
 .advgrid button.today { box-shadow: 0 0 0 2px #ffd34a, 0 0 14px rgba(255, 211, 74, 0.7); }
 .advgrid button:disabled { opacity: 0.35; }
 @media (max-height: 460px) { .advgrid { grid-template-columns: repeat(12, 1fr); } .adv-note { display: none; } .advgrid button { font-size: 14px; } }
+
+/* manual gearbox: up / down next to the pedals */
+#touch .shifter { position: absolute; right: calc(26px + var(--sr) + clamp(154px, 43vh, 228px)); bottom: calc(14px + var(--sb)); display: none; flex-direction: column; gap: 4px; }
+body.manual #touch .shifter { display: flex; }
+#touch.autogas .shifter { right: calc(26px + var(--sr) + clamp(100px, 30vh, 150px)); }
+#touch .shifter b { text-align: center; font-size: 20px; font-weight: 900; color: var(--accent); text-shadow: 0 1px 4px #000; line-height: 1; }
+#touch .shifter button { width: 52px; height: 52px; border-radius: 14px; font-size: 18px; padding: 0; min-height: 0; }
+.gear.manual { box-shadow: 0 0 0 2px var(--accent); }

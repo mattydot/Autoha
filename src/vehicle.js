@@ -62,6 +62,14 @@ export class Vehicle {
     while (this.gear < this.gearV.length && v > this.gearV[this.gear - 1] * 0.8) this.gear++;
   }
 
+  /** manual gearbox: up (+1) or down (-1); the clutch is automatic. A downshift that would over-rev is refused */
+  shift(d) {
+    if (!this.manual || this.shiftT > 0) return false; const g = clamp(this.gear + d, 1, this.gearV.length); if (g === this.gear) return false;
+    if (d < 0 && Math.abs(this.u) > this.gearV[g - 1] * 1.04) { this.events.push({ type: 'overrev' }); return false; }
+    this.gear = g; this.shiftT = 0.11; return true;
+  }
+  // the automatic clutch slips when pulling away, so the engine never stalls: revs held up a little with the throttle
+  _clutch(thr, spec) { const r = thr > 0.05 && Math.abs(this.u) < this.gearV[this.gear - 1] * 0.45 ? spec.redline * (0.3 + 0.25 * thr) : 0; this.slipV = r ? this.gearV[this.gear - 1] * 0.8 : 0; return r; }
   get v() { return this.vs; }                                   // speed along the road
   get speed() { return Math.hypot(this.vx, this.vs); }
   get u() { return this.vx * Math.sin(this.psi) + this.vs * Math.cos(this.psi); }   // forward, car frame
@@ -100,12 +108,14 @@ export class Vehicle {
     const spinV = au + slide * thrIn * 14;
     let rpm = Math.max(spec.idle, spec.redline * spinV / this.gearV[this.gear - 1]);
     if (this.shiftT > 0) this.shiftT -= h;
+    else if (this.manual) { /* the player shifts */ }
     else if (rpm > spec.redline * 0.965 && this.gear < this.gearV.length && au > this.gearV[this.gear - 1] * 0.8) { this.gear++; this.shiftT = 0.13; }
     else if (this.gear > 1 && au < this.gearV[this.gear - 2] * 0.55) { this.gear--; this.shiftT = 0.1; }
-    rpm = clamp(spec.redline * spinV / this.gearV[this.gear - 1], spec.idle, spec.redline);
-    const rn = rpm / spec.redline, curve = Math.min(1, 0.25 + rn / 0.78) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
-    const thr = this.shiftT > 0 ? thrIn * 0.4 : thrIn;
-    let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
+    const rawD = spec.redline * spinV / this.gearV[this.gear - 1]; this.limiter = this.manual && rawD > spec.redline * 0.995;
+    rpm = clamp(Math.max(rawD, this.manual ? this._clutch(inp.throttle, spec) : 0), spec.idle, spec.redline);
+    const rn = rpm / spec.redline, curve = Math.min(1, (this.manual ? 0.06 : 0.25) + rn / (this.manual ? 0.84 : 0.78)) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
+    const thr = this.limiter ? 0 : this.shiftT > 0 ? thrIn * 0.4 : thrIn;
+    let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6, this.manual ? this.slipV || 0 : 0) : 0;
     if (thrIn < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);
     // in a slide the throttle mostly sets the angle: the speed climbs much more slowly, so the line holds
     if (Fdrive > 0) Fdrive *= 1 - D.slideDrive * slide * clamp((sp - 12) / 10, 0, 1);
@@ -209,16 +219,18 @@ export class Vehicle {
     // gearbox and engine
     let rpm = Math.max(spec.idle, spec.redline * au / this.gearV[this.gear - 1]);
     if (this.shiftT > 0) this.shiftT -= h;
+    else if (this.manual) { /* the player shifts */ }
     else if (rpm > spec.redline * 0.965 && this.gear < this.gearV.length) { this.gear++; this.shiftT = 0.13; }
     else if (this.gear > 1 && au < this.gearV[this.gear - 2] * (inp.throttle > 0.8 ? 0.8 : 0.55)) { this.gear--; this.shiftT = 0.1; }
-    rpm = clamp(spec.redline * au / this.gearV[this.gear - 1], spec.idle, spec.redline);
+    const rawN = spec.redline * au / this.gearV[this.gear - 1]; this.limiter = this.manual && rawN > spec.redline * 0.995;
+    rpm = clamp(Math.max(rawN, this.manual ? this._clutch(inp.throttle, spec) : 0), spec.idle, spec.redline);
     const rn = rpm / spec.redline;
     // env.cgMix (Autobahn mode only, on the Autobahn itself) keeps only part of the extra cornering grip:
     // lane changes at 250 km/h want a calmer car than the circuits do
     const cg = (land ? cornerGrip(au) : 1 + (cornerGrip(au) - 1) * (env.cgMix ?? 1)) * (1 - dr) + dr * (1 + (cornerGrip(au) - 1) * DRIFT.cg);
-    const curve = Math.min(1, 0.25 + rn / 0.78) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
-    const thr = this.shiftT > 0 ? 0 : inp.throttle;
-    let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6) : 0;
+    const curve = Math.min(1, (this.manual ? 0.06 : 0.25) + rn / (this.manual ? 0.84 : 0.78)) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
+    const thr = this.shiftT > 0 || this.limiter ? 0 : inp.throttle;
+    let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6, this.manual ? this.slipV || 0 : 0) : 0;
     if (inp.throttle < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);          // engine braking
     this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
 
