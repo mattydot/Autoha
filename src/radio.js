@@ -2,6 +2,20 @@
 // as it plays: instrumental only, no samples, no recordings, no vocals.
 // MEINE MUSIK plays audio files the player adds; those stay in this browser.
 
+// traditional carols (public domain): [semitones from C4, length in 16ths] per note, -99 a rest; chords per bar (root, 'M'/'m')
+const CAROLS = {
+  jingle: { root: 60, mel: [[4,4],[4,4],[4,8], [4,4],[4,4],[4,8], [4,4],[7,4],[0,6],[2,2], [4,16], [5,4],[5,4],[5,6],[5,2], [5,4],[4,4],[4,4],[4,2],[4,2], [4,4],[2,4],[2,4],[4,4], [2,8],[7,8],
+    [4,4],[4,4],[4,8], [4,4],[4,4],[4,8], [4,4],[7,4],[0,6],[2,2], [4,16], [5,4],[5,4],[5,6],[5,2], [5,4],[4,4],[4,4],[4,2],[4,2], [7,4],[7,4],[5,4],[2,4], [0,16]],
+    ch: [0, 0, 0, 0, 5, 0, 7, 7, 0, 0, 0, 0, 5, 0, 7, 0], bells: true },
+  silent: { root: 60, mel: [[7,6],[9,2],[7,4], [4,12], [7,6],[9,2],[7,4], [4,12], [14,8],[14,4], [11,12], [12,8],[12,4], [7,12], [9,8],[9,4], [12,6],[11,2],[9,4], [7,6],[9,2],[7,4], [4,12],
+    [9,8],[9,4], [12,6],[11,2],[9,4], [7,6],[9,2],[7,4], [4,12], [14,8],[14,4], [17,6],[14,2],[11,4], [12,12], [16,12], [12,4],[7,4],[4,4], [7,6],[5,2],[2,4], [0,12], [-99,12]],
+    ch: [0, 0, 0, 0, 7, 7, 0, 0, 5, 5, 0, 0, 5, 5, 0, 0, 7, 7, 0, 0, 0, 7, 0, 0] },
+  wish: { root: 60, mel: [[-99,8],[2,4], [7,4],[7,2],[9,2],[7,2],[6,2], [4,4],[4,4],[4,4], [9,4],[9,2],[11,2],[9,2],[7,2], [6,4],[2,4],[2,4], [11,4],[11,2],[12,2],[11,2],[9,2], [7,4],[4,4],[2,2],[2,2], [4,4],[9,4],[6,4], [7,8],[2,4]],
+    ch: [7, 7, 0, 9, 2, 11, 0, 2, 7] },
+  deck: { root: 60, mel: [[7,6],[5,2],[4,4],[2,4], [0,4],[2,4],[4,4],[0,4], [2,2],[4,2],[5,2],[2,2],[4,6],[2,2], [0,4],[-1,4],[0,8], [7,6],[5,2],[4,4],[2,4], [0,4],[2,4],[4,4],[0,4], [2,2],[4,2],[5,2],[2,2],[4,6],[2,2], [0,4],[-1,4],[0,8],
+    [2,6],[4,2],[5,4],[2,4], [4,6],[5,2],[7,4],[2,4], [4,2],[5,2],[7,4],[9,2],[11,2],[12,4], [11,4],[9,4],[7,8], [7,6],[5,2],[4,4],[2,4], [0,4],[2,4],[4,4],[0,4], [9,2],[9,2],[9,2],[9,2],[7,6],[5,2], [4,4],[2,4],[0,8]],
+    ch: [0, 0, 7, 0, 0, 0, 7, 0, 7, 0, 0, 7, 0, 0, 5, 0], bells: true },
+};
 export const STATIONS = [
   { id: 'sinfonia', name: 'SINFONIA', freq: '89.2', genre: 'Klassik · piano and strings', style: 'classical',
     tracks: [['Sonate für die linke Spur', 'L. van Tacho', 88, { mode: 'major', acc: 'alberti' }], ['Autobahn-Walzer', 'J. Strauss-Kreuz', 156, { meter: 3, mode: 'major', acc: 'waltz' }],
@@ -20,6 +34,9 @@ export const STATIONS = [
   { id: 'drift', name: 'DRIFT FM', freq: '107.1', genre: 'Beats · phonk and 808s', style: 'phonk',
     tracks: [['Kickdown', 'TÜV FAILED', 122], ['Drehzahlbegrenzer', 'NOKTURN', 128], ['Linke Spur', 'TÜV FAILED', 118], ['Ölwechsel', 'NOKTURN', 125]] },
   { id: 'user', name: 'MEINE MUSIK', freq: 'AUX', genre: 'Your own tracks', user: true, tracks: [] },
+  { id: 'winter', name: 'WINTER FM', freq: '92.4', genre: 'Carols · traditional tunes, public domain', style: 'carols',
+    tracks: [['Jingle Bells', 'J. Pierpont, 1857', 132, { song: 'jingle' }], ['Stille Nacht', 'F. X. Gruber, 1818', 84, { song: 'silent', meter: 3 }],
+      ['We Wish You a Merry Christmas', 'Traditional', 150, { song: 'wish', meter: 3 }], ['Deck the Halls', 'Traditional (Welsh)', 120, { song: 'deck' }]] },
 ];
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], HMINOR = [0, 2, 3, 5, 7, 8, 11], PHRYG = [0, 1, 3, 5, 7, 8, 10];
@@ -95,7 +112,7 @@ export class Radio {
       if (s.user) { const tr = this.user.list[this.track]; if (tr) { if (this._url) URL.revokeObjectURL(this._url); this._url = URL.createObjectURL(tr.blob); this.el.src = this._url; this.el.play().catch(() => {}); } }
       else if (s.tracks[this.track]) { this.song = this._compose(s, this.track); this.step = 0; this.nextTime = t + 0.12;
         // even out loudness between stations (measured)
-        this.bus.gain.setTargetAtTime(1.5 * ({ classical: 2.6, techno: 0.5, rock: 1.0, pop: 1.4, synthwave: 0.4, electro: 0.7, phonk: 1.2 }[s.style] || 1), t, 0.05); } }
+        this.bus.gain.setTargetAtTime(1.5 * ({ carols: 2.2, classical: 2.6, techno: 0.5, rock: 1.0, pop: 1.4, synthwave: 0.4, electro: 0.7, phonk: 1.2 }[s.style] || 1), t, 0.05); } }
     if (this.onChange) this.onChange(this.info);
   }
 
@@ -111,6 +128,10 @@ export class Radio {
       S.progA = progs[(R() * progs.length) | 0]; S.progB = opt.mode === 'minor' ? [5, 2, 3, 4, 5, 3, 4, 4] : [5, 3, 0, 4, 5, 1, 4, 4];
       S.form = [['A', 8], ['A2', 8], ['B', 8], ['A3', 8], ['B2', 8], ['A4', 8], ['coda', 4]];
       S.melA = this._melody(S, S.progA, R); S.melB = this._melody(S, S.progB, R);
+    } else if (style === 'carols') {   // a real tune, played twice: bells and piano, then the strings join in
+      const C = CAROLS[opt.song]; let at = 0; S.notes = C.mel.map(([d, len]) => { const n = { s: at, m: d === -99 ? null : C.root + 12 + d, len }; at += len; return n; });
+      S.tuneLen = Math.ceil(at / spb) * spb; S.ch = C.ch; S.croot = C.root - 12; S.bellsOn = !!C.bells;
+      S.form = [['first', S.tuneLen / spb], ['second', S.tuneLen / spb]];
     } else if (style === 'rock') {
       S.scale = MINOR; S.root = 40 + [0, 2, 5, 7, 4][(R() * 5) | 0];      // E2..B2
       const P = [[0, 5, 6, 0], [0, 3, 5, 6], [0, 6, 5, 6], [5, 6, 0, 0], [0, 2, 5, 6], [0, 0, 3, 4]];
@@ -168,7 +189,7 @@ export class Radio {
     while (this.nextTime < now + 0.14) {
       const S = this.song, bar = Math.floor(this.step / S.spb);
       if (bar >= S.bars + (S.style === 'classical' ? 1 : 0)) { this.next(); return; }
-      const fn = S.style === 'classical' ? this._classical : S.style === 'rock' ? this._rock : S.style === 'pop' ? this._pop : this._club;
+      const fn = S.style === 'carols' ? this._carol : S.style === 'classical' ? this._classical : S.style === 'rock' ? this._rock : S.style === 'pop' ? this._pop : this._club;
       fn.call(this, S, this.step, this.nextTime);
       const swing = S.style === 'classical' && this._section(S, bar).name === 'coda' ? 1 + (this._section(S, bar).bar / 4) * 0.6 : 1;   // ritardando
       this.step++; this.nextTime += S.sixteenth * swing;
@@ -203,6 +224,23 @@ export class Radio {
   }
 
   /* ================================== rock ================================== */
+  _carol(S, step, t) {
+    const bar = Math.floor(step / S.spb), s = step % S.spb, k = step % S.tuneLen, second = step >= S.tuneLen, d16 = S.sixteenth;
+    const ch = S.ch[Math.floor(k / S.spb) % S.ch.length], minor = false;
+    const root = S.croot + ch, tri = [0, minor ? 3 : 4, 7];
+    for (const n of S.notes) if (n.s === k && n.m) { const f = mtof(n.m); this.bell(t, f * 2, n.len * d16, second ? 0.16 : 0.22); this.piano(t, f, n.len * d16 * 1.05, second ? 0.42 : 0.5, 0.12); if (second) this.stringLead(t, f, n.len * d16, 0.05, -0.1); }
+    if (S.meter === 3) { if (s === 0) this.piano(t, mtof(root - 12), d16 * 4, 0.42, -0.3); else if (s === 4 || s === 8) for (const q of tri) this.piano(t, mtof(root + q), d16 * 3, 0.2, -0.15); }
+    else { if (s % 8 === 0) this.pizz(t, mtof(root - 12 + (s === 8 ? 7 : 0)), 0.32); if (s % 4 === 2) for (const q of tri) this.piano(t, mtof(root + q), d16 * 1.6, 0.18, -0.15); }
+    if (second && s === 0) this.strings(t, tri.map((q) => mtof(root + q)), d16 * S.spb * 1.02, 0.03);
+    if (S.bellsOn && s % 2 === 0) this.sleigh(t, s % 4 === 0 ? 0.5 : 0.3);
+    if (bar >= S.bars - 1 && s === 0) this.bell(t + d16 * 4, mtof(S.croot + 36), d16 * 12, 0.2);
+  }
+  bell(t, f, dur, vol) {   // a glockenspiel: a sine with two inharmonic partials, fast decay
+    const g = this._gain(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.5, t + 0.003); g.gain.setTargetAtTime(0, t + 0.003, Math.min(0.6, 0.25 + dur * 0.3));
+    for (const [h, a] of [[1, 1], [2.76, 0.32], [5.4, 0.12]]) { if (f * h > 14000) continue; const o = this._osc('sine', f * h, t, dur + 1.2), og = this._gain(a); o.connect(og).connect(g); }
+    this._out(g, 0.45, 0.2);
+  }
+  sleigh(t, vol) { const n = this._noise(t, 0.12), f = this._filter('bandpass', 8200, 2.5), g = this._gain(0); g.gain.setValueAtTime(vol * 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); n.connect(f).connect(g); this._out(g, 0.1, 0.3); }
   _rock(S, step, t) {
     const bar = Math.floor(step / 16), s = step % 16, sec = this._section(S, bar), d16 = S.sixteenth, nm = sec.name;
     const prog = nm === 'chorus' || nm === 'solo' || nm === 'outro' ? S.chorus : S.verse, deg = prog[sec.bar % 4];
