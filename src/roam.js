@@ -20,8 +20,8 @@ const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const STATIONS = [[2, 4, 0], [9, 6, 1], [5, 10, 0], [10, 10, 1], [3, 1, 1]];
 // city exits: a gate at the end of a street on the edge of town
 export const EXITS = [
-  { id: 'autobahn', name: 'A 9 · AUTOBAHN', x: 6 * P, s: S + HW - 1, test: (v) => v.s > S + HW - 5 && Math.abs(v.x - 6 * P) < HW && Math.cos(v.psi) > 0.5, rot: 0 },
-  { id: 'land', name: 'LANDSTRASSE', x: -HW + 1, s: 7 * P, test: (v) => v.x < -HW + 5 && Math.abs(v.s - 7 * P) < HW && Math.sin(v.psi) < -0.5, rot: Math.PI / 2 },
+  { id: 'autobahn', name: 'A 9 · AUTOBAHN', x: 6 * P, s: S + HW - 1, test: (v) => v.s > S - 1 && Math.abs(v.x - 6 * P) < HW && Math.cos(v.psi) > 0.5, rot: 0 },
+  { id: 'land', name: 'LANDSTRASSE', x: -HW + 1, s: 7 * P, test: (v) => v.x < 1 && Math.abs(v.s - 7 * P) < HW && Math.sin(v.psi) < -0.5, rot: Math.PI / 2 },
 ];
 const RIVALS = [{ name: 'Viper', kind: 'gtb', col: 0xe8262b }, { name: 'Ghost', kind: 'm5b', col: 0xf2f2f2 }, { name: 'Kobra', kind: 'v10', col: 0x22c55e }];
 
@@ -60,7 +60,7 @@ export class Roam {
   _plates() {
     const R = rng(2412), spots = []; let guard = 0;
     while (spots.length < PLATES && guard++ < 5000) { const i = (R() * (N + 1)) | 0, j = (R() * (N + 1)) | 0, d = (R() * 2) | 0; if (!valid(i, j, d)) continue;
-      const u = JB + 6 + R() * (P - 2 * JB - 12), sp = kerb(i, j, d, u, R() < 0.5 ? -1 : 1, HW + 1.2 + R() * 1.6); if (spots.some((q) => Math.hypot(q.x - sp.x, q.s - sp.s) < 60)) continue; spots.push(sp); }
+      const u = JB + 6 + R() * (P - 2 * JB - 12), sp = kerb(i, j, d, u, R() < 0.5 ? -1 : 1, HW - 1.4 + R() * 0.8); if (spots.some((q) => Math.hypot(q.x - sp.x, q.s - sp.s) < 60)) continue; spots.push(sp); }
     this.spots = spots; this.items = [];
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 14, 10, 1, true), new THREE.MeshBasicMaterial({ color: this.xmas ? 0xff4060 : 0x40c8ff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
     let body;
@@ -180,14 +180,14 @@ export class Roam {
     if ((c.rtT -= dt) <= 0) { c.rtT = 0.6; c.rt = C.route({ x: c.x, s: c.s, psi: c.psi }, here(v.x, v.s)); c.k = 1; }
     const pts = c.rt.pts; while (c.k < pts.length - 1 && Math.hypot(pts[c.k][0] - c.x, pts[c.k][1] - c.s) < 3) c.k++;
     const tgt = pts[Math.min(c.k, pts.length - 1)], dTo = Math.hypot(tgt[0] - c.x, tgt[1] - c.s), corner = c.k < pts.length - 1 ? 10 : 40, dist = Math.hypot(v.x - c.x, v.s - c.s);
-    const vt = Math.min(36, Math.sqrt(corner * corner + 2 * 8 * dTo), dist < 25 ? v.speed + 4 + dist * 0.3 : 99);
+    const vt = dist < 45 ? Math.min(36, v.speed + 2 + dist * 0.35) : Math.min(36, Math.sqrt(corner * corner + 2 * 8 * dTo));
     c.v += clamp(vt - c.v, -12 * dt, 7 * dt);
-    const want = Math.atan2(tgt[0] - c.x, tgt[1] - c.s); c.psi += clamp(wrap(want - c.psi), -2.6 * dt, 2.6 * dt);
+    const want = dist < 45 ? Math.atan2(v.x - c.x, v.s - c.s) : Math.atan2(tgt[0] - c.x, tgt[1] - c.s); c.psi += clamp(wrap(want - c.psi), -2.6 * dt, 2.6 * dt);
     c.vx = Math.sin(c.psi) * c.v; c.vs = Math.cos(c.psi) * c.v; c.x += c.vx * dt; c.s += c.vs * dt;
     if (dist < 7) { const hit = sat(v, c); if (hit) { resolve(v, c, hit, 0.15, 0.3); c.v *= 0.7; } }
     const m = c.mesh; m.position.set(c.x, 0, -c.s); m.rotation.y = -c.psi; const sp = c.v * dt / (m.userData.wheelR || 0.33); for (const w of m.userData.wheels) w.rotation.z -= sp; this._flash(m);
     c.d = dist;
-    if (dist < 10 && v.speed < 2.5) c.near += dt; else c.near = Math.max(0, c.near - dt * 0.5);
+    if (dist < 13 && v.speed < 2.5) c.near += dt; else c.near = Math.max(0, c.near - dt * 0.5);
     if (dist > 230) c.far += dt; else c.far = 0;
     if (c.near > 2.5) return this._copEnd(true);
     if (c.far > 6) return this._copEnd(false);
@@ -232,7 +232,7 @@ export class Roam {
     if (!this.cop) { this.coolT += dt; if (this.coolT > 25) this.heat = Math.max(0, this.heat - dt * 0.1); }
     if (this.cop) this._cop(dt, v);
     // out of town
-    for (const e of EXITS) if (e.test(v) && v.speed > 4) { if ((this.exitT += dt) > 0.3) { this.exitT = -99; this.msgs.push({ exit: e.id, title: e.name, sub: 'Leaving the city', kind: 'good' }); } }
+    for (const e of EXITS) if (e.test(v) && v.speed > 3) { if ((this.exitT += dt) > 0.1) { this.exitT = -99; this.msgs.push({ exit: e.id, title: e.name, sub: 'Leaving the city', kind: 'good' }); } }
     const fuelTxt = `⛽ ${Math.round(this.fuel * 100)}%`, got = `${this.xmas ? '🎁' : 'PLATES'} ${this.found.length}/${PLATES}`;
     if (this.cop) return { title: this.cop.near > 0.2 ? 'STOPPING…' : `POLIZEI · ${Math.round(this.cop.d)} m`, sub: `${fuelTxt} · ${this.cop.near > 0.2 ? 'stay still to give up' : 'lose them: get 230 m away'}`, bar: clamp(this.cop.d / 230, 0, 1), kind: 'chase' };
     return { title: this.noFuel ? 'OUT OF FUEL' : near ? `⛽ STATION ${Math.round(Math.hypot(near.x - v.x, near.s - v.s))} m` : 'FREE ROAM', sub: `${fuelTxt} · ${got}${this.heat > 0.5 ? ` · ${'★'.repeat(Math.min(3, Math.ceil(this.heat)))}` : ''}`, bar: this.fuel, kind: this.fuel < 0.2 ? 'warn' : 'escort' };

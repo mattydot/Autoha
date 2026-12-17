@@ -39,7 +39,7 @@ export class MiniMap {
   }
 
   // the city: a local, north-up street map round the car, the route in blue, the fare as a dot
-  drawCity(player, city, rt, target, state) {
+  drawCity(player, city, rt, target, state, dots = null) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(this.c.clientWidth * dpr), h = Math.round(this.c.clientHeight * dpr); if (!w || !h) return;
     if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
     const g = this.ctx, span = 320, k = Math.min(w, h) / span, cx = w / 2, cy = h / 2, map = (x, s) => [cx + (x - player.x) * k, cy - (s - player.s) * k];
@@ -51,6 +51,7 @@ export class MiniMap {
     if (rt && rt.pts.length > 1) { g.beginPath(); rt.pts.forEach(([x, s], i) => { const [a, b] = map(x, s); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.strokeStyle = '#3ad0ff'; g.lineWidth = 3.2 * dpr; g.lineJoin = 'round'; g.stroke(); }
     if (target) { let [a, b] = map(target.x, target.s); const r = 5 * dpr; a = Math.max(r, Math.min(w - r, a)); b = Math.max(r, Math.min(h - r, b));
       g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = state === 'ride' ? '#4ade80' : '#ffd60a'; g.fill(); g.lineWidth = 1.5 * dpr; g.strokeStyle = '#000'; g.stroke(); }
+    if (dots) for (const d of dots) { const [a, b] = map(d.x, d.s); if (a < -8 || b < -8 || a > w + 8 || b > h + 8) continue; g.beginPath(); g.arc(a, b, (d.r || 3.5) * dpr, 0, 7); g.fillStyle = d.col; g.fill(); g.lineWidth = 1 * dpr; g.strokeStyle = '#000'; g.stroke(); }
     const r = 6 * dpr; g.translate(cx, cy); g.rotate(player.psi); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.75, r * 0.8); g.lineTo(0, r * 0.35); g.lineTo(-r * 0.75, r * 0.8); g.closePath();
     g.fillStyle = '#ffd60a'; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = '#000'; g.stroke(); g.restore();
     const name = city.street(player.x, player.s); g.font = `700 ${10 * dpr}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,0.6)'; const tw = g.measureText(name).width + 10 * dpr;

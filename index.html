@@ -83,7 +83,10 @@
       <button data-go="play" data-mode="autobahn" data-variant="police"><b>🚓 POLICE</b><small>Drive the patrol car and stop the speeders. Three strikes and you are out.</small><i id="md-police"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="cannon"><b>🏁 CANNONBALL</b><small>Hamburg → Munich against the clock. Refuel at the service stations.</small><i id="md-cannon"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="truck"><b>🚛 TRUCK</b><small>A 40-tonne truck. Deliver the load to its exit on time.</small><i id="md-truck"></i></button>
-      <button data-go="play" data-mode="land" data-variant="taxi"><b>🚕 TAXI</b><small>Country road shift. Pick up fares, drive them smoothly and fast.</small><i id="md-taxi"></i></button>
+      <button data-go="play" data-mode="land" data-variant="roam"><b>🏙 FREE ROAM</b><small>The whole city, no clock. 40 hidden plates, petrol stations, police, and roads out of town.</small><i id="md-roam"></i></button>
+      <button data-go="play" data-mode="land" data-variant="street"><b>🌃 STREET RACE</b><small>Night in the city. Three racers, five checkpoint rings, real traffic on the streets.</small><i id="md-street"></i></button>
+      <button data-go="play" data-mode="land" data-variant="gifts" class="xmas-only"><b>🎁 GIFT RUN</b><small>Christmas in the city: deliver presents door to door. Every drop adds time to the clock.</small><i id="md-gifts"></i></button>
+      <button data-go="play" data-mode="land" data-variant="taxi"><b>🚕 TAXI</b><small>A shift in the city. Pick up fares, drive them smoothly and fast.</small><i id="md-taxi"></i></button>
       <button data-go="play" data-mode="land" data-variant="drift"><b>💨 DRIFT</b><small>Country road, stability control off. Slide for points, chain them.</small><i id="md-drift"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="convoy"><b>🚗 CONVOY</b><small>Follow your crew's leader down the Autobahn and off at his exit to the meet. Do not lose him.</small><i id="md-convoy"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="bounty"><b>🎯 BOUNTY</b><small>Five wanted cars on the Autobahn. Catch them and ram them off the road.</small><i id="md-bounty"></i></button>
@@ -192,6 +195,8 @@
       <label>Gas<select data-set="gas"><option value="pedal">Gas pedal</option><option value="auto">Automatic (brake to slow)</option></select></label>
       <label>Vibration<select data-set="haptics"><option value="1">All</option><option value="c">Hits only</option><option value="0">Off</option></select></label>
       <label>Weather events<select data-set="wevents"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Fuel in free runs<select data-set="fuel"><option value="0">Off</option><option value="1">On</option></select></label>
+      <label>Christmas<select data-set="xmas"><option value="auto">In season</option><option value="1">Always</option><option value="0">Off</option></select></label>
     </div>
     <h2>More</h2>
     <div class="row"><button id="set-tutorial" class="grow">SHOW TUTORIAL</button><button id="set-policy" class="grow">PRIVACY POLICY</button></div>

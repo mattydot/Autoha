@@ -664,3 +664,4 @@ button.primary { background: linear-gradient(180deg, #ffe14d, #ffc400); box-shad
 @media (max-width: 720px) and (orientation: portrait) {
   .crbody { grid-template-columns: 1fr; } .crmap { height: 46vh; } .clubs, .unlocks { grid-template-columns: repeat(2, 1fr); } .coach { width: 86vw; }
 }
+body:not(.xmas) .xmas-only { display: none !important; }
