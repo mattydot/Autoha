@@ -1547,9 +1547,10 @@ function updateGarageUI() {
     b.onclick = () => { if (dm < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.dmg[s.id] = 0; if (settings.dents) delete settings.dents[s.id]; if (s.id === veh.spec.id) loadDents(); save(); toast('REPAIRED', s.name, 'good'); audio.click(); updateGarageUI(); };
     tb.appendChild(b); }
 }
-// visible damage: this run's knocks on top of what is still unrepaired
+// visible damage; a holed radiator steams from under the bonnet
 function showDamage() { const u = carMesh?.userData?.dmg; if (!u) return;
-  if (mode === 'play' && veh.damage > 55 && !veh.spec.special && Math.random() < 0.12 + (veh.damage - 55) / 200) { const f = veh.L * 0.32; fx.puff(veh.x + Math.sin(veh.psi) * f, 0.95, veh.s + Math.cos(veh.psi) * f, veh.vx * 0.9, veh.vs * 0.9, 1, veh.damage > 80, 0.8); }   // a holed radiator steams from under the bonnet const keep = veh.spec.loaner ? 0 : settings.dmg?.[veh.spec.id] || 0; u.value = Math.min(1, Math.max(keep, mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? veh.damage / 100 : 0)); }
+  if (mode === 'play' && veh.damage > 55 && !veh.spec.special && Math.random() < 0.12 + (veh.damage - 55) / 200) { const f = veh.L * 0.32; fx.puff(veh.x + Math.sin(veh.psi) * f, 0.95, veh.s + Math.cos(veh.psi) * f, veh.vx * 0.9, veh.vs * 0.9, 1, veh.damage > 80, 0.8); }
+  const keep = veh.spec.loaner ? 0 : settings.dmg?.[veh.spec.id] || 0; u.value = Math.min(1, Math.max(keep, mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? veh.damage / 100 : 0)); }
 $('g-drive').onclick = () => { boot(); const s = veh.spec;
   if (career.owns(s.id)) { go('play'); return; }
   if (career.buyCar(s.id)) { toast('Unlocked!', s.name, 'good'); audio.bonus(); updateGarageUI(); if (career.st.owned.length >= 8) games.unlock('collector'); }
