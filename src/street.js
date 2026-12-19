@@ -46,7 +46,7 @@ export class StreetSprint {
     this.cars = this.racers.map((r, k) => {
       const mesh = factory.create(r.car); mesh.userData.paint?.color.setHex(r.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh);
       const [dd, side] = slots[k] || [-16 - k * 8, k % 2 ? 1 : -1];
-      return { r, mesh, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
+      return { info: r, mesh, r: 0, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
         vmax: (230 + r.skill * 70) / KMH, launch: rand(0.15, 0.45), done: false, t: 0, wantLat: side * this.lane, bump: 0 };
     });
     this._veh = veh;
@@ -76,23 +76,30 @@ export class StreetSprint {
       const him = b.d - this.d0;
       // corner speed from the bends ahead
       let k = 0; for (let q = 0; q <= 100; q += 6) k = Math.max(k, Math.abs(P.K[C._idx(b.d + q)]));
-      let vt = Math.min(b.vmax, Math.sqrt(19.5 * b.r.skill / Math.max(k, 1e-4)));
+      let vt = Math.min(b.vmax, Math.sqrt(19.5 * b.info.skill / Math.max(k, 1e-4)));
       // a little rubber band so it stays a race, more for the back markers
       vt *= 1 + clamp((me - him) / 220, -0.1, 0.09);
       if (this.time < b.launch) vt = 0;
-      // traffic: a slower car ahead in my lane means overtake (if the other lane is clear) or brake
-      let ahead = 1e9, aheadV = 0, onc = 1e9;
+      // traffic: a slower car ahead in my lane means overtake if the other lane is clear for long enough, else
+      // sit behind it; back over once there is room in front of the car just passed, or when someone is coming
+      let ahead = 1e9, aheadV = 0, onc = 1e9, oncV = 25, room = true;
+      const mine = b.lat > 0 ? 1 : -1;
       for (const o of traffic) {
-        const g = (o.d - b.d) * 1, inMine = Math.abs(o.dir * LN - b.lat) < 2.2;
-        if (o.dir > 0 && inMine && g > -1 && g < ahead) { ahead = g - (o.L + b.L) / 2; aheadV = o.crashed ? 0 : o.v; }
-        if (o.dir < 0 && g > -10 && g < 260) onc = Math.min(onc, g);
+        const g = o.d - b.d;
+        if (Math.abs(o.dir * LN - (b.wantLat > 0 ? LN : -LN)) < 0.5 && g > -1 && g - (o.L + b.L) / 2 < ahead && (o.dir > 0 || mine < 0)) { ahead = g - (o.L + b.L) / 2; aheadV = o.dir > 0 && !o.crashed ? o.v : 0; }
+        if (o.dir < 0 && g > -8 && g < onc) { onc = g; oncV = o.v; }
+        if (o.dir > 0 && g > -(o.L + b.L) / 2 - 7 - b.v * 0.25 && g < (o.L + b.L) / 2 + 4) room = false;   // a car beside the gap in our lane
       }
-      const otherLat = -Math.sign(b.wantLat || 1) * LN;
-      if (ahead < 35 + b.v * 1.2 && aheadV < vt - 2) {
-        const clear = onc > 60 + b.v * 3.2 || otherLat > 0;   // the right lane is ours; the left one only with no one coming
-        if (clear) b.wantLat = otherLat; else vt = Math.min(vt, aheadV + Math.max(0, ahead - 8) * 0.4);
-      } else if (b.wantLat < 0 && onc < 90 + b.v * 2.5) b.wantLat = LN;   // oncoming: back over
-      else if (b.wantLat < 0 && ahead > 60 && Math.random() < dt * 0.5) b.wantLat = LN;
+      const need = (b.v + oncV) * 5.5 + 40;   // the oncoming car closes at both speeds: about five seconds of road
+      if (b.wantLat > 0) {
+        if (ahead < 30 + b.v * 1.6 && aheadV < vt - 2) {
+          if (onc > need) b.wantLat = -LN; else vt = Math.min(vt, aheadV + Math.max(0, ahead - 10) * 0.35);
+        }
+      } else {
+        if (onc < need * 0.55 || (ahead < 25 + b.v && onc < need)) { if (room) b.wantLat = LN; else vt = Math.min(vt, b.v * 0.6); }   // someone coming: back in, braking to drop behind if need be
+        else if (room && Math.random() < dt * 1.5) b.wantLat = LN;
+        if (ahead < 12 + b.v * 0.6) vt = Math.min(vt, aheadV);
+      }
       // the inside of the bend when the road is clear
       const kk = P.K[C._idx(b.d + 14)], line = clamp(-Math.sign(kk) * Math.min(1.1, Math.abs(kk) * 200), -1.1, 1.1);
       let target = b.wantLat + (Math.abs(b.wantLat - LN) < 0.1 ? Math.min(0, line) : 0);
@@ -100,14 +107,14 @@ export class StreetSprint {
       for (const o of this.cars) if (o !== b && Math.abs(o.d - b.d) < 7 && Math.abs(o.lat - target) < 2) { if (o.d > b.d) { target = o.lat > 0 ? -LN : LN; vt = Math.min(vt, o.v + 0.5); } }
       // the player
       { const pd = here - b.d, pl = C.loc.lat; if (pd > 0 && pd < 9 && Math.abs(pl - target) < 2) { if (onc > 120 || pl < 0) target = pl > 0 ? -LN : LN; else vt = Math.min(vt, veh.speed); } }
-      const acc = clamp(vt - b.v, -10 * dt, (4.5 + 3.5 * b.r.skill) * (b.v < 25 ? 1.2 : b.v < 45 ? 0.9 : 0.55) * dt);
+      const acc = clamp(vt - b.v, -10 * dt, (4.5 + 3.5 * b.info.skill) * (b.v < 25 ? 1.2 : b.v < 45 ? 0.9 : 0.55) * dt);
       b.brake = acc < -2 * dt; b.v = Math.max(0, b.v + acc); b.d += b.v * dt;
       const lv0 = b.lat; b.lat += clamp(target - b.lat, -3.2 * dt, 3.2 * dt); b.latV = (b.lat - lv0) / Math.max(dt, 1e-4);
       // ran into a traffic car: a big slowdown (it is not his race)
-      for (const o of traffic) if (Math.abs(o.d - b.d) < (o.L + b.L) / 2 && Math.abs(o.dir * LN - b.lat) < 1.6) { b.v *= 0.5; b.bump++; }
+      for (const o of traffic) if (Math.abs(o.d - b.d) < (o.L + b.L) / 2 && Math.abs(o.dir * LN - b.lat) < 1.6) { if (o._hitBy !== b) { o._hitBy = b; b.v = Math.min(b.v * 0.55, o.dir > 0 ? o.v : 5); b.bump++; } } else if (o._hitBy === b && Math.abs(o.d - b.d) > 12) o._hitBy = null;
       this._place(b, dt);
       if (Math.abs(b.x - veh.x) < 6 && Math.abs(b.s - veh.s) < 6) { const hit = sat(veh, b); if (hit) { resolve(veh, b, hit, 0.15, 0.3); b.v *= 0.9; this.hit = (this.hit || 0) + 1; } }
-      if (him >= this.len) { b.done = true; b.t = this.time; this.finished.push(b.r.name); }
+      if (him >= this.len) { b.done = true; b.t = this.time; this.finished.push(b.info.name); }
     }
     // positions
     const ahead = this.cars.filter((b) => b.done || b.d - this.d0 > me).length; this.pos = ahead + 1;
@@ -203,7 +210,7 @@ export class Drag {
   start(player, rival, spec) {
     const T = this.T; this.r = rival; this.s0 = player.s; this.phase = 'stage'; this.t = 0; this.lights = 0;
     // the rival's car: as quick as the player's on paper, a touch either way with skill
-    const a0 = 27.8 / Math.max(2.2, spec.zeroTo100) * 1.32 * (0.93 + (rival.skill - 0.8) * 0.55);
+    const a0 = 27.8 / Math.max(2.2, spec.zeroTo100) * 1.0 * (0.95 + (rival.skill - 0.85) * 0.6);
     this.rv = { a0, V: spec.vmax / KMH * 1.02, rt: clamp(0.42 - (rival.skill - 0.78) * 1.1 + rand(-0.04, 0.06), 0.12, 0.5), d: 0, v: 0, t: 0 };
     const c = T.add(rival.car, 0, player.s, 0, { rival: true, passed: true, street: true, noHit: true, ctl: (car, dt) => this._drive(car, dt) });
     c.mesh.userData.paint?.color.setHex(rival.col); this.c = c;
@@ -224,6 +231,7 @@ export class Drag {
     this.t += dt;
     const d = (player.s - this.s0) / PACE, thr = ctx.throttle > 0.5;
     if (this.phase === 'stage') {
+      if (thr && !ctx.autoGas) this.t = Math.min(this.t, 0.8);   // the tree waits until the throttle is off
       if (this.t > 1.6) { this.phase = 'tree'; this.t = 0; }
       return { title: 'DRAG · STAGED', sub: thr && !ctx.autoGas ? 'Off the throttle · wait for the lights' : 'Wait for green', bar: 0, kind: 'race', tree: 0 };
     }
@@ -231,7 +239,7 @@ export class Drag {
       const n = Math.min(3, 1 + Math.floor(this.t / 0.5)); if (n !== this.lights) { this.lights = n; this.msgs.push({ beep: true }); }
       if (thr && !ctx.autoGas) { this._red(); return null; }
       if (this.t >= 1.5 + (this.delay ??= rand(0, 0.35))) { this.phase = 'run'; this.t = 0; this.lights = 4; this.msgs.push({ title: 'GREEN!', sub: '', kind: 'good', beep: true, go: true }); }
-      return { title: 'DRAG', sub: '● '.repeat(this.lights) + '○ '.repeat(3 - this.lights), bar: 0, kind: 'race', tree: this.lights };
+      return { title: this.lights > 3 ? 'GREEN!' : 'DRAG', sub: '● '.repeat(Math.min(3, this.lights)) + '○ '.repeat(Math.max(0, 3 - this.lights)), bar: 0, kind: 'race', tree: this.lights };
     }
     if (this.phase === 'run') {
       if (this.react === null && (thr || ctx.autoGas) && (ctx.autoGas ? this.t > 0.22 : true)) this.react = this.t;
@@ -266,10 +274,12 @@ const NEON_COL = [0, 0x2a7bff, 0x22ff88, 0xff2fa8, 0x9a3dff, 0xff7a1a, 0xe8f0ff]
 let neonTex = null;
 function glowTexture() {
   if (neonTex) return neonTex;
-  const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
-  // a soft rounded rectangle of light, brightest just inside the edge of the car
-  for (let k = 0; k < 24; k++) { const f = k / 24, a = 0.05 + 0.06 * (1 - Math.abs(f - 0.55) * 1.6); g.fillStyle = `rgba(255,255,255,${Math.max(0, a).toFixed(3)})`; const ix = 6 + f * 40, iy = 6 + f * 60;
-    g.beginPath(); g.roundRect(ix, iy, 128 - 2 * ix, 256 - 2 * iy, 40 * (1 - f) + 6); g.fill(); }
+  // light pooled under the car: full inside the car's outline, fading smoothly to nothing at the edge of the quad
+  const W = 64, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = Math.max(0, Math.abs(x + 0.5 - W / 2) - W * 0.2) / (W * 0.3), dy = Math.max(0, Math.abs(y + 0.5 - H / 2) - H * 0.3) / (H * 0.2), d = Math.hypot(dx, dy);
+    const a = d >= 1 ? 0 : Math.pow(1 - d, 2.2) * 0.55, i = (y * W + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255); }
+  g.putImageData(img, 0, 0);
   neonTex = new THREE.CanvasTexture(c); neonTex.colorSpace = THREE.SRGBColorSpace; return neonTex;
 }
 /** neon tubes under the sills and a pool of light on the road under the car */

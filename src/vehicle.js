@@ -308,7 +308,8 @@ export class Vehicle {
     // sum in the car frame
     const cd = Math.cos(this.delta), sd = Math.sin(this.delta);
     const cr = Math.cos(dR), sr = Math.sin(dR);
-    const FX = FxF * cd - FyF * sd + FxR * cr - FyR * sr - this.kd * (env.dragMul ?? 1) * u * Math.abs(u) - (au > 0.3 ? sgn(u) * (0.012 + 0.055 * (this.flats || 0) + surfDrag * (0.5 + au / 20) * Math.min(1, au / 3)) * m * G : 0);
+    const Fnos = this.nos > 0 && u > 0 && Fdrive > 0 ? this.nos * m * G * 0.3 * Math.min(1, au / 12) : 0;   // nitrous: a shove past the tyres' limit (game feel over strict physics)
+    const FX = Fnos + FxF * cd - FyF * sd + FxR * cr - FyR * sr - this.kd * (env.dragMul ?? 1) * u * Math.abs(u) - (au > 0.3 ? sgn(u) * (0.012 + 0.055 * (this.flats || 0) + surfDrag * (0.5 + au / 20) * Math.min(1, au / 3)) * m * G : 0);
     const FY = FxF * sd + FyF * cd + FxR * sr + FyR * cr;
     // hills: gravity along the car (env.grade gives the rise per metre in the direction the car points)
     const FXg = env.grade ? -m * G * env.grade(this.x, this.s, this.psi) : 0;
