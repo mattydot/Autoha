@@ -54,3 +54,21 @@ export const RadialBlurShader = {
       gl_FragColor = acc / 8.0;
     }`,
 };
+
+// Clean the HDR frame before the bloom. A single pixel that overflows half float
+// (a sun glint on mirror-smooth paint, say) or comes out NaN gets smeared by the
+// bloom blur into a big black box, or a black screen. Bad pixels become black,
+// and the rest is capped well above anything the scene should produce.
+export const SanitizeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      // comparisons with NaN are false, so this catches NaN even where isnan() is optimised away
+      bool ok = c.r > -1.0 && c.g > -1.0 && c.b > -1.0 && c.r < 1.0e4 && c.g < 1.0e4 && c.b < 1.0e4;
+      if (!ok || any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = vec4(min(c.rgb, vec3(64.0)), clamp(c.a, 0.0, 1.0));
+    }`,
+};

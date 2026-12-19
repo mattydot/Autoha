@@ -1,5 +1,10 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.20.1**
+
+- Fixed the black box / black screen that could appear on PCs: one over-bright or broken pixel was being smeared by the glow effect across the screen. If the graphics driver resets, the game now reloads instead of staying black.
+- The sound can no longer stop the game on a bad frame.
+
 **New in 1.20.0**
 
 - **Drifting fixed**: a held slide now carves round the bend instead of carrying on straight while you are sideways. The car's path follows its nose, so you can hold a long drift through a corner; let go of the wheel and it straightens.

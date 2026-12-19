@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { SpeedStreaks, RadialBlurShader } from './speedfx.js';
+import { SpeedStreaks, RadialBlurShader, SanitizeShader } from './speedfx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES } from './cars.js';
 import { TRUCK } from './specs.js';
@@ -69,6 +69,9 @@ const euro = (n) => `${Math.round(n).toLocaleString('de-DE')} €`;
 /* ------------------------------ renderer ------------------------------ */
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// if the graphics driver resets (it happens on PCs: driver updates, sleep, another tab hogging the GPU) the canvas stays black: reload once it is back
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); console.warn('WebGL context lost'); });
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 setPointLimit(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
@@ -90,6 +93,7 @@ function setupQuality() {
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q === 'high' ? 4 : 2 });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new ShaderPass(SanitizeShader));   // no NaN / overflow pixels into the bloom (they turn into black boxes)
     bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.55, 0.7, 0.9); composer.addPass(bloom);
     blurPass = new ShaderPass(RadialBlurShader); blurPass.enabled = false; composer.addPass(blurPass);
     composer.addPass(new OutputPass());
