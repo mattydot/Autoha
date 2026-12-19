@@ -118,6 +118,10 @@ export class StreetSprint {
     }
     // positions
     const ahead = this.cars.filter((b) => b.done || b.d - this.d0 > me).length; this.pos = ahead + 1;
+    if (this.cars.every((b) => b.done) && me < this.len) {   // everyone else is home: a little while to limp in, then it is over
+      this.lateT = (this.lateT || 0) + dt;
+      if (this.lateT > 20) { this.done = true; this.msgs.push({ title: this.pink ? 'PINK SLIP LOST' : `P${this.cars.length + 1}`, sub: 'Everyone else is home', kind: 'bad', finish: true, win: false, pos: this.cars.length + 1, pts: 0 }); return null; }
+    }
     if (me >= this.len) {
       this.done = true; const win = this.pos === 1;
       this.msgs.push({ title: win ? (this.pink ? 'PINK SLIP WON!' : 'YOU WIN!') : this.pink ? 'PINK SLIP LOST' : `P${this.pos}`, sub: win ? (this.pink ? `${this.racers[0].name}'s car is yours` : `${this.racers[0].crew} beaten · ${fmt(this.time)}`) : `${this.finished[0] || this.racers[0].name} got there first`, kind: win ? 'good' : 'bad', finish: true, win, pos: this.pos, pts: [0, 6000, 3000, 1500, 500][this.pos] || 0 });

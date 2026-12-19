@@ -743,3 +743,4 @@ body.touch #hud .nosbar { margin: 4px auto 0; width: min(220px, 30vw); }
 .streetpanel .modegrid button.locked { opacity: 0.5; }
 .streetpanel .st-tip { margin: 10px 0 0; opacity: 0.6; text-transform: none; letter-spacing: 0.04em; }
 .street-btn small { color: #c9a7ff; }
+@media (max-height: 520px) { .streetpanel .modegrid small { -webkit-line-clamp: 4; } .streetpanel .rep { margin-bottom: 6px; } .streetpanel .st-tip { display: none; } }

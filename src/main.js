@@ -454,7 +454,7 @@ function renderStreet() {
   const row = $('st-stakes'); row.querySelectorAll('.chip').forEach((c) => c.remove());
   STAKES.forEach((v, i) => { const b = document.createElement('button'); b.className = 'chip' + ((settings.stake || 0) === i ? ' on' : ''); b.innerHTML = v ? `${euro(v)}<small data-noi18n>${t('win')} ${euro(v * 4)}</small>` : `${t('FOR REP')}<small data-noi18n>${t('no money')}</small>`;
     b.onclick = () => { settings.stake = i; save(); audio.click(); renderStreet(); }; row.appendChild(b); });
-  const w = settings.streetWins || 0; $('md-sprint').textContent = w ? `${w} ${t('wins')}` : ''; $('md-sbattle').textContent = ''; $('md-drag').textContent = settings.dragBest ? `${t('BEST')} ${settings.dragBest.toFixed(3)} s` : '';
+  const w = settings.streetWins || 0; $('md-sprint').textContent = w ? `${w} ${t(w === 1 ? 'win' : 'wins')}` : ''; $('md-sbattle').textContent = ''; $('md-drag').textContent = settings.dragBest ? `${t('BEST')} ${settings.dragBest.toFixed(3)} s` : '';
   // the pink slip: a crew boss and a car you do not have; you put up the car you drive
   const pb = $('st-pink'), mine = CARS[settings.car], open = lvl >= PINK_LEVEL;
   if (open && (!settings.pinkOffer || career.owns(settings.pinkOffer.car))) {
@@ -462,7 +462,7 @@ function renderStreet() {
     if (c) { const r = lineUp(1, lvl)[0]; settings.pinkOffer = { car: c.id, name: r.name, crew: r.crew }; save(); } }
   const off = settings.pinkOffer, theirs = off && CARS.find((c) => c.id === off.car), can = open && theirs && priceOf(mine.id) > 0 && career.owns(mine.id);
   pb.classList.toggle('locked', !can); pb.classList.remove('armed');
-  $('st-pinktxt').textContent = !open ? `${t('Opens at')} ${t(REP_LEVELS[PINK_LEVEL].name)} · ${t('race a crew boss for his car')}` : !theirs ? t('No one left to race · you own every car') : priceOf(mine.id) > 0 ? `${off.name} (${off.crew}) · ${theirs.name} vs ${t('your')} ${mine.name} · ${t('3 km, winner keeps both')}` : `${off.name} ${t('wants a car worth taking · pick a bought car in the garage')}`;
+  $('st-pinktxt').textContent = open && theirs && !career.owns(mine.id) ? `${t('Your')} ${mine.name} ${t('is gone · pick one of your cars in the garage')}` : !open ? `${t('Opens at')} ${t(REP_LEVELS[PINK_LEVEL].name)} · ${t('race a crew boss for his car')}` : !theirs ? t('No one left to race · you own every car') : priceOf(mine.id) > 0 ? `${off.name} (${off.crew}) · ${theirs.name} vs ${t('your')} ${mine.name} · ${t('3 km, winner keeps both')}` : `${off.name} ${t('wants a car worth taking · pick a bought car in the garage')}`;
   pb.onclick = () => { if (!can) { audio.click(); return; }
     if (!pb.classList.contains('armed')) { pb.classList.add('armed'); $('st-pinktxt').textContent = `${t('Tap again to race')} · ${t('lose and your')} ${mine.name} ${t('is gone')}`; audio.click(); return; }
     gameMode = 'land'; variant = 'sprint'; driftKind = 'pink'; careerEv = null; go('play'); };
@@ -690,10 +690,11 @@ function fmtSpeed(ms) { return Math.round(ms * (settings.units === 'mph' ? 2.236
 
 function gameOver() {
   saveDents();
+  if (STREET.has(variant) && run.street && !run.street.paid) streetResult({ win: false, pos: 0 });   // a wreck or a bust loses the race (and a pink slip)
   if (!veh.spec.loaner && !veh.spec.special && veh.damage > 2) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(0.9, Math.max(settings.dmg[veh.spec.id] || 0, (settings.dmg[veh.spec.id] || 0) + veh.damage / 100 * 0.5)); }
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
   $('o-kicker').textContent = t(run.end || 'TOTALSCHADEN');
-  $('o-kicker').classList.toggle('win', gameMode === 'track' && track.finished);
+  $('o-kicker').classList.toggle('win', (gameMode === 'track' && track.finished) || (STREET.has(variant) && run.pos === 1));
   $('o-score').textContent = Math.round(run.score).toLocaleString('en'); $('o-best').textContent = t(isBest ? 'NEW BEST' : 'BEST ' + best.toLocaleString('en'));
   $('o-dist').textContent = ((course ? run.dist : veh.s / PACE) / 1000).toFixed(1); $('o-top').textContent = fmtSpeed(run.top); $('o-unit').textContent = 'top ' + (settings.units === 'mph' ? 'mph' : 'km/h');
   $('o-near').textContent = run.near; $('o-fines').textContent = run.fines;
@@ -726,7 +727,7 @@ function gameOver() {
   const km = (course ? run.dist : veh.s / PACE) / 1000, earned = Math.round(career.payout(run.score - (run.paidScore || 0), km - (run.paidKm || 0)) * (camp.rank >= 4 ? 1.1 : 1)); run.paidScore = run.score; run.paidKm = km;
   career.earn(earned); run.earned = earned; $('o-money').textContent = '+' + euro(earned); $('o-double').classList.toggle('hidden', !!run.doubled || earned < 20);
   for (const el of document.querySelectorAll('.adcta small')) el.classList.toggle('hidden', !!settings.noAds);
-  if (gameMode === 'track' || run.doneT) $('o-continue').classList.add('hidden');
+  if (gameMode === 'track' || run.doneT || STREET.has(variant)) $('o-continue').classList.add('hidden');
   renderResults(); renderCupBox();
   if (!course) games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
   // the modes' own boards (no-ops until the ids in games.js are filled in)

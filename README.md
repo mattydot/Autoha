@@ -31,6 +31,7 @@ Then open <http://localhost:8000>. (Opening `index.html` straight from disk does
 | `R` | Recover after a spin (costs points) |
 | `Q` `E` | Previous / next radio station |
 | `N` | Next track, `M` radio off |
+| `Shift` / `B` | Nitrous (if fitted) |
 | `Esc` / `P` | Pause |
 
 Gamepads (stick + triggers) work too.
@@ -67,6 +68,12 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
   - **Drift stage**: this week's fixed 3 km drift stage without traffic; your best score is a ghost, with share codes.
   - **Drift battle**: two runs against a rival, first leading with them chasing you, then chasing them; the judges add both. A ladder of five rivals, each harder than the last.
   - **Hill climb**: this week's mountain stage against the clock with no traffic, and a co-driver who calls the pace notes (shown on screen, and read out by the device's voice if it has one). Ghost codes as in time attack.
+- **Street** (STREET on the main menu, `src/street.js`): street racing after dark. Each race takes a stake (none, 500, 2.000 or 5.000 €; the winner takes four times it, second in a sprint gets it back) and wins earn **street rep** (Nobody, Rookie, Local, Known, Respected, Feared, Legend); higher rep brings quicker rivals.
+  - **Sprint**: 4 km of Landstraße at night against three crew rivals, through traffic.
+  - **Battle**: rolling start at 120 km/h on the Autobahn; first to pull 400 m clear wins, or whoever leads after three minutes.
+  - **Drag**: a quarter mile on a closed stretch of Autobahn with a start tree; leaving before green is a red light. Reaction time, ET and trap speed on the results.
+  - **Pink slip** (from Known): 3 km against a crew boss; the winner keeps the loser's car. Only bought cars can be put up.
+  - **Nitrous** and **underglow neon** are garage options (NITROUS and NEON rows).
 - **Career** (CAREER on the main menu, `src/campaign.js`): a map of Germany with 21 events in real cities (Hamburg, Berlin, Köln, Nürburg, Dresden, Stuttgart, München, Garmisch and more). Each event runs one of the modes with a target score (or a finishing position on a circuit) and pays a prize. Stars from the modes plus events won open the rest of the map.
 - **Boss duels** (`src/rivals.js`): four rivals on the career map (Der Kapitän in Kiel, Fräulein Turbo in Düsseldorf, Der Baron in Magdeburg, Die Gämse in Berchtesgaden) race you head to head over 3 km of country road. Beat one and their car is yours.
 - **Sponsors**: sign with one of four fictional sponsors in the CLUB tab; each pays a bonus when a run meets its goal (near misses, drifting, distance or clean driving), with goals that grow as you level up.
@@ -102,7 +109,7 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
 - **Pause button** on screen in every mode.
 - **Fuel** (Settings > Fuel in free runs, off by default): the tank drains with speed; fill up at the rest stops every 12 km on the Autobahn (right lane, below 80 km/h) or in the villages on the Landstraße. Run dry and a tow truck brings fuel (400 €).
 - **Manual gearbox** (Settings > Gearbox): shift with X / Z, RB / LB on a gamepad, or the ▲ ▼ buttons on a phone. A rev limiter, a clutch that slips when you pull away in too high a gear, and a refusal to drop a gear that would over-rev.
-- **Visible damage**: dents, a hanging bumper, scratches and cracked glass. Damage stays on your car after the run until the BODY SHOP in the garage repairs it.
+- **Visible damage**: dents pushed in where the car was hit (bolt-on parts move with them), scraped paint around each dent, a hanging bumper after a hard end hit, and a spiderweb crack in the windscreen from a hard front or roof hit. A bent front corner makes the car pull. Damage stays on your car after the run until the BODY SHOP in the garage repairs it.
 - **Tunnels and bridges** on the Autobahn: the light drops in a tunnel, the engine echoes and the radio crackles; bridges sound open.
 - **Showroom test drive**: TEST DRIVE in the garage gives you 60 seconds on the Autobahn in a car you don't own yet, in factory spec, and then brings you back to it in the garage.
 - **Seasons** (Settings > Seasons): with the real date, snow lies on the verges in winter and the leaves turn in autumn; or keep it always summer.

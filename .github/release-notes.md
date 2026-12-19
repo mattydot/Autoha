@@ -1,5 +1,17 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.22.0**
+
+- **Realistic damage**: the car now dents where it is actually hit. Walls, traffic, obstacles and rollovers push the panels in at the point of contact, the grille and plate go with them, the paint is scraped down to primer around the dent, and a hard front or roof hit cracks the windscreen in a real spiderweb from the impact point (crushed glass goes milky). A bent front corner makes the car pull to one side, and a badly damaged car steams from under the bonnet. Dents stay until the body shop fixes them.
+- **STREET** (new on the main menu): street racing after dark, with a **street rep** level from Nobody to Legend and a **stake** you put up for each race (win it back four times over).
+  - **Sprint**: 4 km of Landstraße at night against three rivals from a crew, through the traffic. Rivals overtake when the other lane is clear and duck back in when someone is coming.
+  - **Battle**: a rolling start at 120 on the Autobahn; pull 400 m clear of your rival to win (the police still patrol).
+  - **Drag**: a quarter mile on a closed stretch of Autobahn with a start tree. Leave before green and it is a red light; reaction time, ET and trap speed are measured.
+  - **Pink slip** (from rep KNOWN): race a crew boss for their car. Win and it is yours; lose (or wreck) and they drive yours home.
+- **Nitrous** (garage, 3.500 €): hold SHIFT, B or the N₂O button for a big shove with blue exhaust flames. The bottle refills slowly, and faster with near misses.
+- **Underglow neon** (garage): six colours, brightest at night.
+- Fixed a build earlier today that stopped the game loading.
+
 **New in 1.21.0**
 
 - **The city is gone**: the open-world city and the modes that ran in it (Taxi, Free roam, Street race and the Gift run) have been removed, along with the city's Christmas decorations, taxi missions and taxi stars. The Berlin career event is now the **Berliner Ring**, a free run on the Autobahn. Hitchhikers on the country roads, villages and small towns stay.
