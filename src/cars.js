@@ -648,11 +648,8 @@ function livery(paint, b, kind) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;').replace('#include <common>', '#include <common>\nuniform float uDmg; uniform float uHalfL;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vLivPos = position;
-{ float ends = smoothstep(uHalfL - 0.9, uHalfL, abs(position.z)), n = sin(position.x * 9.1 + position.z * 3.7) * sin(position.y * 11.3 - position.z * 5.3);
-  transformed -= normal * uDmg * (0.025 + 0.06 * ends) * (0.5 + 0.5 * n);
-  transformed.y -= uDmg * uDmg * 0.16 * smoothstep(-uHalfL + 0.55, -uHalfL, position.z) * step(position.y, 0.55) * step(0.0, position.x); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;\nuniform float uLiv; uniform vec3 uLivCol; uniform vec4 uDim; uniform float uDmg; uniform float uHalfL;')
+vLivPos = position;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos; varying float vDent;\nuniform float uLiv; uniform vec3 uLivCol; uniform vec4 uDim; uniform float uDmg; uniform float uHalfL;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       { float ax = abs(vLivPos.x), y = vLivPos.y, m = 0.0;
         if (uLiv > 0.5 && uLiv < 1.5) m = step(0.09, ax) * step(ax, 0.23) * step(uDim.y, y);
@@ -662,15 +659,138 @@ vLivPos = position;
         else if (uLiv > 5.5) m = step(0.5, fract((vLivPos.x * 0.7 + vLivPos.z) * 1.6)) * step(uDim.y * 0.6, y);
         else if (uLiv > 4.5) m = max(step(0.07, ax) * step(ax, 0.19) * step(uDim.y, y), step(uDim.x * 0.78, ax) * step(uDim.z - 0.02, y) * step(y, uDim.z + 0.12));
         diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol, m);
-        float sc = step(0.955, fract(sin(dot(floor(vLivPos * vec3(60.0, 30.0, 5.0)), vec3(12.9, 78.2, 37.7))) * 43758.5)) * uDmg;
-        float zone = 0.35 + 0.65 * smoothstep(uHalfL - 1.2, uHalfL, abs(vLivPos.z));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.63, 0.65), sc * zone * 0.6);
-        diffuseColor.rgb *= 1.0 - uDmg * zone * 0.25 * (0.6 + 0.4 * sin(vLivPos.x * 13.0 + vLivPos.z * 7.0)); }`);
+        // scraped paint only where the car was hit: streaks along the panel down to grey primer, and grime in the creases
+        float sc = smoothstep(0.3, 0.85, vDent), row = floor(vLivPos.y * 160.0 + sin(vLivPos.z * 3.0) * 2.0);
+        float hs = fract(sin(row * 12.9898 + floor(vLivPos.x * 2.0) * 7.1) * 43758.5), h2 = fract(hs * 91.7);
+        float seg = step(fract(vLivPos.z * (1.2 + h2 * 2.5) + hs * 7.0), 0.2 + 0.55 * h2) * step(1.0 - sc * 0.45, hs);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.42, 0.43, 0.45), vec3(0.78, 0.79, 0.8), step(0.75, h2)), seg * 0.7 + sc * 0.05);
+        diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.35, 0.95, vDent); }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, 0.7, smoothstep(0.12, 0.6, vDent));`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.clearcoat *= 1.0 - smoothstep(0.1, 0.5, vDent);`);
   };
   paint.customProgramCacheKey = () => 'livery';
 }
 function liveryColour(car) { const u = car.userData.paint.userData.livery; if (!u) return; const c = car.userData.paint.color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b, k = car.userData.club;
   u.uLivCol.value.setHex(k?.liv && !k.paint ? k.col : l > 0.35 ? 0x121316 : 0xf0f0f0); }
+
+/* ------------------------------ damage ------------------------------ */
+// Real dents where the car was hit: up to 8, each a point on the body (car space: x right, y up,
+// nose at -z), the direction it was pushed in and how hard. Every baked body material (paint, glass,
+// lights, trim) runs the same vertex shader, so lamps and grilles stay seated in the bent panel.
+// The normals are bent with the panel (from the displacement's Jacobian), so dents catch the light.
+const MAXD = 8;
+const DENT_V = /* glsl */`uniform vec4 uDent[8]; uniform vec4 uDDir[8]; uniform vec4 uSag; varying float vDent;
+vec3 dentD(vec3 p, out float amt) {
+  vec3 d = vec3(0.0); amt = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec4 c = uDent[i]; if (c.w <= 0.001) continue;
+    vec3 n = uDDir[i].xyz, q = p - c.xyz; float along = dot(q, n); vec3 qt = q - n * along;
+    float R = 0.36 + 0.42 * c.w, D = 0.3 + 0.55 * c.w;
+    float f = exp(-dot(qt, qt) / (R * R)) * exp(-max(along, 0.0) * max(along, 0.0) / (D * D)) * smoothstep(-0.4, 0.0, along);
+    float kn = 0.86 + 0.14 * sin(dot(p, vec3(2.3, 3.1, 1.9)) + float(i) * 2.1);
+    d += n * (0.035 + 0.21 * c.w) * f * kn; amt = max(amt, f * c.w);
+    if (abs(n.z) > 0.7 && p.y > 0.72) { float k = clamp(along / (0.45 + 0.6 * c.w), 0.0, 1.0); d.y += c.w * 0.075 * sin(k * 3.1416) * exp(-qt.x * qt.x / (R * R * 2.5)); }
+  }
+  d.y -= uSag.z * smoothstep(0.0, 0.55, p.z * uSag.x - (uSag.w - 0.55)) * step(p.y, 0.62) * smoothstep(-0.3, 0.5, p.x * uSag.y);
+  return d; }`;
+const DENT_N = /* glsl */`#include <beginnormal_vertex>
+{ float a0, t0; vec3 d0 = dentD(position, a0);
+  if (a0 > 0.0005) { const float e = 0.015;
+    vec3 dx = (dentD(position + vec3(e, 0.0, 0.0), t0) - d0) / e, dy = (dentD(position + vec3(0.0, e, 0.0), t0) - d0) / e, dz = (dentD(position + vec3(0.0, 0.0, e), t0) - d0) / e;
+    mat3 J = mat3(vec3(1.0, 0.0, 0.0) + dx, vec3(0.0, 1.0, 0.0) + dy, vec3(0.0, 0.0, 1.0) + dz);
+    objectNormal = normalize(transpose(inverse(J)) * objectNormal); } }`;
+// a stone-chip-to-spiderweb crack in the windscreen: a crushed point, straight radial cracks that
+// kink a little, and broken rings between them
+const CRACK_F = /* glsl */`
+if (uCrack.w > 0.0) {
+  vec3 N = normalize(vec3(0.0, 0.6, -0.8)), q = vCarPos - uCrack.xyz; q -= N * dot(q, N);
+  vec3 T2 = normalize(cross(N, vec3(1.0, 0.0, 0.0))); float u = q.x, v = dot(q, T2), r = length(vec2(u, v)), a = atan(v, u);
+  float amt = uCrack.w, m = 0.0, S = 14.0, sec = floor((a + 3.14159) / 6.28318 * S);
+  for (int k = -1; k <= 1; k++) {
+    float j = mod(sec + float(k), S), ak = (j + 0.5 + (hsh(j + 1.0) - 0.5) * 0.7) / S * 6.28318 - 3.14159;
+    ak += 0.045 * sin(r * (25.0 + 30.0 * hsh(j + 4.0))) + 0.02 * sin(r * 90.0 + j);
+    float L = (0.12 + 0.6 * hsh(j + 9.0)) * (0.35 + amt), dist = r * abs(sin(a - ak)), w = 0.0011 + 0.0022 * max(0.0, 1.0 - r / L);
+    m = max(m, (1.0 - smoothstep(w * 0.5, w, dist)) * step(0.0, cos(a - ak)) * step(r, L) * (1.0 - 0.55 * r / L));
+  }
+  for (int j = 0; j < 4; j++) {
+    float fj = float(j), R = (0.03 + 0.045 * fj + 0.015 * hsh(fj + 20.0)) * (0.45 + amt);
+    float seg = step(0.42, hsh(sec * 3.0 + fj * 17.0 + 5.0)) * step(fj, amt * 4.0);
+    m = max(m, (1.0 - smoothstep(0.0008, 0.0024, abs(r - R * (1.0 + 0.12 * sin(a * 5.0 + fj * 2.0))))) * seg * 0.75);
+  }
+  m = max(m, (1.0 - smoothstep(0.008, 0.024 * (0.5 + amt), r)) * (0.5 + 0.5 * hsh(floor(u * 260.0) + floor(v * 260.0) * 57.0)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.89, 0.93), clamp(m, 0.0, 1.0) * 0.9);
+}`;
+function dentShader(m, U, glass) {
+  const prev = m.onBeforeCompile, key = 'dent' + (glass ? 'g' : '') + (m.customProgramCacheKey ? m.customProgramCacheKey() : '').slice(0, 40);
+  m.onBeforeCompile = (sh, r) => {
+    prev?.call(m, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DENT_V + (glass ? '\nvarying vec3 vCarPos;' : ''))
+      .replace('#include <beginnormal_vertex>', DENT_N)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float a1; transformed += dentD(position, a1); vDent = a1; }${glass ? '\nvCarPos = position;' : ''}`);
+    if (glass) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCrack; varying vec3 vCarPos; varying float vDent;\nfloat hsh(float n) { return fract(sin(n) * 43758.5453); }')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + CRACK_F + '\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.65, 0.68), smoothstep(0.3, 0.9, vDent) * 0.55);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.75, smoothstep(0.15, 0.6, vDent));');   // crushed laminated glass goes milky, not shiny
+  };
+  m.customProgramCacheKey = () => key;
+}
+function addDents(car, b, own) {
+  const V4 = () => Array.from({ length: MAXD }, () => new THREE.Vector4());
+  const U = { uDent: { value: V4() }, uDDir: { value: V4() }, uSag: { value: new THREE.Vector4(1, 1, 0, b.L / 2) }, uCrack: { value: new THREE.Vector4() } };
+  const done = new Map(); let glassC = new THREE.Vector3(0, b.H * 0.8, -b.L * 0.12);
+  car.userData.body.traverse((o) => {
+    if (!o.isMesh) return; const m0 = o.material, glass = m0 === MATS.glass;
+    if (glass) {   // the windscreen: the front-most glass
+      const pos = o.geometry.attributes.position; let zMin = Infinity; for (let i = 0; i < pos.count; i++) zMin = Math.min(zMin, pos.getZ(i));
+      const acc = new THREE.Vector3(), v = new THREE.Vector3(); let n = 0; for (let i = 0; i < pos.count; i++) if (pos.getZ(i) < zMin + 0.45) { acc.add(v.fromBufferAttribute(pos, i)); n++; }
+      if (n) glassC = acc.divideScalar(n);
+    }
+    let m = done.get(m0); if (!m) { m = own.includes(m0) ? m0 : m0.clone(); dentShader(m, U, glass); done.set(m0, m); } o.material = m;
+  });
+  // the bolt-on parts (grilles, splitters, wings, exhausts) move with the panel behind them
+  const skip = new Set([car.userData.body, car.userData.cabinBody, ...(car.userData.front || [])]), extras = [], bx = new THREE.Box3(), cv = new THREE.Vector3();
+  car.updateMatrixWorld(true);
+  for (const o of car.children) { if (skip.has(o) || o.userData.isShadow || (o.rotation.y === Math.PI / 2 && !o.isMesh)) continue;
+    if (o.children.some((k) => k.userData?.spin)) continue;
+    bx.setFromObject(o); if (bx.isEmpty()) continue; extras.push({ o, base: o.position.clone(), c: bx.getCenter(cv).clone() }); }
+  car.userData.dent = { U, glassC, L: b.L, W: b.W, H: b.H, extras };
+}
+// the same push as DENT_V, on the CPU, for the bolt-on parts (no crease noise)
+function dentAtCPU(P, N, p) {
+  const d = new THREE.Vector3(), q = new THREE.Vector3(), qt = new THREE.Vector3();
+  for (let i = 0; i < MAXD; i++) { const c = P[i]; if (c.w <= 0.001) continue; const n = N[i];
+    q.set(p.x - c.x, p.y - c.y, p.z - c.z); const al = q.x * n.x + q.y * n.y + q.z * n.z; qt.set(q.x - n.x * al, q.y - n.y * al, q.z - n.z * al);
+    const R = 0.36 + 0.42 * c.w, D = 0.3 + 0.55 * c.w, a = Math.max(al, 0), t = Math.min(1, Math.max(0, (al + 0.4) / 0.4));
+    const f = Math.exp(-qt.lengthSq() / (R * R)) * Math.exp(-a * a / (D * D)) * t * t * (3 - 2 * t), k = (0.035 + 0.21 * c.w) * f * 0.86;
+    d.x += n.x * k; d.y += n.y * k; d.z += n.z * k; }
+  return d;
+}
+function dentDerived(D) {
+  const P = D.U.uDent.value, N = D.U.uDDir.value; let sag = null, crack = 0, cx = 0;
+  for (let i = 0; i < MAXD; i++) { const c = P[i]; if (c.w <= 0) continue;
+    if (Math.abs(N[i].z) > 0.6 && c.w > 0.55 && (!sag || c.w > sag.w)) sag = c;
+    if ((N[i].z > 0.5 || N[i].y < -0.5) && c.w > 0.4 && c.w - 0.4 > crack) { crack = (c.w - 0.4) / 0.6; cx = c.x; } }   // a hard front hit or the roof: the windscreen goes
+  const S = D.U.uSag.value; if (sag) S.set(Math.sign(sag.z) || 1, Math.sign(sag.x) || 1, Math.min(0.15, (sag.w - 0.55) * 0.35), D.L / 2); else S.z = 0;
+  for (const e of D.extras || []) e.o.position.copy(e.base).add(dentAtCPU(P, N, e.c));
+  const C = D.U.uCrack.value;
+  if (crack > 0) { if (C.w <= 0) C.set(D.glassC.x + Math.max(-D.W * 0.22, Math.min(D.W * 0.22, cx * 0.5)), D.glassC.y, D.glassC.z, 0); C.w = Math.max(C.w, 0.25 + 0.75 * Math.min(1, crack)); }
+  else C.w = 0;
+}
+/** dent the player's car at point p (car space) pushed in along n (unit, car space), strength s 0..1 */
+export function dentCar(car, p, n, s) {
+  const D = car?.userData?.dent; if (!D || !(s > 0)) return; const P = D.U.uDent.value, N = D.U.uDDir.value;
+  let best = -1, bd = 0.5;
+  for (let i = 0; i < MAXD; i++) if (P[i].w > 0) { const d = Math.hypot(P[i].x - p.x, P[i].y - p.y, P[i].z - p.z); if (d < bd && N[i].x * n.x + N[i].y * n.y + N[i].z * n.z > 0.5) { bd = d; best = i; } }
+  if (best >= 0) { const c = P[best]; c.set(c.x + (p.x - c.x) * 0.3, c.y + (p.y - c.y) * 0.3, c.z + (p.z - c.z) * 0.3, Math.min(1, c.w + s * 0.6)); }
+  else { let i = P.findIndex((v) => v.w <= 0); if (i < 0) { i = 0; for (let k = 1; k < MAXD; k++) if (P[k].w < P[i].w) i = k; if (P[i].w > s) return; }
+    P[i].set(p.x, p.y, p.z, Math.min(1, s)); N[i].set(n.x, n.y, n.z, 0); }
+  dentDerived(D);
+}
+/** the dents as plain numbers (to save), and back */
+export function getDents(car) { const D = car?.userData?.dent; if (!D) return []; const P = D.U.uDent.value, N = D.U.uDDir.value, out = [];
+  for (let i = 0; i < MAXD; i++) if (P[i].w > 0) out.push([P[i].x, P[i].y, P[i].z, P[i].w, N[i].x, N[i].y, N[i].z].map((v) => Math.round(v * 1000) / 1000)); return out; }
+export function setDents(car, list = []) { const D = car?.userData?.dent; if (!D) return; const P = D.U.uDent.value, N = D.U.uDDir.value;
+  for (let i = 0; i < MAXD; i++) { P[i].set(0, 0, 0, 0); N[i].set(0, 0, 0, 0); }
+  D.U.uCrack.value.w = 0; (list || []).slice(0, MAXD).forEach((d, i) => { P[i].set(d[0], d[1], d[2], d[3]); N[i].set(d[4], d[5], d[6], 0); }); dentDerived(D); }
 
 export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   const paint = new THREE.MeshPhysicalMaterial({ color: spec.colors[colorIndex], metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
@@ -687,16 +807,8 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   if (style.wing) addWing(car, spec.body, style.wing, paint);
   if (style.roof === 1) addRoofTree(car, spec.body);
   car.add(shadowMesh(spec.body.L, spec.body.W));
-  // cracked glass: the car's own copy of the glass, with cracks that spread with the damage
-  const dmg = paint.userData.livery.uDmg, glass = MATS.glass.clone();
-  glass.onBeforeCompile = (sh) => { sh.uniforms.uDmg = dmg;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGPos = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGPos; uniform float uDmg;').replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 p = vGPos.xz * 7.0 + vGPos.y * 3.0; float a = atan(p.y - 1.3, p.x - 0.7), r = length(p - vec2(0.7, 1.3));
-        float w = a * 7.0 + sin(r * 2.3 + a * 3.0) * 0.8; float crack = smoothstep(0.985, 1.0, abs(sin(w))) * step(r, 0.6 + uDmg * 7.0) * (0.6 + 0.4 * sin(r * 5.0)) + smoothstep(0.992, 1.0, abs(sin(r * 2.1 + a * 0.7))) * step(r, uDmg * 5.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.88), clamp(crack, 0.0, 1.0) * step(0.35, uDmg) * 0.85); }`); };
-  glass.customProgramCacheKey = () => 'glassdmg';
-  car.traverse((o) => { if (o.isMesh && o.material === MATS.glass) o.material = glass; });
+  const dmg = paint.userData.livery.uDmg;
+  addDents(car, spec.body, [paint, roof, tail, mats.plate]);
   Object.assign(car.userData, { paint, roof, tail, spec, club: style.club || null, dmg });
   liveryColour(car);
   return car;

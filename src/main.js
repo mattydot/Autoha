@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SpeedStreaks, RadialBlurShader, SanitizeShader } from './speedfx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES } from './cars.js';
+import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES, dentCar, getDents, setDents } from './cars.js';
 import { TRUCK } from './specs.js';
 import { RANKS, rankOf } from './modes.js';
 import { Patrol, Cannonball, Haulage, Drift, Bounty, Hitchhikers, Convoy, LEGS } from './modes.js';
@@ -165,7 +165,7 @@ function installCar(spec, mesh) {
   shadow = carMesh.children.find((c) => c.userData.isShadow); if (shadow) { carMesh.remove(shadow); scene.add(shadow); }
   const keep = { x: veh.x, s: veh.s, v: veh.vs }; veh.setSpec(spec); veh.reset(keep.x || LANES[1], keep.s, keep.v);
   if (spec.noCockpit) cockpit.dispose(); else cockpit.build(spec.cockpit ? { ...spec, body: { ...spec.body, ...spec.cockpit } } : spec, carMesh);
-  audio.setEngine(spec);
+  audio.setEngine(spec); loadDents();
 }
 const player = veh;   // traffic and police read x, s, v, L, footW from the vehicle
 
@@ -269,6 +269,7 @@ function freeFuel(dt) {
   if (run.fuel <= 0 && v < 0.5) { run.towT = (run.towT || 0) + dt; if (run.towT > 3) { run.towT = 0; run.fuel = 0.3; career.spend(Math.min(career.st.money, 400)); toast('ABSCHLEPPDIENST', 'A tow truck brought fuel · −400 €', 'bad'); } } else run.towT = 0;
 }
 function startRun() {
+  loadDents(); runDents = getDents(carMesh);
   run.fuel = 1; run.fuelPaid = 0; run.fuelLow = false; run.spDone = false; run.pos = 0;
   replay.clear(); wevStop(); wev.t = 45 + Math.random() * 50; run.cev = careerEv; run.cevHit = false; run.cevDone = false; coachStart();
   { const sp = document.querySelector('#touch .brake span'); if (sp) { const hb = gameMode === 'land' && variant === 'drift'; sp.textContent = t(hb ? 'HANDBRAKE' : 'BRAKE'); sp.classList.toggle('long', hb); } }   // in Drift the brake is the handbrake
@@ -629,7 +630,7 @@ $('h-waive').addEventListener('click', async (e) => { e.stopPropagation(); const
 function revive() {
   run.continued = true; run.adDue = false; ads.runs = Math.max(0, ads.runs - 1);   // a continued run is the same try
   if (course) { course.recover(veh); veh.damage = 0; veh.wrecked = false; view.camYaw = veh.psi; if (country && course === country) country.cars = country.cars.filter((c) => { if (Math.abs(c.d - country.loc.along) < 140) { country._release(c); return false; } return true; });
-    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); toast('WEITER GEHT\'S', 'Wagen repariert', 'good'); return; }
+    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Wagen repariert', 'good'); return; }
   const { rd, h } = roadHeading();
   let x; if (rd) { const lo = rd.kind === 'land' ? 2.2 : rd.kind === 'kreis' ? 1.75 : 0, xc = rd.xAt(veh.s); x = rd.kind === 'area' ? clamp(veh.x, xc - rd.hwAt(veh.s) + 2, xc + rd.hwAt(veh.s) - 2) : xc + lo; }
   else x = LANES.reduce((b, l) => (Math.abs(l - veh.x) < Math.abs(b - veh.x) ? l : b), LANES[1]);
@@ -639,7 +640,7 @@ function revive() {
   for (const c of [...traffic.cars]) if (Math.abs(c.s - veh.s) < 140) { traffic._release(c); traffic.cars.splice(traffic.cars.indexOf(c), 1); }
   world.obstacles = world.obstacles.filter((o) => o.rock || Math.abs(o.s - veh.s) > 60 || Math.abs(o.x - veh.x) > 6);
   run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode();
-  toast('WEITER GEHT\'S', 'Wagen repariert · Polizei abgeschüttelt', 'good');
+  loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Wagen repariert · Polizei abgeschüttelt', 'good');
 }
 
 let booted = false;
@@ -655,6 +656,7 @@ addEventListener('pointerdown', boot);
 function fmtSpeed(ms) { return Math.round(ms * (settings.units === 'mph' ? 2.23694 : 3.6)); }
 
 function gameOver() {
+  saveDents();
   if (!veh.spec.loaner && !veh.spec.special && veh.damage > 2) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(0.9, Math.max(settings.dmg[veh.spec.id] || 0, (settings.dmg[veh.spec.id] || 0) + veh.damage / 100 * 0.5)); }
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
   $('o-kicker').textContent = t(run.end || 'TOTALSCHADEN');
@@ -807,7 +809,7 @@ function physics(dt, driving) {
     const hw = walls(veh, (s) => world.bounds(s, veh.x), 0.2, 0.35);
     if (hw && hw.j > 0) {
       const dv = hw.j / veh.m;
-      if (dv > 0.6) hurt(dv, 'wall');
+      if (dv > 0.6) { hurt(dv, 'wall'); dentAt(hw.p[0], hw.p[1], dv); }
       veh.scrape = Math.min(1, veh.speed / 25);
       if (Math.random() < 0.5) fx.spark(hw.p[0], 0.35, hw.p[1], veh.vx, veh.vs, 2);
       if (dv > 4) { audio.crash(clamp(dv / 15, 0.2, 1)); haptic(Math.round(20 + dv * 6)); fx.debris(hw.p[0], 0.5, hw.p[1], veh.vx, veh.vs, 4, PAINT()); shake = Math.max(shake, clamp(dv / 25, 0.1, 0.5)); }
@@ -825,17 +827,18 @@ function physics(dt, driving) {
       if (Math.abs(o.s - veh.s) > 14 || Math.abs(o.x - veh.x) > 10) continue;
       const hit = sat(veh, o); if (!hit) continue;
       const j = resolve(veh, o, hit, 0.1, 0.4);
-      if (j > 0) { const dv = j / veh.m; hurt(dv, 'obstacle'); if (dv > 2) { audio.crash(clamp(dv / 15, 0.3, 1)); fx.debris(hit.p[0], 0.6, hit.p[1], veh.vx, veh.vs, 6, PAINT()); shake = Math.max(shake, 0.3); } }
+      if (j > 0) { const dv = j / veh.m; hurt(dv, 'obstacle'); dentAt(hit.p[0], hit.p[1], dv); if (dv > 2) { audio.crash(clamp(dv / 15, 0.3, 1)); fx.debris(hit.p[0], 0.6, hit.p[1], veh.vx, veh.vs, 6, PAINT()); shake = Math.max(shake, 0.3); } }
     }
   }
   // rollover events
   for (const e of veh.events) {
     if (e.type === 'tip') { audio.crash(0.3); shake = Math.max(shake, 0.25); haptic(60); }
     if (e.type === 'land') { audio.impact(e.strength); hurt(2.5 + e.strength * 3, 'land'); shake = Math.max(shake, 0.35); haptic(80); toast('GLÜCK GEHABT', 'Back on four wheels', 'good'); }
-    if (e.type === 'roll') { endRun('ÜBERSCHLAG'); toast('ÜBERSCHLAG!', '', 'bad'); audio.crash(1); audio.glass(); shake = 0.6; }
+    if (e.type === 'roll') { roofDent(1); endRun('ÜBERSCHLAG'); toast('ÜBERSCHLAG!', '', 'bad'); audio.crash(1); audio.glass(); shake = 0.6; }
+    if (e.type === 'impact' && e.strength > 0.3) roofDent(Math.min(1, e.strength));
     if (e.type === 'impact') { audio.impact(e.strength); haptic(Math.round(30 + e.strength * 80)); fx.debris(veh.x, 0.4, veh.s, veh.vx, veh.vs, 3 + (e.strength * 8 | 0), PAINT()); fx.puff(veh.x, 0.3, veh.s, veh.vx, veh.vs, 3, false, 2); shake = Math.max(shake, e.strength * 0.5); if (e.strength > 0.5) audio.glass(); }
   }
-  veh.events.length = 0;
+  veh.events.length = 0; flushDents(dt);
 }
 const cenv = { mu: null, base: 1, assist: true, canRoll: true, land: true, drag: null, grade: null };
 // snow chains: no throttle above 50 km/h; say so once when they go on.
@@ -874,13 +877,13 @@ function coursePhysics(dt, driving) {
     const hw = c.walls(veh);
     if (hw && hw.j > 0) {
       const dv = hw.j / veh.m;
-      if (dv > 0.6) hurt(dv * (gameMode === 'track' ? 0.75 : 1), 'wall');
+      if (dv > 0.6) { hurt(dv * (gameMode === 'track' ? 0.75 : 1), 'wall'); dentAt(hw.p[0], hw.p[1], dv); }
       veh.scrape = Math.min(1, veh.speed / 25);
       if (Math.random() < 0.5) fx.spark(hw.p[0], 0.35, hw.p[1], veh.vx, veh.vs, 2);
       if (dv > 4) { audio.crash(clamp(dv / 15, 0.2, 1)); haptic(Math.round(20 + dv * 6)); fx.debris(hw.p[0], 0.5, hw.p[1], veh.vx, veh.vs, 4, PAINT()); shake = Math.max(shake, clamp(dv / 25, 0.1, 0.5)); }
     }
     c.collide(veh, (o, j, pre) => {
-      const dv = j / veh.m; if (gameMode === 'track') { if (dv > 1.5) hurt(dv * 0.5, 'car', pre * KMH < 120 ? 60 : 100); } else hurt(dv, 'car', pre * KMH < 150 ? 88 : 100);
+      const dv = j / veh.m; dentAt((veh.x + o.x) / 2, (veh.s + o.s) / 2, dv); if (gameMode === 'track') { if (dv > 1.5) hurt(dv * 0.5, 'car', pre * KMH < 120 ? 60 : 100); } else hurt(dv, 'car', pre * KMH < 150 ? 88 : 100);
       const strength = clamp(dv / 12, 0.15, 1);
       if (performance.now() - run.lastHit > 180) { audio.crash(strength); if (strength > 0.4) audio.glass(); run.lastHit = performance.now(); haptic(Math.round(25 + strength * 90)); }
       fx.debris(veh.x, 0.6, veh.s, veh.vx, veh.vs, 2 + (strength * 8 | 0), PAINT()); shake = Math.max(shake, strength * 0.4); run.combo = 0;
@@ -888,11 +891,39 @@ function coursePhysics(dt, driving) {
   }
   for (const e of veh.events) {
     if (e.type === 'land') { audio.impact(e.strength); hurt(2.5 + e.strength * 3, 'land'); shake = Math.max(shake, 0.35); haptic(80); }
-    if (e.type === 'roll') { endRun('ÜBERSCHLAG'); audio.crash(1); audio.glass(); shake = 0.6; }
+    if (e.type === 'roll') { roofDent(1); endRun('ÜBERSCHLAG'); audio.crash(1); audio.glass(); shake = 0.6; }
+    if (e.type === 'impact' && e.strength > 0.3) roofDent(Math.min(1, e.strength));
     if (e.type === 'impact') { audio.impact(e.strength); haptic(Math.round(30 + e.strength * 80)); shake = Math.max(shake, e.strength * 0.5); }
   }
-  veh.events.length = 0;
+  veh.events.length = 0; flushDents(dt);
 }
+// dents where the car was hit: the contact point in car space, pushed in along the face it hit.
+// the strongest hit of each frame is kept and applied once (a scrape along a rail does not stack up dents)
+let dentQ = null, dentCool = 0;
+function dentAt(px, ps, dv, py = 0.5) {
+  if (dv < 1.2 || !carMesh?.userData?.dent) return;
+  const D = carMesh.userData.dent, dx = px - veh.x, ds = ps - veh.s, c = Math.cos(veh.psi), sn = Math.sin(veh.psi);
+  const fwd = ds * c + dx * sn, right = dx * c - ds * sn;
+  const x = clamp(right, -D.W / 2, D.W / 2), z = clamp(-fwd, -D.L / 2, D.L / 2);
+  const fz = Math.abs(z) / (D.L / 2), fx_ = Math.abs(x) / (D.W / 2), end = fz > 0.86 ? 1 : 0, side = fx_ > 0.8 ? 1 : 0;
+  let nx = -Math.sign(x) * (side || !end ? 1 : 0.5), nz = -Math.sign(z) * (end ? 1 : 0);
+  if (!end && !side) nx = -Math.sign(x || 1);
+  const m = Math.hypot(nx, nz) || 1, s = clamp((dv - 1) / 10, 0.05, 1);
+  if (!dentQ || s > dentQ.s) dentQ = { p: { x, y: Math.min(py, D.H * 0.8), z }, n: { x: nx / m, y: 0, z: nz / m }, s };
+}
+function roofDent(s) { const D = carMesh?.userData?.dent; if (D) dentQ = { p: { x: (Math.random() - 0.5) * D.W * 0.4, y: D.H, z: (Math.random() - 0.5) * D.L * 0.3 }, n: { x: 0, y: -1, z: 0 }, s }; }
+function flushDents(dt) {
+  dentCool -= dt; if (!dentQ) return;
+  if (dentCool <= 0 || dentQ.s > 0.5) { dentCar(carMesh, dentQ.p, dentQ.n, dentQ.s); dentCool = 0.3; saveDents(); save(); }
+  dentQ = null;
+  // a pushed-in front corner knocks the tracking out: the car pulls to that side
+  const P = carMesh.userData.dent.U.uDent.value, N = carMesh.userData.dent.U.uDDir.value; let pull = 0;
+  for (let i = 0; i < P.length; i++) if (P[i].w > 0.3 && P[i].z < -carMesh.userData.dent.L * 0.3) pull += Math.sign(P[i].x) * (P[i].w - 0.3) * Math.abs(N[i].z > 0 ? 1 : 0.6);
+  veh.pull = clamp(pull * 0.05, -0.08, 0.08);
+}
+function saveDents() { if (veh.spec.loaner || veh.spec.special || !carMesh?.userData?.dent) return; (settings.dents ||= {})[veh.spec.id] = getDents(carMesh); }
+let runDents = [];
+function loadDents(fresh) { if (!carMesh?.userData?.dent) return; setDents(carMesh, fresh ? runDents : veh.spec.loaner || veh.spec.special ? [] : settings.dents?.[veh.spec.id] || []); veh.pull = 0; }
 function hurt(dv, what, cap = 100) {
   if (variant === 'drift' && dv > 1) drift.fail();
   if (variant === 'drift') dv *= 0.6;   // sliding means scraping walls now and then: the car takes it better here
@@ -903,7 +934,7 @@ function hurt(dv, what, cap = 100) {
   if (veh.damage >= 100 && !veh.wrecked) { veh.wrecked = true; endRun('TOTALSCHADEN'); audio.crash(1); audio.glass(); shake = 0.5; toast('TOTALSCHADEN', '', 'bad'); fx.puff(veh.x, 0.9, veh.s, 0, veh.vs, 8, true, 1.8); }
 }
 function carHit(c, j, hit, pre) {
-  const dv = j / veh.m, dvc = j / c.m;
+  const dv = j / veh.m, dvc = j / c.m; dentAt(hit.p[0], hit.p[1], dv);
   // below 150 km/h, or when both cars were going about the same speed, a car-to-car hit dents and smokes but never writes the car off
   const hostile = c.police && (police.phase === 'chase' || police.phase === 'hunt');
   if (hostile) hurt(dv * (c.kind === 'swat' ? 1.5 : 1.2), 'car', 100);
@@ -1419,11 +1450,12 @@ function updateGarageUI() {
   // body shop: dents and cracked glass stay on the car until they are repaired here
   { const dm = settings.dmg?.[s.id] || 0, price = Math.max(100, Math.round(dm * 4000 / 10) * 10), b = document.createElement('button'); b.className = 'tune';
     b.innerHTML = `<b>${t('BODY SHOP')}</b><i data-noi18n>${t('BODY')} ${Math.round((1 - dm) * 100)}%</i><small data-noi18n>${dm < 0.02 ? t('as new') : euro(price)}</small>`;
-    b.onclick = () => { if (dm < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.dmg[s.id] = 0; save(); toast('REPAIRED', s.name, 'good'); audio.click(); updateGarageUI(); };
+    b.onclick = () => { if (dm < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.dmg[s.id] = 0; if (settings.dents) delete settings.dents[s.id]; if (s.id === veh.spec.id) loadDents(); save(); toast('REPAIRED', s.name, 'good'); audio.click(); updateGarageUI(); };
     tb.appendChild(b); }
 }
 // visible damage: this run's knocks on top of what is still unrepaired
-function showDamage() { const u = carMesh?.userData?.dmg; if (!u) return; const keep = veh.spec.loaner ? 0 : settings.dmg?.[veh.spec.id] || 0; u.value = Math.min(1, Math.max(keep, mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? veh.damage / 100 : 0)); }
+function showDamage() { const u = carMesh?.userData?.dmg; if (!u) return;
+  if (mode === 'play' && veh.damage > 55 && !veh.spec.special && Math.random() < 0.12 + (veh.damage - 55) / 200) { const f = veh.L * 0.32; fx.puff(veh.x + Math.sin(veh.psi) * f, 0.95, veh.s + Math.cos(veh.psi) * f, veh.vx * 0.9, veh.vs * 0.9, 1, veh.damage > 80, 0.8); }   // a holed radiator steams from under the bonnet const keep = veh.spec.loaner ? 0 : settings.dmg?.[veh.spec.id] || 0; u.value = Math.min(1, Math.max(keep, mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? veh.damage / 100 : 0)); }
 $('g-drive').onclick = () => { boot(); const s = veh.spec;
   if (career.owns(s.id)) { go('play'); return; }
   if (career.buyCar(s.id)) { toast('Unlocked!', s.name, 'good'); audio.bonus(); updateGarageUI(); if (career.st.owned.length >= 8) games.unlock('collector'); }

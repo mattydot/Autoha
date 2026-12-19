@@ -264,6 +264,7 @@ export class Vehicle {
       // hands-off in a slide: catch it with opposite lock, like a driver would
       target = clamp(beta * 0.9 - this.r * 0.08, -0.3, 0.3);
     }
+    if (this.pull && !this.driftFeel) target += this.pull * dmax * Math.min(1, au / 15);   // a bent front corner: the car pulls to that side
     const rate = h * Math.max(dmax, Math.abs(target)) / ((0.15 - 0.08 * low) * (spec.steerLag ?? 1));   // heavy cars turn the wheels in more slowly
     this.delta += clamp(target - this.delta, -rate, rate);
 
