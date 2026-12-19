@@ -232,6 +232,7 @@ export class Vehicle {
     const thr = this.shiftT > 0 || this.limiter ? 0 : inp.throttle;
     let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6, this.manual ? this.slipV || 0 : 0) : 0;
     if (inp.throttle < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);          // engine braking
+    else if (this.nos && Fdrive > 0) Fdrive *= 1 + this.nos;                          // nitrous
     this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
 
     // axle loads: weight, longitudinal load transfer, downforce

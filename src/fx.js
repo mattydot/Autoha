@@ -108,6 +108,13 @@ export class Fx {
       size: hot ? 0.16 : 0.22 + Math.random() * 0.2, life: 0.06 + Math.random() * 0.1, a: 1, r: hot ? 0.5 : 1, g: hot ? 0.6 : 0.45 + Math.random() * 0.25, b: hot ? 1 : 0.08 }); }
   }
 
+  // nitrous: a long blue cone out of the exhaust
+  nos(x, y, s, vx, vs) {
+    if (this.ground) y += this.ground(x, s);
+    for (let k = 0; k < 3; k++) this.sparks.emit({ x, y, s, vx: vx * 0.95 + (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.4, vs: vs - 6 - Math.random() * 7,
+      size: 0.14 + Math.random() * 0.12, life: 0.05 + Math.random() * 0.08, a: 1, r: 0.35 + Math.random() * 0.2, g: 0.55 + Math.random() * 0.2, b: 1 });
+  }
+
   update(dt) {
     let any = false;
     for (let i = 0; i < this.nDeb; i++) {

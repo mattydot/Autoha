@@ -4,7 +4,7 @@ export const isTouch = (matchMedia('(pointer: coarse)').matches || navigator.max
 
 export class TouchControls {
   constructor(root, onAction) {
-    this.root = root; this.state = { left: false, right: false, gas: false, brake: false };
+    this.root = root; this.state = { left: false, right: false, gas: false, brake: false, nos: false };
     this.mode = 'buttons'; this.autoGas = true; this.tilt = 0; this.tiltZero = 0; this._raw = 0; this.hasTilt = false;
     // hold buttons: each finger is tracked on its own, and a thumb can slide from one steer button to the other
     const held = new Map();   // pointerId -> key

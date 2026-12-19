@@ -35,6 +35,7 @@
     <div class="gear"><span id="h-gear">1</span></div>
     <div class="speed"><span id="h-speed">0</span><small id="h-unit">km/h</small></div>
     <div class="rpm"><i id="h-rpm"></i></div>
+    <div id="h-nos" class="nosbar hidden"><b>N₂O</b><u><i id="h-nos-bar"></i></u></div>
   </div>
   <div id="radio-pop" class="radio-pop"><i class="ant"></i><b id="rp-station"></b><span id="rp-track"></span></div>
   <div id="h-police" class="police hidden"><i class="lights"></i><b>POLIZEI</b><span id="h-police-t"></span><u><i id="h-police-bar"></i></u></div>
@@ -43,6 +44,7 @@
   <canvas id="h-map" class="minimap hidden"></canvas>
   <div id="h-race" class="race hidden"><b id="h-race-a"></b><span id="h-race-b"></span><span id="h-race-c"></span></div>
   <div id="h-lights" class="lights5 hidden"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="h-tree" class="tree hidden"><i></i><i></i><i></i><i class="g"></i></div>
   <div id="h-dmeter" class="dmeter hidden"><svg viewBox="0 0 120 66"><path class="arc" d="M 10.0 60.0 A 50 50 0 0 1 110.0 60.0"/><path class="band" d="M 16.7 35.0 A 50 50 0 0 1 38.9 14.7"/><path class="band" d="M 81.1 14.7 A 50 50 0 0 1 103.3 35.0"/><line id="h-dneedle" x1="60" y1="60" x2="60" y2="16"/><circle cx="60" cy="60" r="4"/></svg><b id="h-dangle">0°</b><span id="h-dhint"></span></div>
   <div id="h-slip" class="slip hidden">SLIDE</div>
   <div id="toasts"></div>
@@ -66,7 +68,7 @@
   <nav class="menu">
     <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · open road</small></button>
     <div class="row modes"><button data-go="tracks" class="grow">RACE<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>13 modes</small></button></div>
-    <div class="row modes"><button data-go="career" class="grow career-btn">CAREER<small>Map · clubs</small></button><button data-go="garage" class="grow">GARAGE<small id="m-car">—</small></button></div>
+    <div class="row modes"><button data-go="career" class="grow career-btn">CAREER<small>Map · clubs</small></button><button data-go="street" class="grow street-btn">STREET<small id="m-rep">Night races</small></button><button data-go="garage" class="grow">GARAGE<small id="m-car">—</small></button></div>
     <button data-go="advent" class="xmas-only advent-btn">🎄 ADVENT CALENDAR<small id="m-advent">A door a day until the 24th</small></button>
     <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
     <button data-go="settings">SETTINGS<small>Audio · graphics</small></button>
@@ -96,6 +98,21 @@
       <button data-go="play" data-mode="land" data-variant="drift" data-sub="week"><b>🏆 DRIFT STAGE</b><small>This week's 3 km drift stage, no traffic. Beat your ghost's score, share it as a code.</small><i id="md-dweek"></i></button>
       <button data-go="play" data-mode="autobahn" data-variant="daily"><b>📅 DAILY RUN</b><small>Today's car, weather and traffic, the same for everyone. Three minutes, one try.</small><i id="md-daily"></i></button>
     </div>
+    <nav class="menu small"><button data-go="main">BACK</button></nav></div>
+</section>
+
+<!-- ============ STREET ============ -->
+<section id="s-street" class="screen center hidden">
+  <div class="panel modespanel streetpanel"><div class="tiny">STREET RACING · AFTER DARK</div><h2>Street</h2>
+    <div class="rep"><b id="st-rep" data-noi18n>NOBODY</b><u><i id="st-repbar"></i></u><small id="st-next" data-noi18n></small></div>
+    <div class="styles"><div class="srow stakes" id="st-stakes"><span>STAKE</span></div></div>
+    <div class="modegrid">
+      <button data-go="play" data-mode="land" data-variant="sprint"><b>🌃 NIGHT SPRINT</b><small>4 km of Landstraße against three rivals, through the traffic. Winner takes the pot.</small><i id="md-sprint"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="battle"><b>⚡ HIGHWAY BATTLE</b><small>Rolling start at 120 on the Autobahn. Pull 400 m clear of your rival to win.</small><i id="md-sbattle"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="drag"><b>🚦 DRAG</b><small>A quarter mile on a closed stretch of Autobahn. Wait for green, nail the launch.</small><i id="md-drag"></i></button>
+      <button id="st-pink" class="pink"><b>📄 PINK SLIP</b><small id="st-pinktxt"></small><i id="md-pink"></i></button>
+    </div>
+    <p class="tiny st-tip">Fit nitrous and neon in the garage · hold SHIFT (or the N₂O button) for a boost</p>
     <nav class="menu small"><button data-go="main">BACK</button></nav></div>
 </section>
 
@@ -261,6 +278,7 @@
 <div id="touch" class="hidden">
   <div class="steer"><button data-t="left" aria-label="Steer left"><i class="arw l"></i></button><button data-t="right" aria-label="Steer right"><i class="arw r"></i></button></div>
   <div class="shifter"><button data-a="up" aria-label="Shift up">▲</button><b id="h-gear2" data-noi18n>1</b><button data-a="down" aria-label="Shift down">▼</button></div>
+  <button data-t="nos" class="nosbtn hidden" aria-label="Nitrous">N₂O</button>
   <div class="pedals"><button data-t="brake" class="brake" aria-label="Brake"><span>BRAKE</span></button><button data-t="gas" class="gas" aria-label="Accelerate"><span>GAS</span></button></div>
   <div class="actions">
     <button data-a="pause" aria-label="Pause"><i class="ic-pause"></i></button>
