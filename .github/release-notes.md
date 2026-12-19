@@ -1,5 +1,9 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.21.0**
+
+- **The city is gone**: the open-world city and the modes that ran in it (Taxi, Free roam, Street race and the Gift run) have been removed, along with the city's Christmas decorations, taxi missions and taxi stars. The Berlin career event is now the **Berliner Ring**, a free run on the Autobahn. Hitchhikers on the country roads, villages and small towns stay.
+
 **New in 1.20.1**
 
 - Fixed the black box / black screen that could appear on PCs: one over-bright or broken pixel was being smeared by the glow effect across the screen. If the graphics driver resets, the game now reloads instead of staying black.

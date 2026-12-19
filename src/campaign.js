@@ -22,7 +22,7 @@ export const EVENTS = [
   { id: 'hh', city: 'Hamburg', lon: 9.99, lat: 53.55, name: 'Harbour Sprint', mode: 'autobahn', variant: '', goal: 9000, need: 0, pay: 800, text: 'Open Autobahn out of Hamburg. Score {g} points.' },
   { id: 'hb', city: 'Bremen', lon: 8.8, lat: 53.08, name: 'Freight Run', mode: 'autobahn', variant: 'truck', goal: 4000, need: 0, pay: 800, text: 'Haul a load across the north. Score {g} points in the truck.' },
   { id: 'h', city: 'Hannover', lon: 9.73, lat: 52.37, name: 'Heath Roads', mode: 'land', variant: '', goal: 5000, need: 1, pay: 900, text: 'Country roads south of Hannover. Score {g} points.' },
-  { id: 'b', city: 'Berlin', lon: 13.4, lat: 52.52, name: 'Night Shift', mode: 'land', variant: 'taxi', goal: 3000, need: 2, pay: 1000, text: 'Drive a taxi shift in the big city. Score {g} points.' },
+  { id: 'b', city: 'Berlin', lon: 13.4, lat: 52.52, name: 'Berliner Ring', mode: 'autobahn', variant: '', goal: 12000, need: 2, pay: 1000, text: 'Round the Berliner Ring at full speed. Score {g} points.' },
   { id: 'k', city: 'Köln', lon: 6.96, lat: 50.94, name: 'Rhine Patrol', mode: 'autobahn', variant: 'police', goal: 2800, need: 3, pay: 1000, text: 'Patrol the Autobahn and stop speeders. Score {g} points.' },
   { id: 'ms', city: 'Münster', lon: 7.63, lat: 51.96, name: 'Crew Convoy', mode: 'autobahn', variant: 'convoy', goal: 8000, need: 4, pay: 1100, text: 'Follow the crew leader to the meet. Score {g} points.' },
   { id: 'l', city: 'Leipzig', lon: 12.37, lat: 51.34, name: 'East Bounty', mode: 'autobahn', variant: 'bounty', goal: 4500, need: 5, pay: 1200, text: 'Wanted cars on the A9. Score {g} points.' },
@@ -42,7 +42,7 @@ export const EVENTS = [
 export const CLUBS = [
   { id: 'nord', name: 'NORDLICHT CREW', home: ['hh', 'hb', 'h', 'kiel'], col: 0x6f4cff, hex: '#6f4cff', motto: 'Night runs on the northern Autobahn.' },
   { id: 'rhein', name: 'RHEIN RUNNERS', home: ['k', 'ms', 'f', 'nr', 'dus'], col: 0x1f8cff, hex: '#1f8cff', motto: 'Fast, clean and always on time.' },
-  { id: 'elbe', name: 'ELBE KINGS', home: ['b', 'l', 'dd', 'md'], col: 0x18b06a, hex: '#18b06a', motto: 'Big city, big bounty, big slides.' },
+  { id: 'elbe', name: 'ELBE KINGS', home: ['b', 'l', 'dd', 'md'], col: 0x18b06a, hex: '#18b06a', motto: 'Big rings, big bounty, big slides.' },
   { id: 'alpen', name: 'ALPEN SLIDERS', home: ['s', 'fr', 'n', 'm', 'gap', 'hk', 'bgd', 'ost'], col: 0xff7a1a, hex: '#ff7a1a', motto: 'Mountain passes, sideways.' },
 ];
 // rank by rep; each rank from Member up unlocks something for every car

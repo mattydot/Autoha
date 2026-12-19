@@ -45,7 +45,7 @@ export class GameAudio {
     // drift: a lower, steadier howl than a lock-up screech, its pitch and level following the slip angle
     this.slide = bed('bandpass', 900, 6); { const w2 = ctx.createOscillator(), g2 = ctx.createGain(); w2.frequency.value = 4.3; g2.gain.value = 60; w2.connect(g2).connect(this.slide.f.frequency); w2.start(); }
     { const hum = ctx.createBiquadFilter(); hum.type = 'peaking'; hum.frequency.value = 1900; hum.Q.value = 4; hum.gain.value = 8; this.slide.g.disconnect(); this.slide.g.connect(hum).connect(this.sfxGain); }
-    // the city: a crowd's babble (two voice bands, chopped at a syllable rhythm) and distant traffic rumble
+    // town centres: a crowd's babble (two voice bands, chopped at a syllable rhythm) and distant traffic rumble
     this.city = ctx.createGain(); this.city.gain.value = 0; this.city.connect(this.sfxGain);
     for (const [f, q, rate, depth] of [[650, 2.2, 3.1, 0.55], [1500, 3, 4.7, 0.6], [2600, 4, 6.3, 0.5]]) {
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
@@ -139,17 +139,6 @@ export class GameAudio {
     const d = 0.18 + Math.random() * 0.35, n = Math.random() < 0.4 ? 2 : 1; g.gain.value = 0; for (let k = 0; k < n; k++) { const t0 = t + k * (d + 0.12); g.gain.setTargetAtTime(0.035, t0, 0.01); g.gain.setTargetAtTime(0, t0 + d, 0.02); }
     for (const f of [380 + Math.random() * 60, 470 + Math.random() * 60]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + n * (d + 0.12) + 0.2); }
     g.connect(lp).connect(p).connect(this.sfxGain); }
-  /** taxi radio: squelch, a burst of garbled voice through a small speaker, squelch out */
-  dispatch() {
-    if (!this.ready) return; const ctx = this.ctx, t = ctx.currentTime;
-    this._tone(1750, 0.06, 'square', 0.05); this._burst({ dur: 0.12, type: 'highpass', f0: 3000, f1: 2500, gain: 0.12 });
-    const src = ctx.createBufferSource(); src.buffer = this.noise; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 1.6;
-    const am = ctx.createGain(), g = ctx.createGain(), dur = 1.3 + Math.random() * 0.6; am.gain.value = 0.3; g.gain.setValueAtTime(0, t + 0.12); g.gain.linearRampToValueAtTime(0.16, t + 0.18); g.gain.setValueAtTime(0.16, t + 0.12 + dur); g.gain.linearRampToValueAtTime(0, t + 0.2 + dur);
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.type = 'square'; lfo.frequency.value = 5.5; lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
-    const f2 = ctx.createOscillator(), fg = ctx.createGain(); f2.frequency.value = 2.3; fg.gain.value = 500; f2.connect(fg).connect(bp.frequency);
-    src.connect(bp).connect(am).connect(g).connect(this.sfxGain); src.start(t + 0.12, Math.random() * 2, dur + 0.2); lfo.start(t); lfo.stop(t + dur + 0.4); f2.start(t); f2.stop(t + dur + 0.4);
-    setTimeout(() => { this._tone(1750, 0.05, 'square', 0.04); this._burst({ dur: 0.18, type: 'highpass', f0: 3500, f1: 2000, gain: 0.1 }); }, (dur + 0.25) * 1000);
-  }
   click() { this._tone(880, 0.05, 'triangle', 0.1); }
   bonus() { this._tone(988, 0.09, 'triangle', 0.14); setTimeout(() => this._tone(1319, 0.14, 'triangle', 0.14), 70); }
   tuning() { this._burst({ dur: 0.18, type: 'bandpass', f0: 3000, f1: 800, q: 4, gain: 0.12 }); }

@@ -367,12 +367,11 @@ export class Bounty {
   }
 }
 
-/* ------------------------------ TAXI / HITCHHIKERS ------------------------------ */
-// On the country road. A fare waits at the roadside ahead (a person and a yellow beam): pull up next
-// to them and stop. They name a place a few km on; drive there and stop at the beam. The fare pays
-// for the distance, a bonus for being quick and a tip for a smooth ride (hits, hard braking and big
-// slides cost comfort). Passenger types change the rules a little. In the plain Landstraße mode the
-// same class runs hitchhikers: no clock, no penalty for driving past.
+/* ------------------------------ HITCHHIKERS ------------------------------ */
+// On the country road, now and then a hitchhiker stands at the roadside ahead with a thumb out: pull
+// up next to them and stop. They name a place a few km on; drive there and stop at the beam. The lift
+// pays for the distance, a bonus for being quick and a tip for a smooth ride (hits, hard braking and
+// big slides cost comfort). No clock, no penalty for driving past.
 const FARES = [
   { kind: 'BUSINESS', sub: 'in a hurry', time: 0.8, comfort: 0.6, pay: 1.3 },
   { kind: 'GRANNY', sub: 'nervous passenger', time: 1.5, comfort: 2, pay: 1.1 },
@@ -400,53 +399,13 @@ function person(hitch) {
 }
 function beamOnly() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 40, 20, 1, true), pplMats().beam); b.position.y = 20; g.add(b); g.userData.beam = b; return g; }
 
-const STREETS = ['Hauptstraße', 'Bahnhofstraße', 'Marktplatz', 'Kirchgasse', 'Schillerstraße', 'Goethestraße', 'Lindenallee', 'Rathausplatz', 'Mühlweg', 'Schlossberg'];
-export class Taxi {
+export class Hitchhikers {
   constructor() { this.msgs = []; this.objs = []; this.reset(); }
   reset(country = null, hitch = false) {
     this._clear(); this.C = country; this.hitch = hitch; this.state = 'idle'; this.msgs.length = 0;
     this.clock = 240; this.fares = 0; this.earned = 0; this.best = 0; this.next = hitch ? 900 + Math.random() * 1200 : 0; this.wait = 0; this.comfort = 100; this.fare = null;
   }
-  _clear() { for (const o of this.objs) o.parent?.remove(o); this.objs.length = 0; this.pickup = this.dest = null; this.rt = null; if (this.C?.open) this.C.drawRoute(null); }
-  /* ---- the open-world city: fares anywhere on the grid, turn-by-turn directions ---- */
-  _cput(obj, sp) { obj.position.set(sp.x, 0.15, -sp.s); obj.rotation.y = Math.atan2(sp.fx, -sp.fs) - Math.PI / 2; this.C.group.add(obj); this.objs.push(obj); return { obj, sp }; }
-  _cityUpdate(dt, veh) {
-    const C = this.C, kmh = veh.speed * 3.6; this.clock -= dt;
-    for (const o of this.objs) { const a = o.userData.arm; if (a) a.rotation.z = Math.PI * 0.75 + Math.sin(performance.now() / 180) * 0.35; }
-    const target = this.state === 'seek' ? this.pickup : this.state === 'ride' ? this.dest : null;
-    if (target && ((this.rtT = (this.rtT || 0) - dt) <= 0)) { this.rtT = 0.8; this.rt = C.route(veh, target.sp); C.drawRoute(this.rt); }
-    if (this.state === 'idle') {
-      const sp = C.spot(veh.x, veh.s, 180, 520); if (!sp) return null;
-      this.fare = FARES[(Math.random() * FARES.length) | 0]; this.pickup = this._cput(person(false), sp); this.state = 'seek'; this.wait = 0; this.waitT = 0; this.rtT = 0;
-      this.msgs.push({ title: '📻 DISPATCH · NEW FARE', sub: `${sp.street} ${sp.no} · ${this.fare.kind} · ${this.fare.sub}`, kind: '', radio: true });
-    } else if (this.state === 'seek') {
-      const d = Math.hypot(veh.x - this.pickup.sp.x, veh.s - this.pickup.sp.s); this.waitT += dt;
-      if (this.waitT > 75) { this._clear(); this.state = 'idle'; this.msgs.push({ title: 'FARE CANCELLED', sub: 'they called someone else', kind: 'bad' }); }
-      else if (d < 9 && kmh < 4) { this.wait += dt;
-        if (this.wait > 1) { this.wait = 0; this.pickup.obj.parent?.remove(this.pickup.obj);
-          const sp = C.spot(veh.x, veh.s, 450, 1200); this.dest = this._cput(beamOnly(), sp); this.rt = C.route(veh, sp); C.drawRoute(this.rt); this.rtT = 0.8;
-          const dist = this.rt.len; this.start = 0; this.dist = dist; this.t = 0; this.bumped = false; this.allowed = dist / 11 * this.fare.time + 10; this.comfort = 100; this.lastV = veh.speed; this.state = 'ride';
-          this.msgs.push({ title: 'PASSENGER ON BOARD', sub: `${sp.street} ${sp.no} · ${(dist / 1000).toFixed(1)} km`, kind: 'good' }); } }
-      else this.wait = 0;
-    } else if (this.state === 'ride') {
-      this.t += dt;
-      const brake = (this.lastV - veh.speed) / Math.max(dt, 1e-3); this.lastV = veh.speed;
-      const k = Math.max(0, this.fare.comfort), slide = Math.abs(veh.w) > 2.2 && veh.speed > 8;
-      if (brake > 8 || slide || Math.abs(veh.ay || 0) > 7.5) this.comfort = Math.max(0, this.comfort - dt * 9 * k);
-      if (this.fare.comfort < 0 && (slide || kmh > 80)) this.comfort = Math.min(100, this.comfort + dt * 6);
-      if (Math.hypot(veh.x - this.dest.sp.x, veh.s - this.dest.sp.s) < 11 && kmh < 4) this._drop(1);
-    }
-    return this._cpill();
-  }
-  _cpill() {
-    const clk = ` · ⏱ ${Math.max(0, Math.ceil(this.clock))} s`, ARW = { left: '↰', right: '↱', uturn: '⮌', arrive: '⬆' };
-    const nav = () => { if (!this.rt) return ''; const ins = this.C.instruction(this.rt), m = Math.max(0, Math.round(ins.in / 10) * 10);
-      return ins.turn === 'arrive' ? `${ARW.arrive} ${m < 20 ? 'stop here' : m + ' m'}` : `${ARW[ins.turn]} ${ins.turn === 'uturn' ? 'turn round' : ins.turn} ${m < 15 ? 'now' : 'in ' + m + ' m'}`; };
-    if (this.state === 'seek') return { title: `PICK UP · ${this.fare.kind}`, sub: `${nav()}${clk}`, bar: clamp(this.waitT / 75, 0, 1), kind: '' };
-    if (this.state === 'ride') { const left = Math.ceil(this.allowed - this.t), d = this.rt ? this.rt.len : 0;
-      return { title: `DROP OFF · ${(d / 1000).toFixed(1)} km`, sub: `${nav()} · ${left >= 0 ? left + ' s' : 'late'} · 🙂 ${Math.round(this.comfort)}%${clk}`, bar: clamp(1 - d / this.dist, 0, 1), kind: this.comfort < 40 || left < 0 ? 'bad' : 'good' }; }
-    return { title: `TAXI · ${this.earned.toLocaleString('en')}`, sub: `${this.fares} fares${clk}`, bar: 0, kind: '' };
-  }
+  _clear() { for (const o of this.objs) o.parent?.remove(o); this.objs.length = 0; this.pickup = this.dest = null; }
   _put(obj, d, lat) {
     const C = this.C, P = C.path, i = C._idx(d), v = P.at(i, lat);
     obj.position.copy(v); obj.rotation.y = -P.heading(i) - Math.PI / 2; C.group.add(obj); this.objs.push(obj); return { obj, d, i };
@@ -458,14 +417,12 @@ export class Taxi {
     this.pickup = this._put(person(this.hitch), along + (this.hitch ? 450 : 320 + Math.random() * 280), 4.25 + 1.3);
     if (this.hitch) this.pickup.obj.userData.beam.visible = false;
     this.state = 'seek';
-    // the dispatcher on the radio: where, who, how far
-    if (!this.hitch) this.msgs.push({ title: '📻 DISPATCH · NEW FARE', sub: `${STREETS[(Math.random() * STREETS.length) | 0]} · ${this.fare.kind} · ${this.fare.sub} · ${Math.round(this.pickup.d - along)} m ahead`, kind: '', radio: true });
   }
   /** the player hit something or slid hard: the passenger notices */
   hit(dv) { if (this.state !== 'ride' || dv < 1) return; this.bumped = true; const k = this.fare.comfort; if (k < 0) return; this.comfort = Math.max(0, this.comfort - Math.min(40, dv * 6) * k); if (dv > 3) this.msgs.push({ title: 'HEY!', sub: 'the passenger is not amused', kind: 'bad' }); }
-  get active() { if (this.C?.open) return true; return this.state === 'ride' || this.state === 'seek' && (!this.hitch || this.pickup && this.pickup.d - this.C.loc.along < 300); }
+  get active() { return this.state === 'ride' || this.state === 'seek' && (!this.hitch || this.pickup && this.pickup.d - this.C.loc.along < 300); }
   update(dt, veh) {
-    const C = this.C; if (!C) return null; if (C.open) return this._cityUpdate(dt, veh);
+    const C = this.C; if (!C) return null;
     const along = C.loc.along, lat = C.loc.lat, kmh = veh.speed * 3.6;
     if (!this.hitch) this.clock -= dt;
     for (const o of this.objs) { const a = o.userData.arm; if (a) a.rotation.z = Math.PI * 0.75 + Math.sin(performance.now() / 180) * 0.35; }
