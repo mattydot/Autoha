@@ -43,7 +43,7 @@ export class Police {
     const tail = new THREE.Group(); tail.position.set(0.18, 1.0, 6.3); for (let k = 0; k < 2; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.6, 0.16), dark); bl.rotation.x = k * Math.PI / 2; tail.add(bl); } g.add(tail);
     const lightM = new THREE.MeshBasicMaterial({ color: 0xffffff }); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), lightM); lamp.position.set(0, -1.1, -1.6); g.add(lamp);
     // search light (at night): a spot from the nose onto the car
-    this.spot = new THREE.SpotLight(0xffffff, 0, 180, 0.16, 0.5, 1.2); this.spot.position.set(0, -1.1, -1.6); g.add(this.spot); this.spotTarget = new THREE.Object3D(); frame.add(this.spotTarget); this.spot.target = this.spotTarget;
+    this.spot = new THREE.SpotLight(0xffffff, 0, 180, 0.16, 0.5, 1.2); frame.add(this.spot); this.spotTarget = new THREE.Object3D(); frame.add(this.spotTarget); this.spot.target = this.spotTarget;   // the light sits in the scene, not on the helicopter: the light count must never change (that recompiles every shader)
     g.visible = false; frame.add(g); this.heli = g; this.rotor = rotor; this.tailRotor = tail; this.hp = { x: 0, y: 160, s: 0 };
     this.spikeMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.3, metalness: 0.9 });
   }
@@ -53,10 +53,10 @@ export class Police {
     const tx = player.x + Math.sin(t * 0.33) * 24, ty = this.heliOn ? 34 + Math.sin(t * 0.5) * 4 : 220, ts = player.s + (this.heliOn ? (150 + Math.sin(t * 0.21) * 50) * PACE : 700);   // ahead and low enough to be seen
     const k = Math.min(1, dt * (this.heliOn ? 1.6 : 0.4)); const vx = (tx - P.x) * k / Math.max(dt, 1e-3);
     P.x += (tx - P.x) * k; P.y += (ty - P.y) * k; P.s += (ts - P.s) * k;
-    const show = this.heliOn || P.y < 200; h.visible = show; if (!show) return 0;
+    const show = this.heliOn || P.y < 200; h.visible = show; if (!show) { this.spot.intensity = 0; return 0; }
     h.position.set(P.x, P.y, -P.s); h.rotation.set(-0.12, Math.sin(t * 0.33 + 1.5) * 0.4, clamp(-vx * 0.02, -0.3, 0.3));
     this.rotor.rotation.y += dt * 38; this.tailRotor.rotation.x += dt * 60;
-    this.spot.intensity = this.heliOn ? night * 4000 : 0; this.spotTarget.position.set(player.x, 0, -player.s);
+    this.spot.intensity = this.heliOn ? night * 4000 : 0; this.spotTarget.position.set(player.x, 0, -player.s); this.spot.position.set(P.x, P.y - 1.1, -P.s - 1.6);
     const d = Math.hypot(P.x - player.x, P.y, (P.s - player.s) / PACE); return clamp(1.4 - d / 120, 0, 1);
   }
   // Nagelsperre: a spiked strip across the player's road, a few hundred metres ahead

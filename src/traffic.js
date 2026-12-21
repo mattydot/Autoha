@@ -21,7 +21,13 @@ export class Traffic {
     this.world = world; this.factory = new TrafficFactory(); world.factory = this.factory;
     this.cars = []; this.oncoming = []; this.pool = {}; this.density = 1; this.police = null;
     this.spawnT = 0;
-    for (const k of [...TRAFFIC_KINDS, 'truck', 'tractor', ...new Set(FAST), 'police', 'swat']) this.factory._template(k);
+    // the everyday kinds now; the rest later in the gaps between frames (or the moment one is needed)
+    this.warmQ = [...new Set([...TRAFFIC_KINDS, 'truck', 'tractor', ...FAST, 'police', 'swat'])];
+    for (const k of ['hatch', 'sedan', 'truck']) this.factory._template(k);
+  }
+  warmLater() {
+    const step = () => { const k = this.warmQ.shift(); if (!k) return; this.factory._template(k); setTimeout(step, 30); };
+    setTimeout(step, 300);
   }
   _get(kind) {
     const p = this.pool[kind] || (this.pool[kind] = []);

@@ -15,6 +15,19 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
 <body>
+<div id="bootscr"><div class="bt-box"><div class="bt-title">AUTOBAHN <b>RUSH</b></div><div class="bt-bar"><i id="bt-fill"></i></div><div id="bt-msg">Loading</div></div></div>
+<style>
+#bootscr { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 120%, #1a2433 0%, #05070a 65%); color: #e8ecf2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity 0.4s; }
+#bootscr.done { opacity: 0; pointer-events: none; }
+#bootscr .bt-box { width: min(360px, 76vw); text-align: center; }
+#bootscr .bt-title { font-size: 26px; font-weight: 800; letter-spacing: 0.14em; margin-bottom: 22px; }
+#bootscr .bt-title b { color: #ffcc00; }
+#bootscr .bt-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+#bootscr #bt-fill { display: block; height: 100%; width: 6%; border-radius: 3px; background: linear-gradient(90deg, #ffb000, #ffdd55); transition: width 0.35s ease-out; animation: btgrow 6s ease-out forwards; }
+@keyframes btgrow { to { width: 18%; } }
+#bootscr #bt-msg { margin-top: 12px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a94a3; }
+</style>
+<script>addEventListener('error', (e) => { const m = document.getElementById('bt-msg'); if (m && document.getElementById('bootscr')) { m.textContent = 'Could not start: ' + (e.message || 'error') + ' (tap to reload)'; m.parentNode.onclick = () => location.reload(); } });</script>
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="speedvig"></div>

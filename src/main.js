@@ -115,9 +115,29 @@ function setupQuality() {
 addEventListener('resize', setupQuality);
 
 /* ------------------------------ world ------------------------------ */
+// Compile every shader the game can need (all pools, effects, rain, nitrous, the far stand-ins) while the
+// loading bar is up, so nothing stutters the first time it appears. Hidden things are shown just for this.
+async function warmShaders() {
+  const done = world.land.warmup(), hidden = [], samples = ['hatch', 'truck'].map((k) => { const c = traffic.factory.create(k); scene.add(c); return [k, c]; });
+  const house = world.land.village.house(); scene.add(house);   // its far version too
+  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { try { renderer.compile(scene, camera); } catch { /* ignore */ } }
+  for (const o of hidden) o.visible = false; done();
+  scene.remove(house);
+  for (const [k, c] of samples) { scene.remove(c); c.visible = false; (traffic.pool[k] || (traffic.pool[k] = [])).push(c); }   // the sample cars join the traffic pool
+}
+// start-up: the loading bar in index.html shows each step (a frame is let through between them so it moves)
+function bootStep(p, msg) {
+  const f = document.getElementById('bt-fill'), m = document.getElementById('bt-msg');
+  if (f) { f.style.animation = 'none'; f.style.width = Math.round(p * 100) + '%'; } if (m && msg) m.textContent = msg;
+  return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+}
+await bootStep(0.2, 'Sky and weather');
 const sky = new Sky(scene, renderer);
 const fireworks = new Fireworks(scene);
+await bootStep(0.3, 'Building the Autobahn');
 const world = new World(scene);
+await bootStep(0.5, 'Traffic');
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
 const events = new AutobahnEvents(traffic);
@@ -128,6 +148,7 @@ const CARGO = ['Autoteile', 'Bier', 'Möbel', 'Elektronik', 'Holz', 'Lebensmitte
 const audio = new GameAudio();
 const cockpit = new Cockpit();
 const fx = new Fx(world);
+await bootStep(0.6, 'Race tracks');
 // the other game modes: race tracks and the endless Landstraße ("courses": roads that go anywhere)
 const track = new Track(scene, traffic.factory);
 const minimap = new MiniMap($('h-map')), ghost = new Ghost(scene, traffic.factory);
@@ -2001,8 +2022,11 @@ function render() {
   if (dshot.want) { dshot.want = false; dshot.pend = grabFrame(dshot.pend && dshot.pend !== dshot.best ? dshot.pend : null); dshot.pendMeta = dshot.pmeta; }
 }
 
+await bootStep(0.7, 'Your car');
 setupQuality(); applyWorldSettings(); applyControls(); checkOrientation(); setCar(settings.car); updateMainUI(); updateMusicUI();
-{ const done = world.land.warmup(); try { renderer.compile(scene, camera); } catch {} done(); }   // compile the country-road shaders now, not mid-drive
+await bootStep(0.8, 'Preparing the graphics');
+police._build(world.frame);   // its search light exists from the start, so the light count never changes in play
+await warmShaders();
 // offline play and installing as an app (needs http(s), not file://)
 const nativeApp = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.App : null;
 if (!nativeApp && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -2021,3 +2045,6 @@ sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
   get mode() { return mode; }, duel, sprint, battle, drag, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
+bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } });
+// traffic models not needed on the menu are built in the gaps between frames
+traffic.warmLater();
