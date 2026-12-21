@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Path, courseMats, canvasTex, forest, courseWalls, rng, clamp, lerp } from './course.js';
 import { sat, resolve } from './physics.js';
 import { placeSign, bake } from './village.js';
-import { EVERYDAY, setFar } from './cars.js';
+import { EVERYDAY, setFar, LOD, lodFor } from './cars.js';
 
 const STEP = 4, KMH = 3.6;
 let HW = 4.25, LANE = 1.85;   // the Drift run widens the road (Country.wide)
@@ -388,7 +388,7 @@ export class Country {
       }
       const m = c.mesh, u = m.userData; m.position.set(c.x, c.h, -c.s); m.rotation.y = -c.psi;
       const spin = c.v * dt / u.wheelR; for (const w of u.wheels) w.rotation.z -= spin;
-      u.tail.emissiveIntensity = c.brake || c.crashed ? 6 : 0.3; setFar(m, Math.abs(c.d - here) > 120);
+      u.tail.emissiveIntensity = c.brake || c.crashed ? 6 : 0.3; lodFor(m, Math.abs(c.d - here));
     }
     this.cars = this.cars.filter((c) => { if (c.done || Math.abs(c.d - here) > 1000 || (c.dir < 0 && c.d < here - 300) || (c.dir > 0 && c.d < here - 400) || c.d < 0) { this._release(c); return false; } return true; });
   }

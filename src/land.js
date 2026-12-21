@@ -11,7 +11,7 @@
 // in the same road coordinates: x lateral (+ right), s along the Autobahn.
 // Scenery lives in world.frame like everything else (x, y, z = -s).
 import * as THREE from 'three';
-import { Village, placeSign } from './village.js';
+import { Village, placeSign, bake } from './village.js';
 
 const STEP = 2;                          // centre-line sample spacing (m)
 // The road network is planned much further ahead than scenery is placed, so every side road, ramp and
@@ -191,6 +191,8 @@ class Road {
   trim(sMin) { const n = Math.floor((sMin - this.s0) / STEP); if (n > 200 && n < this.xs.length - 4) { this.xs.splice(0, n); this.s0 += n * STEP; } }
 }
 
+// instanced pools draw only up to the highest slot in use (an empty pool costs nothing)
+function liveSet(i, M) { if (i >= this.count) this.count = Math.min(i + 1, this.userData.cap); return THREE.InstancedMesh.prototype.setMatrixAt.call(this, i, M); }
 export class Land {
   constructor(world) {
     this.world = world; this.frame = world.frame;
@@ -223,7 +225,7 @@ export class Land {
 
   /* ----------------------------- setup ----------------------------- */
   _scenery() {
-    const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) m.setMatrixAt(i, Z); this.frame.add(m); m.userData.i = 0; return m; };
+    const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.userData.cap = n; m.setMatrixAt = liveSet; const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) m.setMatrixAt(i, Z); this.frame.add(m); m.userData.i = 0; m.count = 0; return m; };
     // fence posts, roadside posts (Leitpfosten), trees, fields
     this.posts = inst(new THREE.BoxGeometry(0.1, 1.6, 0.1).translate(0, 0.8, 0), this.mats.wood, 9000);
     const W = this.world.m;
@@ -267,11 +269,11 @@ export class Land {
     this.stands = pool(14, () => { const g = new THREE.Group();
       for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { const l = B(0.14, 4.4, 0.14, wood2, x * 1.1, 2.2, z * 1.1); l.rotation.z = -x * 0.06; l.rotation.x = z * 0.06; g.add(l); }
       g.add(B(1.9, 1.5, 1.9, wood2, 0, 4.9, 0)); g.add(B(2.2, 0.12, 2.2, new THREE.MeshLambertMaterial({ color: 0x3a3030 }), 0, 5.75, 0)); g.add(B(1.2, 0.45, 0.06, W.dark, 0, 5.1, 0.96));
-      const lad = B(0.5, 4.6, 0.08, wood2, 0, 2.3, 1.6); lad.rotation.x = -0.3; g.add(lad); return g; });
+      const lad = B(0.5, 4.6, 0.08, wood2, 0, 2.3, 1.6); lad.rotation.x = -0.3; g.add(lad); return bake(g); });
     this.lakes = pool(5, () => { const g = new THREE.Group(); const w = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), this.mats.lake); w.position.y = 0.03; g.add(w);
       const shore = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7a6a50 })); shore.position.y = 0.025; g.add(shore);
       for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28 + Math.random() * 0.2, reed = B(0.05, 1, 0.05, new THREE.MeshLambertMaterial({ color: 0x6a7a3a })); reed.position.set(Math.cos(a) * 1.04, 0.5, Math.sin(a) * 1.04); g.add(reed); }
-      return g; });
+      return bake(g); });
     // farmhouses, barns, silos
     const roofMats = [0x8a3a26, 0x6a2a1c, 0x3a3c40, 0x9a4a2a].map((c) => this.world._snowy(new THREE.MeshLambertMaterial({ color: c }), 0.95));
     const wallMats = [0xf2ede2, 0xe8dcc4, 0xf4f1ea, 0xd9cfb8].map((c) => new THREE.MeshLambertMaterial({ color: c }));
@@ -291,7 +293,7 @@ export class Land {
           g.add(B(1.1, 2.1, 0.1, woodMat, -4.4, 1.05, d / 2 + 0.03)); g.add(B(0.8, 1.8, 0.8, roofMats[i % 4], 2.5, h + 2.6, 0)); }
         else { g.add(B(4.4, 3.8, 0.1, new THREE.MeshLambertMaterial({ color: 0x4a3020 }), 0, 1.9, d / 2 + 0.04)); }
       }
-      return g; });
+      return bake(g); });
   }
 
   reset() {
@@ -299,7 +301,7 @@ export class Land {
     for (const o of this.vObjs || []) this.frame.remove(o);
     this.roads = []; this.junctions = []; this.signQueue = []; this.gaps = []; this.patches = []; this.rockList = []; this.towns = []; this.vObjs = [];
     for (const o of [...this.signs, ...this.houses, ...this.stands, ...this.lakes]) { o.userData.s = -1e9; o.visible = false; }
-    for (const m of [this.posts, this.leit, this.leitBand, this.tTrunk, this.tCone, this.tBlob, this.fields, this.rocks, this.puddles, this.muds, this.bales, this.lampPole, this.lampHead, this.hedges]) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, Z); m.instanceMatrix.needsUpdate = true; m.userData.i = 0; }
+    for (const m of [this.posts, this.leit, this.leitBand, this.tTrunk, this.tCone, this.tBlob, this.fields, this.rocks, this.puddles, this.muds, this.bales, this.lampPole, this.lampHead, this.hedges]) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, Z); m.instanceMatrix.needsUpdate = true; m.userData.i = 0; m.count = 0; }
     this.exitNo = 60 + ((Math.random() * 6) | 0);
     // the Landstraße: starts well to the right of the Autobahn
     this.L = new Road('land', -BEHIND - 200, 'L'); this.roads.push(this.L);
@@ -446,18 +448,18 @@ export class Land {
     const sc = T.s0 + len * 0.5, thc = Math.atan(L.slope(sc)), xc = L.xAt(sc) - (L.hw + L.verge + 14) / Math.cos(thc);
     if (this.clear(xc, sc, 12)) add(this.village.churchMesh(), xc, sc, -thc + Math.PI / 2);
     for (const rd of [L, st]) for (let s = (rd === L ? T.s0 : st.s0) + 10; s < (rd === L ? T.s1 : st.s1); s += 32) for (const sd of [-1, 1]) {
-      const th = Math.atan(rd.slope(s)), x = rd.xAt(s) + sd * (rd.hw + 1.3) / Math.cos(th), i = this.lampPole.userData.i; this.lampPole.userData.i = this.lampHead.userData.i = (i + 1) % this.lampPole.count;
+      const th = Math.atan(rd.slope(s)), x = rd.xAt(s) + sd * (rd.hw + 1.3) / Math.cos(th), i = this.lampPole.userData.i; this.lampPole.userData.i = this.lampHead.userData.i = (i + 1) % this.lampPole.userData.cap;
       _M.compose(_v.set(x, 0, -s), _q.setFromEuler(_e.set(0, -th + (sd > 0 ? Math.PI : 0), 0)), _sc.set(1, 1, 1)); this.lampPole.setMatrixAt(i, _M); this.lampHead.setMatrixAt(i, _M); }
     this.lampPole.instanceMatrix.needsUpdate = true; this.lampHead.instanceMatrix.needsUpdate = true;
   }
 
   _rock(x, s, sz) {
-    const i = this.rocks.userData.i; this.rocks.userData.i = (i + 1) % this.rocks.count;
+    const i = this.rocks.userData.i; this.rocks.userData.i = (i + 1) % this.rocks.userData.cap;
     this.rocks.setMatrixAt(i, _M.compose(_v.set(x, sz * 0.35, -s), _q.setFromEuler(_e.set(rand(0, 3), rand(0, 3), 0)), _sc.set(sz, sz * 0.7, sz * 1.1))); this.rocks.instanceMatrix.needsUpdate = true;
     this.world.obstacles.push({ x, s, psi: 0, L: sz * 1.6, W: sz * 1.4, vx: 0, vs: 0, r: 0, m: Infinity, I: Infinity, rock: true });
   }
   _patch(x, s, rad, kind) {
-    const m = kind === 'water' ? this.puddles : this.muds, i = m.userData.i; m.userData.i = (i + 1) % m.count;
+    const m = kind === 'water' ? this.puddles : this.muds, i = m.userData.i; m.userData.i = (i + 1) % m.userData.cap;
     m.setMatrixAt(i, _M.compose(_v.set(x, 0, -s), _q.setFromEuler(_e.set(0, rand(0, 3), 0)), _sc.set(rad, 1, rad * rand(0.6, 1)))); m.instanceMatrix.needsUpdate = true;
     this.patches.push({ x, s, r: rad, kind });
   }
@@ -552,10 +554,10 @@ export class Land {
       const other = this.roads.some((o) => o !== r && o.has(s) && Math.abs(x - o.xAt(s)) < o.hwAt(s) + o.verge + 0.5) || x < WALL_R + 2;
       if (other) { pts.push(null); continue; }
       if (r.kind === 'street' || this.townAt(s, r)) {   // in a village: garden hedges instead of the wildlife fence
-        if (Math.round(s / 6) % 1 === 0) { const j = this.hedges.userData.i; this.hedges.userData.i = (j + 1) % this.hedges.count;
+        if (Math.round(s / 6) % 1 === 0) { const j = this.hedges.userData.i; this.hedges.userData.i = (j + 1) % this.hedges.userData.cap;
           this.hedges.setMatrixAt(j, _M.compose(_v.set(x, 0, -s - 3), _q.setFromEuler(_e.set(0, Math.PI / 2 - th, 0)), _sc.set(1, 1, 1))); this.hedges.instanceMatrix.needsUpdate = true; }
         pts.push(null); continue; }
-      const i = this.posts.userData.i; this.posts.userData.i = (i + 1) % this.posts.count;
+      const i = this.posts.userData.i; this.posts.userData.i = (i + 1) % this.posts.userData.cap;
       this.posts.setMatrixAt(i, _M.makeTranslation(x, 0, -s)); pts.push([x, -s]);
     }
     this.posts.instanceMatrix.needsUpdate = true;
@@ -593,7 +595,7 @@ export class Land {
     for (let s = Math.ceil(a / 50) * 50; s < b; s += 50) for (const sd of [-1, 1]) {
       if (r.kind === 'street' || this.townAt(s, r)) continue;
       const th = Math.atan(r.slope(s)), x = r.xAt(s) + sd * (r.hwAt(s) + 0.8) / Math.cos(th); if (x < WALL_R + 1) continue;
-      const i = this.leit.userData.i; this.leit.userData.i = (i + 1) % this.leit.count; _M.makeRotationY(-th).setPosition(x, 0, -s);
+      const i = this.leit.userData.i; this.leit.userData.i = (i + 1) % this.leit.userData.cap; _M.makeRotationY(-th).setPosition(x, 0, -s);
       this.leit.setMatrixAt(i, _M); this.leitBand.setMatrixAt(i, _M);
     }
     this.leit.instanceMatrix.needsUpdate = true; this.leitBand.instanceMatrix.needsUpdate = true;
@@ -614,12 +616,12 @@ export class Land {
       const xL = L.has(s) ? L.xAt(s) : 240, w = rand(70, 200), d = rand(70, 220), x = Math.random() < 0.65 ? xL + rand(20, 360) + w / 2 : rand(40, Math.max(60, xL - 20 - w / 2));
       let ok = true; for (let a = -0.5; a <= 0.5 && ok; a += 0.25) for (let b = -0.5; b <= 0.5; b += 0.25) if (!this.clear(x + a * w, s + b * d, 6)) { ok = false; break; }
       if (!ok) continue;
-      const i = this.fields.userData.i; this.fields.userData.i = (i + 1) % this.fields.count;
+      const i = this.fields.userData.i; this.fields.userData.i = (i + 1) % this.fields.userData.cap;
       this.fields.setMatrixAt(i, _M.compose(_v.set(x, 0, -s), _q.identity(), _sc.set(w, 1, d)));
       const c = pick(['#d8c22a', '#c9b46a', '#5d7f34', '#6b5236', '#7a9a3e', '#a08a52', '#4f6e2c']); this.fields.setColorAt(i, _c.set(c));   // rapeseed, wheat, young crops, ploughed, meadow, stubble
       this.fields.instanceMatrix.needsUpdate = true; this.fields.instanceColor.needsUpdate = true;
       if ((c === '#c9b46a' || c === '#a08a52') && Math.random() < 0.7) for (let k = 0, n = 3 + ((Math.random() * 6) | 0); k < n; k++) {   // round bales on harvested fields
-        const j = this.bales.userData.i; this.bales.userData.i = (j + 1) % this.bales.count;
+        const j = this.bales.userData.i; this.bales.userData.i = (j + 1) % this.bales.userData.cap;
         this.bales.setMatrixAt(j, _M.compose(_v.set(x + rand(-0.4, 0.4) * w, 0, -(s + rand(-0.4, 0.4) * d)), _q.setFromEuler(_e.set(0, rand(0, 3), 0)), _sc.set(1, 1, 1)));
         this.bales.setColorAt(j, _c.set(Math.random() < 0.6 ? '#eeeeea' : '#c8b070')); this.bales.instanceMatrix.needsUpdate = true; this.bales.instanceColor.needsUpdate = true; }
     }
@@ -631,7 +633,7 @@ export class Land {
   }
   _treeOk(x, s, r) { return this.clear(x, s, r) && x > WALL_R + 10; }
   _tree(x, s, conifer, k) {
-    const i = this.tTrunk.userData.i; for (const m of [this.tTrunk, this.tCone, this.tBlob]) m.userData.i = (i + 1) % m.count;
+    const i = this.tTrunk.userData.i; for (const m of [this.tTrunk, this.tCone, this.tBlob]) m.userData.i = (i + 1) % m.userData.cap;
     const h = (8 + Math.random() * 8) * k, tone = 0.75 + Math.random() * 0.5, Z = _Z;
     this.tTrunk.setMatrixAt(i, _M.compose(_v.set(x, 0, -s), _q.identity(), _sc.set(1, h * 0.45, 1)));
     if (conifer) { this.tCone.setMatrixAt(i, _M.compose(_v.set(x, h * 0.2, -s), _q, _sc.set(h * 0.22, h * 0.85, h * 0.22))); this.tBlob.setMatrixAt(i, Z); this.tCone.setColorAt(i, _c.setRGB(0.1 * tone, 0.24 * tone, 0.12 * tone)); }

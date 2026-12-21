@@ -146,7 +146,7 @@ function gableRoof(w, d, h, wallMat, roofMat, over = 0.5) {
 // merge a group's meshes by material (handles multi-material meshes)
 export function bake(group) {
   group.updateMatrixWorld(true); const by = new Map();
-  group.traverse((o) => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
+  group.traverse((o) => { if (!o.isMesh || o.userData.far) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -157,12 +157,81 @@ export function bake(group) {
   const out = new THREE.Group(); for (const [m, list] of by) out.add(new THREE.Mesh(mergeGeometries(list, false), m)); return out;
 }
 
+// Far versions: a baked building is several meshes (one per material). Past FAR.d metres it is drawn as one
+// mesh with one material: its painted faces are packed into a small texture atlas (one per building
+// template, shared by every copy), plain faces get a colour swatch, and the lit windows get the same
+// layout in a night atlas. It looks the same from afar and costs one draw call instead of eight.
+export const FAR = { d: 220 };
+const avgCache = new WeakMap();
+function avgOf(img) {
+  if (!img) return null; if (avgCache.has(img)) return avgCache.get(img);
+  const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); let out = null;
+  try { g.drawImage(img, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0;
+    for (let k = 0; k < d.length; k += 4) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; }
+    const n = d.length / 4 * 255; out = new THREE.Color().setRGB(r / n, gg / n, b / n, THREE.SRGBColorSpace); } catch (e) { out = null; }
+  avgCache.set(img, out); return out;
+}
+let snowU = null;
+function snowUniform(snowy) {   // borrow the scene's snow uniform from the snowy() helper
+  if (snowU) return snowU;
+  const probe = snowy(new THREE.MeshStandardMaterial(), 1), sh = { uniforms: {}, fragmentShader: 'void main() {#include <color_fragment>', vertexShader: '' };
+  try { probe.onBeforeCompile(sh); } catch (e) { /* no snow */ }
+  return (snowU = sh.uniforms.uSnow || { value: 0 });
+}
+class FarLOD extends THREE.LOD {
+  update(camera) { if (this.levels.length > 1) this.levels[1].distance = FAR.d * (this.userData.big ? 1.6 : 1); super.update(camera); }
+}
+/** wrap a baked building (from bake()) so it is drawn as one mesh when far away */
+export function farLOD(baked, snowy, big = false) {
+  const parts = [], keep = [];
+  for (const o of baked.children) { if (!o.isMesh) continue; const m = o.material;
+    if (m.transparent || NIGHT.lamps.includes(m) || NIGHT.neon.includes(m)) { keep.push(o); continue; }
+    const uv = o.geometry.attributes.uv; let inside = !!(m.map && uv);
+    if (inside) for (let k = 0; k < uv.count * 2; k++) { const v = uv.array[k]; if (v < -0.002 || v > 1.002) { inside = false; break; } }
+    parts.push({ o, m, tex: inside ? m.map.image : null }); }
+  if (!parts.length) return baked;
+  // atlas layout: one square cell per painted material, the last cell holds the colour swatches
+  const imgs = [...new Set(parts.filter((p) => p.tex).map((p) => p.tex))], A = 512, cols = Math.ceil(Math.sqrt(imgs.length + 1)), cell = Math.floor(A / cols), pad = 3;
+  const day = document.createElement('canvas'), night = document.createElement('canvas'); day.width = day.height = night.width = night.height = A;
+  const gd = day.getContext('2d'), gn = night.getContext('2d'); gn.fillStyle = '#000'; gn.fillRect(0, 0, A, A);
+  const slot = new Map(); imgs.forEach((img, k) => { const x = (k % cols) * cell, y = Math.floor(k / cols) * cell; slot.set(img, [x, y]);
+    gd.drawImage(img, x, y, cell, cell);
+    const lit = parts.find((p) => p.tex === img && p.m.emissiveMap)?.m.emissiveMap.image; if (lit) gn.drawImage(lit, x, y, cell, cell); });
+  const sk = imgs.length, sx0 = (sk % cols) * cell, sy0 = Math.floor(sk / cols) * cell, SW = 8, sPer = Math.floor(cell / SW); let sw = 0;
+  const geos = [];
+  for (const { o, m, tex } of parts) {
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    const n = g.attributes.position.count; let uv = g.attributes.uv; if (!uv) { uv = new THREE.BufferAttribute(new Float32Array(n * 2), 2); g.setAttribute('uv', uv); }
+    if (tex) { const [x, y] = slot.get(tex); for (let k = 0; k < n; k++) uv.setXY(k, (x + pad + uv.getX(k) * (cell - 2 * pad)) / A, 1 - (y + pad + (1 - uv.getY(k)) * (cell - 2 * pad)) / A); }
+    else { const c = (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)), a = m.map ? avgOf(m.map.image) : null; if (a) c.multiply(a);
+      const x = sx0 + (sw % sPer) * SW, y = sy0 + Math.floor(sw / sPer) * SW; sw++;
+      gd.fillStyle = '#' + c.getHexString(THREE.SRGBColorSpace); gd.fillRect(x, y, SW, SW);
+      for (let k = 0; k < n; k++) uv.setXY(k, (x + SW / 2) / A, 1 - (y + SW / 2) / A); }
+    const key = m.customProgramCacheKey ? String(m.customProgramCacheKey()) : '', sn = key.startsWith('snow') ? parseFloat(key.slice(4)) || 0 : 0;
+    g.setAttribute('snowk', new THREE.BufferAttribute(new Float32Array(n).fill(sn), 1)); geos.push(g); }
+  const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const fm = new THREE.MeshStandardMaterial({ map: tex(day), emissiveMap: tex(night), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.88 });
+  NIGHT.mats.push(fm); NIGHT.n = undefined;
+  const uSnow = snowUniform(snowy);
+  fm.onBeforeCompile = (sh) => { sh.uniforms.uSnow = uSnow;
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float snowk;\nvarying float vSnowK;\nvoid main() {\n\tvSnowK = snowk;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uSnow;\nvarying float vSnowK;\nvoid main() {')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), uSnow * vSnowK);'); };
+  fm.customProgramCacheKey = () => 'farhouse';
+  const far = new THREE.Group(), mesh = new THREE.Mesh(mergeGeometries(geos, false), fm); geos.forEach((g) => g.dispose());
+  mesh.userData.far = true; far.add(mesh);
+  for (const o of keep) { const k = new THREE.Mesh(o.geometry, o.material); k.userData.far = true; far.add(k); }
+  const lod = new FarLOD(); lod.userData = { ...baked.userData, big }; lod.addLevel(baked, 0); lod.addLevel(far, FAR.d, 0.08);
+  return lod;
+}
+
 export class Village {
   constructor(snowy) {
     this.snowy = snowy;
     this.roofMats = ROOFS.map((c) => snowy(new THREE.MeshStandardMaterial({ map: roofTex(c), roughness: 0.8 }), 0.95));
-    this.templates = []; for (let i = 0; i < 10; i++) this.templates.push(this._house(i));
-    this.church = this._church();
+    this.templates = []; for (let i = 0; i < 10; i++) this.templates.push(farLOD(this._house(i), snowy));
+    this.church = farLOD(this._church(), snowy, true);
     this.F = this._furniture();
   }
 
@@ -321,7 +390,7 @@ export class Village {
     { const g = new THREE.Group(), planter = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 1.2), new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.9 })); planter.position.y = 0.25; g.add(planter); const t = F.streetTree.clone(); t.position.y = 0.3; t.scale.setScalar(1.25); g.add(t); F.planter = bake(g); }
   }
   // built on first use: only the country road needs them, and they cost texture memory
-  get towns() { if (!this._towns) { this._towns = []; for (let i = 0; i < 14; i++) this._towns.push(this._townHouse(i)); } return this._towns; }
+  get towns() { if (!this._towns) { this._towns = []; for (let i = 0; i < 14; i++) this._towns.push(farLOD(this._townHouse(i), this.snowy)); } return this._towns; }
   get bits() { if (!this._bits) { this._bits = true; this._streetBits(); } return this._bits; }
   townHouse() { return pick(this.towns).clone(); }
   item(k) { if (k === 'cafe' || k === 'planter') this.bits; return this.F[k].clone(); }

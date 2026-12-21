@@ -7,6 +7,7 @@ import * as P from './props.js';
 import { Land } from './land.js';
 
 import { PACE } from './pace.js';
+import { bake } from './village.js';
 export { PACE };
 export const LANES = [-3.75, 0, 3.75];           // left (fast) -> right (slow)
 export const ROAD = { left: -6.05, right: 8.2, mirror: -15.4 };
@@ -249,7 +250,7 @@ export class World {
       for (const x of [ROAD.mirror / 2, rx + 1.5, lx - 1.5]) for (const z of [-4, 4]) g.add(B(1.1, 6, 1.1, m.concrete, x, 3, z));
       for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 26, 7.3, 4, 1), this.grassMat); e.rotation.y = Math.PI / 4; e.scale.z = 0.9; e.position.set(s > 0 ? rx + 28 : lx - 28, 3.2, 0); g.add(e); }
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(rx - lx, 15), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.45, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(cx, 0.03, 0); g.add(sh);
-      return g; });
+      return bake(g); });
     // tunnels: 280 m under a hill, lit by strips along the ceiling
     const TL = this.TL = 280, tw = new THREE.MeshStandardMaterial({ color: 0x9a988f, roughness: 0.9 }), tlamp = new THREE.MeshBasicMaterial({ color: 0xffe2a8 });
     this.tunnels = pool(2, () => { const g = new THREE.Group();
@@ -258,7 +259,7 @@ export class World {
       for (const x of [lx + 2.5, ROAD.mirror / 2 - 3, ROAD.mirror / 2 + 3, rx - 2.5]) g.add(B(0.35, 0.12, TL - 4, tlamp, x, 7.55, -TL / 2));
       for (const z of [0, -TL]) { g.add(B(rx - lx + 34, 5, 1.6, m.concrete, cx, 10.4, z)); g.add(B(rx - lx + 34, 0.6, 2.2, tw, cx, 7.9, z)); }
       const hill = B(rx - lx + 140, 9, TL - 6, this.grassMat, cx, 12.4, -TL / 2); g.add(hill);
-      return g; });
+      return bake(g); });
     const truss = (g) => {
       for (const x of [ROAD.left - 1.2, ROAD.right + 1.6]) g.add(B(0.35, 7.6, 0.35, m.steel, x, 3.8, 0));
       for (const y of [5.25, 7.5]) g.add(B(ROAD.right - ROAD.left + 2.8, 0.14, 0.14, m.steel, (ROAD.left + ROAD.right) / 2 + 0.2, y, 0));

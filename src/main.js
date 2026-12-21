@@ -1,4 +1,4 @@
-import { setNight } from './village.js';
+import { setNight, FAR } from './village.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SpeedStreaks, RadialBlurShader, SanitizeShader } from './speedfx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES, dentCar, getDents, setDents } from './cars.js';
+import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES, dentCar, getDents, setDents, LOD } from './cars.js';
 import { TRUCK } from './specs.js';
 import { RANKS, rankOf } from './modes.js';
 import { Patrol, Cannonball, Haulage, Drift, Bounty, Hitchhikers, Convoy, LEGS } from './modes.js';
@@ -79,12 +79,26 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 let composer = null, bloom = null, blurPass = null;
+// dynamic resolution: when frames come too slowly the picture is drawn a little smaller (never below 60 %)
+// and scaled up, which keeps every model and effect; it climbs back once there is headroom
+const dyn = { s: 1, base: 1, t: 0, n: 0 };
+function dynRes(real) {
+  if (mode !== 'play' || settings.quality === 'saver' || document.hidden) { dyn.t = dyn.n = 0; return; }
+  dyn.t += real; dyn.n++; if (dyn.t < 2) return;
+  const fps = dyn.n / dyn.t; let ns = dyn.s; dyn.t = dyn.n = 0;
+  if (fps < 50) ns = Math.max(0.6, dyn.s * Math.max(0.8, fps / 56)); else if (fps > 57 && dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
+  if (Math.abs(ns - dyn.s) < 0.02) return;
+  dyn.s = ns; renderer.setPixelRatio(dyn.base * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
+  if (composer) composer.setPixelRatio(renderer.getPixelRatio());
+}
 let autoQ = isTouch ? 'medium' : 'high';
 function setupQuality() {
   const saver = settings.quality === 'saver', q = settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
   const dpr = (saver ? 0.8 : 1) * Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1));
-  renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
+  dyn.base = dpr; renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
   setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
+  // far-away stand-ins: traffic and village houses switch sooner on the lower settings (too small to tell apart)
+  LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (composer) { composer.dispose(); composer = null; blurPass = null; }
   if (q !== 'low') {
@@ -1909,7 +1923,7 @@ function frame() {
   if (settings.quality === 'saver') { saverAcc += clock.getDelta(); if (saverAcc < 1 / 31) return; }   // battery saver: about 30 fps
   const real = settings.quality === 'saver' ? Math.min(0.1, saverAcc) : clock.getDelta(); saverAcc = 0;
   simulate(Math.min(0.05, real));
-  render();
+  render(); dynRes(real);
   // Auto graphics: if driving runs below ~28 fps for a few seconds, step the quality down
   if (settings.quality === 'auto' && mode === 'play' && autoQ !== 'low') {
     perf.t += real; perf.n++;

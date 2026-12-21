@@ -679,9 +679,10 @@ function liveryColour(car) { const u = car.userData.paint.userData.livery; if (!
 // lights, trim) runs the same vertex shader, so lamps and grilles stay seated in the bent panel.
 // The normals are bent with the panel (from the displacement's Jacobian), so dents catch the light.
 const MAXD = 8;
-const DENT_V = /* glsl */`uniform vec4 uDent[8]; uniform vec4 uDDir[8]; uniform vec4 uSag; varying float vDent;
+const DENT_V = /* glsl */`uniform vec4 uDent[8]; uniform vec4 uDDir[8]; uniform vec4 uSag; uniform float uDAny; varying float vDent;
 vec3 dentD(vec3 p, out float amt) {
   vec3 d = vec3(0.0); amt = 0.0;
+  if (uDAny < 0.5) return d;   // an undamaged car skips all of this
   for (int i = 0; i < 8; i++) {
     vec4 c = uDent[i]; if (c.w <= 0.001) continue;
     vec3 n = uDDir[i].xyz, q = p - c.xyz; float along = dot(q, n); vec3 qt = q - n * along;
@@ -735,7 +736,7 @@ function dentShader(m, U, glass) {
 }
 function addDents(car, b, own) {
   const V4 = () => Array.from({ length: MAXD }, () => new THREE.Vector4());
-  const U = { uDent: { value: V4() }, uDDir: { value: V4() }, uSag: { value: new THREE.Vector4(1, 1, 0, b.L / 2) }, uCrack: { value: new THREE.Vector4() } };
+  const U = { uDent: { value: V4() }, uDDir: { value: V4() }, uSag: { value: new THREE.Vector4(1, 1, 0, b.L / 2) }, uCrack: { value: new THREE.Vector4() }, uDAny: { value: 0 } };
   const done = new Map(); let glassC = new THREE.Vector3(0, b.H * 0.8, -b.L * 0.12);
   car.userData.body.traverse((o) => {
     if (!o.isMesh) return; const m0 = o.material, glass = m0 === MATS.glass;
@@ -765,8 +766,8 @@ function dentAtCPU(P, N, p) {
   return d;
 }
 function dentDerived(D) {
-  const P = D.U.uDent.value, N = D.U.uDDir.value; let sag = null, crack = 0, cx = 0;
-  for (let i = 0; i < MAXD; i++) { const c = P[i]; if (c.w <= 0) continue;
+  const P = D.U.uDent.value, N = D.U.uDDir.value; let sag = null, crack = 0, cx = 0; D.U.uDAny.value = 0;
+  for (let i = 0; i < MAXD; i++) { const c = P[i]; if (c.w <= 0) continue; D.U.uDAny.value = 1;
     if (Math.abs(N[i].z) > 0.6 && c.w > 0.55 && (!sag || c.w > sag.w)) sag = c;
     if ((N[i].z > 0.5 || N[i].y < -0.5) && c.w > 0.4 && c.w - 0.4 > crack) { crack = (c.w - 0.4) / 0.6; cx = c.x; } }   // a hard front hit or the roof: the windscreen goes
   const S = D.U.uSag.value; if (sag) S.set(Math.sign(sag.z) || 1, Math.sign(sag.x) || 1, Math.min(0.15, (sag.w - 0.55) * 0.35), D.L / 2); else S.z = 0;
@@ -1145,7 +1146,7 @@ function lodGeometry(t, paint, roof) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); (lamp ? by.lamps : by.rest).push(g);
   });
   const m = (l, cell) => l.length ? cluster(mergeGeometries(l), cell) : null;
-  return { paint: m(by.paint, 0.08), rest: m(by.rest, 0.12), lamps: m(by.lamps, 0.03) };
+  return { paint: m(by.paint, 0.08), rest: m(by.rest, 0.12), lamps: m(by.lamps, 0.03), paint2: m(by.paint, 0.22), rest2: m(by.rest, 0.3) };
 }
 
 export class TrafficFactory {
@@ -1179,6 +1180,17 @@ export class TrafficFactory {
       if (b) { COARSE = true; try { src = assemble(b, { paint: u.paint, roof: u.paint, tail: u.tail, plate: MATS.plate }, false, false); } finally { COARSE = false; } }
       u.lod = lodGeometry(src, u.paint, u.roof || u.paint);
     }
+    // middle distance: the wheels merged per material, standing still (too far to see them turn)
+    if (u.lod && u.wheels && u.wheels.length) {
+      t.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(t.matrixWorld).invert(), by = new Map(), tops = new Set();
+      for (const w of u.wheels) { let top = w; while (top.parent && top.parent !== t) top = top.parent; tops.add(top); }
+      for (const top of tops) top.traverse((o) => { if (!o.isMesh || !o.visible || Array.isArray(o.material)) return;
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(g); });
+      u.mid = [...by].map(([m, l]) => [m, mergeGeometries(l, false)]); u.wheelTops = [...tops];
+    }
     return (this.templates[kind] = t);
   }
   create(kind, rng = Math.random) {
@@ -1211,17 +1223,32 @@ export class TrafficFactory {
       if (u.lod.rest) lo.add(new THREE.Mesh(u.lod.rest, LOD_MATS.rest));
       if (u.lod.lamps) lo.add(new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps));
       lo.visible = false; car.add(lo);
+      // very far: a coarser shell of the same car (a few pixels wide), lamps kept for the night
+      const lo2 = new THREE.Group(); lo2.name = 'lod2'; lo2.visible = false;
+      if (u.lod.paint2) lo2.add(new THREE.Mesh(u.lod.paint2, paint));
+      if (u.lod.rest2) lo2.add(new THREE.Mesh(u.lod.rest2, LOD_MATS.rest));
+      if (u.lod.lamps) lo2.add(new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps));
+      car.add(lo2);
       const shadow = hi.filter((o) => o.isMesh && o.material.transparent && o.material.map);
-      car.userData.lo = lo; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false;
+      car.userData.lo = lo; car.userData.lo2 = lo2; car.userData.shadowM = shadow; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false; car.userData.lv = 0;
+      if (u.mid) { const mid = new THREE.Group(); mid.name = 'mid'; mid.visible = false;
+        for (const [m, g] of u.mid) mid.add(new THREE.Mesh(g, m === u.paint ? paint : m));
+        car.add(mid); car.userData.midG = mid; car.userData.wheelTops = u.wheelTops.map((w) => find(t, car, w)); }
     }
     return car;
   }
 }
+/** how far away (m) traffic switches to its stand-in; set by the graphics quality */
+export const LOD = { d: 115, mid: 30, xfar: 260 };
 /** show the far-away stand-in (true) or the full car (false) */
-export function setFar(car, far) {
-  const u = car.userData; if (!u.lo || u.far === far) return;
-  u.far = far; u.lo.visible = far; for (const o of u.hi) o.visible = !far;
+export function setFar(car, far, mid = false, xfar = false) {
+  const u = car.userData; if (!u.lo) return; const lv = far ? (xfar && u.lo2 ? 3 : 2) : mid && u.midG ? 1 : 0; if (u.lv === lv) return;
+  u.lv = lv; u.far = far; u.lo.visible = lv === 2; for (const o of u.hi) o.visible = !far;
+  if (u.lo2) { u.lo2.visible = lv === 3; for (const o of u.shadowM) o.visible = lv !== 3; }
+  if (u.midG) { u.midG.visible = lv === 1; if (lv === 1) for (const w of u.wheelTops) w.visible = false; }
 }
+/** level of detail by distance: full car, still wheels (middle), stand-in (far) */
+export function lodFor(car, d) { setFar(car, d > LOD.d, d > LOD.mid, d > LOD.xfar); }
 export const TRAFFIC_KINDS = ['compact', 'sedan', 'wagon', 'suv', 'van', 'city', 'hatch', 'mpv', 'crossover', 'bus', 'coupe'];
 // how common each everyday car is (vans and trucks are picked separately)
 export const EVERYDAY = [['hatch', 4], ['sedan', 3], ['wagon', 3], ['compact', 2], ['suv', 2], ['crossover', 3], ['city', 1.5], ['mpv', 1.2], ['coupe', 0.8], ['bus', 0.7]];

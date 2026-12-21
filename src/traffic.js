@@ -4,8 +4,7 @@
 // hazard lights on, as an obstacle for everyone else.
 import * as THREE from 'three';
 import { LANES, ROAD, PACE } from './world.js';
-import { TrafficFactory, TRAFFIC_KINDS, EVERYDAY, MATS, LOD_MATS, setFar } from './cars.js';
-const LOD_D = 115;   // beyond this a car is drawn as its three-mesh stand-in
+import { TrafficFactory, TRAFFIC_KINDS, EVERYDAY, MATS, LOD_MATS, setFar, LOD, lodFor } from './cars.js';
 const EVERY_SUM = EVERYDAY.reduce((a, [, w]) => a + w, 0);
 function everyday() { let r = Math.random() * EVERY_SUM; for (const [k, w] of EVERYDAY) if ((r -= w) < 0) return k; return 'sedan'; }
 // fast cars in the left lane: mostly sporty saloons and estates, now and then a tuned or blacked-out one (no supercars)
@@ -197,8 +196,8 @@ export class Traffic {
       c.mesh.userData.tail.emissiveIntensity = 0.3 + night * 1.5; }
 
     // level of detail: full cars near the player, stand-ins further out
-    for (const c of this.cars) setFar(c.mesh, Math.abs(c.s - player.s) > LOD_D);
-    for (const c of this.oncoming) setFar(c.mesh, Math.abs(c.s - player.s) > LOD_D);
+    for (const c of this.cars) lodFor(c.mesh, Math.abs(c.s - player.s));
+    for (const c of this.oncoming) lodFor(c.mesh, Math.abs(c.s - player.s));
     LOD_MATS.lamps.color.setScalar(0.5 + night * 0.6 + sky.cur.fog * 0.4);
     // despawn
     this.cars = this.cars.filter((c) => {
