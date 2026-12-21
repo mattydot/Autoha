@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.24.0**
+
+- **Loading bar** while the game starts, instead of a black screen, and the game is ready about twice as fast.
+- **No stutter in the first minute**: all the graphics effects are prepared while loading, so the police helicopter, far houses and traffic no longer cause a hitch the first time they appear.
+- **Performance test** (Settings → Graphics): a 20-second drive that tries High, Medium and Low and picks the best one your device runs smoothly.
+- **Drag ghost**: your best drag run races next to you as a blue ghost.
+- **Crew league**: a weekly table of the street crews. Street races earn points; finish in the top three by Monday for up to 8.000 € and +5 rep. Tap CREW LEAGUE in the Street hub.
+- **Police heat**: every street win raises your heat (up to five stars), and it cools off over a few hours. The hotter you are, the likelier someone reports a highway battle to the police, but every win while hot is worth +1 rep.
+
 **New in 1.23.0**
 
 - **Runs much better on phones and tablets**, with the same detail up close:
