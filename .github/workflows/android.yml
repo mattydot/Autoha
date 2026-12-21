@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to delete old build artifacts
 
 jobs:
   apk:
@@ -77,6 +78,18 @@ jobs:
             ${{ runner.temp }}/AutobahnRush.apk
             ${{ runner.temp }}/AutobahnRush.aab
           if-no-files-found: ignore
+
+      # Keep only the two newest build artifacts (Actions storage is limited; every release
+      # still has its APK attached, so nothing is lost)
+      - name: Delete older build artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            -q '.artifacts[] | select(.expired == false) | [.created_at, .id] | @tsv' \
+            | sort -r | tail -n +3 | cut -f2 \
+            | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true; done
 
       # A tag or a published release uploads the APK to that release. On main, a release
       # v<package.json version> is created once, so bumping the version in package.json ships a new release.
