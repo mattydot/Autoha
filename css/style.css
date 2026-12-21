@@ -754,3 +754,16 @@ body.touch #hud .nosbar { margin: 4px auto 0; width: min(220px, 30vw); }
 #bench { position: fixed; left: 50%; top: calc(26px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; pointer-events: none; font: 700 12px/1 system-ui, sans-serif; letter-spacing: 0.12em;
   color: #111; background: #ffcc00; padding: 6px 12px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); }
 #bench.hidden { display: none; }
+/* street hub: police heat and the weekly crew league */
+.streetpanel .st-meta { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; }
+.streetpanel .st-meta b { font-size: 12px; letter-spacing: 0.14em; white-space: nowrap; color: var(--muted); font-weight: 600; }
+.streetpanel .st-meta b span { color: #ff5a4f; letter-spacing: 0.05em; margin-left: 4px; } .streetpanel .st-meta b span i { font-style: normal; color: rgba(255, 255, 255, 0.16); }
+.streetpanel .st-meta small { flex: 1; font-size: 11px; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.streetpanel .st-meta .chip { margin-left: auto; white-space: nowrap; }
+.streetpanel .ltable { display: none; }
+#s-street.league .ltable { display: block; margin-bottom: 8px; } #s-street.league .modegrid, #s-street.league .st-tip { display: none; } #s-street.league #st-league { background: rgba(139, 92, 255, 0.3); }
+.ltable .lrow { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13px; letter-spacing: 0.08em; }
+.ltable .lrow:nth-child(odd) { background: rgba(255, 255, 255, 0.04); } .ltable .lrow.you { background: rgba(255, 204, 0, 0.16); outline: 1px solid rgba(255, 204, 0, 0.45); }
+.ltable .lrow span { opacity: 0.6; } .ltable .lrow em { font-style: normal; font-variant-numeric: tabular-nums; }
+.ltable .lhead { font-size: 11px; opacity: 0.65; letter-spacing: 0.06em; margin: 2px 0 6px; } .ltable .lhead:last-child { margin: 6px 0 0; }
+@media (max-height: 520px) { .ltable .lrow { padding: 4px 10px; font-size: 12px; } .streetpanel .st-meta { margin-bottom: 6px; } }

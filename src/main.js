@@ -40,7 +40,7 @@ import { setSceneryDetail } from './scenery.js';
 import { Country } from './country.js';
 import { MiniMap } from './minimap.js';
 import { Ghost } from './ghost.js';
-import { StreetSprint, HighwayBattle, Drag, lineUp, repLevel, REP_LEVELS, STAKES, PINK_LEVEL, addNeon, neonLight, NEON_STYLES, NOS_STYLES } from './street.js';
+import { StreetSprint, HighwayBattle, Drag, lineUp, repLevel, REP_LEVELS, STAKES, PINK_LEVEL, addNeon, neonLight, NEON_STYLES, NOS_STYLES, weekNo as streetWeek, weekLeft, leagueRows, racePoints, heatNow, heatAdd } from './street.js';
 import { Duel, BOSSES, SPONSORS, sponsorOf, sponsorMet, weeklyBoard, weekNo } from './rivals.js';
 import { AutobahnEvents } from './events.js';
 import { newSeason, scoreRound, cupTable, thisWeek, medalFor, MEDALS, CUP_PRIZE, WEEK_PRIZE, encodeGhost, decodeGhost } from './circuits.js';
@@ -154,6 +154,8 @@ await bootStep(0.6, 'Race tracks');
 // the other game modes: race tracks and the endless Landstraße ("courses": roads that go anywhere)
 const track = new Track(scene, traffic.factory);
 const minimap = new MiniMap($('h-map')), ghost = new Ghost(scene, traffic.factory);
+const dragGhost = new Ghost(world.frame, traffic.factory);   // your best quarter mile, in your own lane
+dragGhost.hideBehind = 18;
 let driftKind = '', skyForced = false;
 // drift battles: each win brings a better rival
 const BATTLE_RIVALS = [{ name: 'Lukas', kind: 'm3', col: 0x2a6cff, base: 7000 }, { name: 'Mira', kind: 'gtb', col: 0xff8a00, base: 12000 }, { name: 'Der Graf', kind: 'm5b', col: 0x111111, base: 18000 },
@@ -319,7 +321,7 @@ function restoreAutobahn() { document.body.classList.remove('course'); wevStop()
   if (!course && world.sceneObjs[0]?.visible !== false) return;
   if (course) { applyWorldSettings(); if (settings.weather !== 'rain') sky.wet = 0; }   // the circuit's own weather ends with it
   if (run.daily) { run.daily = false; applyWorldSettings(); sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true); }   // the daily run's conditions end with it
-  course = null; ghost.hide(); setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); fx.ground = null; fx.reset(); carH = 0;
+  course = null; ghost.hide(); dragGhost.hide(); setPace(1.5); world.setVisible(true); track.setVisible(false); country?.setVisible(false); fx.ground = null; fx.reset(); carH = 0;
   world.reset(); traffic.reset(); police.reset(); events.reset(); veh.reset(LANES[1], 0, 118 / KMH); camX = veh.x; view.camYaw = 0;
 }
 // Christmas: from the 1st of December to Epiphany (or forced in the settings)
@@ -371,7 +373,7 @@ function startRun() {
   else if (variant === 'truck') toast('SPEDITION', 'Your load is on the way', 'good');
   else if (variant === 'daily') toast('DAILY RUN', `${veh.spec.name} · 3 minutes · one try · day ${settings.dailyStreak} in a row`, 'good');
   else if (variant === 'convoy') toast('CONVOY', 'Follow the green car 12 km to the meet · do not lose him', 'good');
-  else if (variant === 'battle' || variant === 'drag') { run.rivals = streetStart(); toast(variant === 'drag' ? 'DRAG NIGHT' : 'HIGHWAY BATTLE', `${run.rivals[0].crew} · ${run.stake ? t('stake') + ' ' + euro(run.stake) : t('for rep')}`, 'good'); }
+  else if (variant === 'battle' || variant === 'drag') { run.rivals = streetStart(); run.heatAt = undefined; if (variant === 'drag') { dragGhost.begin('drag', true); run.dg = 0; if (dragGhost.best) toast(t('YOUR GHOST'), dragGhost.best.time.toFixed(3) + ' s · ' + t('beat it'), ''); } toast(variant === 'drag' ? 'DRAG NIGHT' : 'HIGHWAY BATTLE', `${run.rivals[0].crew} · ${run.stake ? t('stake') + ' ' + euro(run.stake) : t('for rep')}`, 'good'); }
   else if (variant === 'bounty') toast('BOUNTY HUNTER', 'Five wanted cars · ram them off the road · leave the others alone', 'good');
   else toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
   cevToast(); showRadioPop();
@@ -513,13 +515,39 @@ function snowMenu() {
   for (const f of F) { f.y += f.v / 60; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } const x = f.x + Math.sin(t + f.p) * 12; g.beginPath(); g.arc(x, f.y, f.r, 0, 7); g.fill(); }
 }
 // the street hub: rep, the stake for tonight, and the pink slip on offer
+// the crew league: a new week starts on Monday; last week's finish pays out once
+function leagueCheck() {
+  const w = streetWeek(), L = settings.league;
+  if (L && L.week < w && !L.done) {
+    const rows = leagueRows(L.week, L.pts, repLevel(settings.rep || 0), 1), pos = rows.findIndex((r) => r.you) + 1, prize = [0, 8000, 4000, 2000][pos] || 0;
+    if (L.pts > 0) setTimeout(() => toast(t('CREW LEAGUE') + ' · ' + pos + '.', prize ? '+' + euro(prize) + (pos === 1 ? ' · +5 ' + t('REP') : '') : t('last week'), prize ? 'good' : ''), 1200);
+    if (prize && L.pts > 0) { career.earn(prize); if (pos === 1) settings.rep = (settings.rep || 0) + 5; }
+  }
+  if (!L || L.week !== w) { settings.league = { week: w, pts: 0 }; save(); }
+}
+let stLeague = false;
+function renderLeague() {
+  leagueCheck(); const L = settings.league, left = weekLeft(), frac = 1 - left / (7 * 864e5);
+  const rows = leagueRows(L.week, L.pts, repLevel(settings.rep || 0), frac), pos = rows.findIndex((r) => r.you) + 1;
+  $('st-league').textContent = `${t('CREW LEAGUE')} · ${pos}.`;
+  const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5);
+  $('st-ltable').innerHTML = `<div class="lhead">${t('This week')} · ${t('ends in')} ${d ? d + 'd ' : ''}${h}h · 1. ${euro(8000)} · 2. ${euro(4000)} · 3. ${euro(2000)}</div>` +
+    rows.map((r, i) => `<div class="lrow${r.you ? ' you' : ''}"><span>${i + 1}</span><b style="color:#${r.col.toString(16).padStart(6, '0')}">${r.you ? t('YOU') : r.name}</b><em>${r.pts}</em></div>`).join('') +
+    `<div class="lhead">${t('Win street races for points: sprint 30 · battle 25 · drag 20 · pink slip +40 · stake +1 per 100 €')}</div>`;
+  $('s-street').classList.toggle('league', stLeague);
+}
 function renderStreet() {
+  $('st-league').onclick = () => { stLeague = !stLeague; audio.click(); renderLeague(); };
   const rp = settings.rep || 0, lvl = repLevel(rp), cur = REP_LEVELS[lvl], nx = REP_LEVELS[lvl + 1];
   $('st-rep').textContent = `${t('REP')} · ${t(cur.name)}`; $('st-repbar').style.width = (nx ? (rp - cur.at) / (nx.at - cur.at) * 100 : 100).toFixed(0) + '%';
   $('st-next').textContent = nx ? `${rp}/${nx.at} · ${t(nx.name)}` : `${rp} · ${t('top of the scene')}`;
   const row = $('st-stakes'); row.querySelectorAll('.chip').forEach((c) => c.remove());
   STAKES.forEach((v, i) => { const b = document.createElement('button'); b.className = 'chip' + ((settings.stake || 0) === i ? ' on' : ''); b.innerHTML = v ? `${euro(v)}<small data-noi18n>${t('win')} ${euro(v * 4)}</small>` : `${t('FOR REP')}<small data-noi18n>${t('no money')}</small>`;
     b.onclick = () => { settings.stake = i; save(); audio.click(); renderStreet(); }; row.appendChild(b); });
+  { const h = heatNow(settings.heat), n = Math.ceil(h - 0.05), el = $('st-heat'); el.innerHTML = `${t('HEAT')} <span>${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+    el.title = n ? t('More police in highway battles. Win at 3 stars or more for +1 rep. Cools off one star every 6 hours.') : t('The police do not know you yet');
+    $('st-heatsub').textContent = n >= 3 ? t('police are watching · +1 rep per win') : n ? t('cools off over time') : ''; }
+  renderLeague();
   const w = settings.streetWins || 0; $('md-sprint').textContent = w ? `${w} ${t(w === 1 ? 'win' : 'wins')}` : ''; $('md-sbattle').textContent = ''; $('md-drag').textContent = settings.dragBest ? `${t('BEST')} ${settings.dragBest.toFixed(3)} s` : '';
   // the pink slip: a crew boss and a car you do not have; you put up the car you drive
   const pb = $('st-pink'), mine = CARS[settings.car], open = lvl >= PINK_LEVEL;
@@ -882,6 +910,10 @@ function streetResult(m) {
   if (rep) setTimeout(() => toast(`+${rep} ${t('REP')}`, t(REP_LEVELS[l1].name), 'good'), 1500);
   if (l1 > l0) setTimeout(() => toast('STREET REP UP!', `${t(REP_LEVELS[l1].name)}${l1 === PINK_LEVEL ? ' · ' + t('pink slips are open') : ''}`, 'good'), 2300);
   settings.streetWins = (settings.streetWins || 0) + (m.win ? 1 : 0);
+  // the crew league and the police heat
+  leagueCheck(); settings.league.pts += racePoints(variant, m.win, S.pink, stake);
+  const hot = heatNow(settings.heat); settings.heat = heatAdd(settings.heat, m.win ? (S.pink ? 1.5 : 1) : 0.3);
+  if (m.win && hot >= 3) { settings.rep += 1; S.rep = (S.rep || 0) + 1; setTimeout(() => toast(t('WON WHILE HOT'), '+1 ' + t('REP'), 'good'), 3800); }
   if (variant === 'drag' && drag.et && !m.red && (!settings.dragBest || drag.et < settings.dragBest)) settings.dragBest = drag.et;
   if (S.pink) {
     const theirs = run.rivals[0].car, mine = veh.spec.id;
@@ -1311,8 +1343,16 @@ function rules(dt) {
   else if (variant === 'cannon') { run.event = running ? cannon.update(dt, veh, input) : null; src = cannon; }
   else if (variant === 'bounty') { run.event = bounty.update(dt, veh, { running, vmax: veh.vmax }); src = bounty; }
   else if (variant === 'convoy') { run.event = convoy.update(dt, veh, { running, time: run.time, vmax: veh.vmax }); src = convoy; }
-  else if (variant === 'battle') { run.event = run.doneT ? null : battle.update(dt, veh, { running, time: run.time, vmax: veh.vmax, rival: run.rivals?.[0] }); src = battle; }
-  else if (variant === 'drag') { run.event = run.doneT ? null : drag.update(dt, veh, { running, time: run.time, rival: run.rivals?.[0], spec: veh.spec, throttle: input.throttle, autoGas: touchMode && settings.gas === 'auto' && !window.__bot }); src = drag; }
+  else if (variant === 'battle') { run.event = run.doneT ? null : battle.update(dt, veh, { running, time: run.time, vmax: veh.vmax, rival: run.rivals?.[0] }); src = battle;
+    // police heat: the hotter you are, the likelier someone reports the race and a patrol turns up
+    if (running && !run.doneT) { if (run.heatAt === undefined) run.heatAt = Math.random() < heatNow(settings.heat) * 0.18 ? 12 + Math.random() * 50 : Infinity;
+      if (run.time > run.heatAt && !police.active) { run.heatAt = Infinity; if (police.trigger('STRASSENRENNEN', 55, 2 + Math.ceil(heatNow(settings.heat)))) toast(t('POLICE!'), t('someone reported the street race'), 'bad'); } } }
+  else if (variant === 'drag') { run.event = run.doneT ? null : drag.update(dt, veh, { running, time: run.time, rival: run.rivals?.[0], spec: veh.spec, throttle: input.throttle, autoGas: touchMode && settings.gas === 'auto' && !window.__bot }); src = drag;
+    // the ghost of your best run leaves on green with you; a clean run that beats it becomes the new ghost
+    if (drag.phase === 'run' && run.dg === 0) { run.dg = 1; dragGhost.lapStart(); }
+    if (drag.et !== null && run.dg === 1) { run.dg = 2; dragGhost.lapDone(drag.et, veh.spec.id); }
+    if (drag.phase === 'red') dragGhost.hide();
+    dragGhost.update(dt, veh, () => 0); }
   else if (variant === 'truck') { if (!haul.job && run.time > 1 && running) haul.start(veh, world.land, CARGO[(Math.random() * CARGO.length) | 0]); run.event = running ? haul.update(dt, veh, { onA }) || (haul.done ? null : { title: 'NEXT DROP', sub: `${haul.drops + 1}/${haul.shift} · ${t('dispatch is finding the next exit')}`, bar: 0, kind: 'escort' }) : null; src = haul; }
   else run.event = events.update(dt, veh, { night: sky.night, blocked: police.active || !onA || run.wreckT > 0, running, vmax: veh.vmax });
   if (variant === 'daily' && !course) {   // the clock; the pill shows it while no event is running
@@ -2075,7 +2115,7 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
-  get mode() { return mode; }, duel, sprint, battle, drag, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
+  get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
 bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } });
 // traffic models not needed on the menu are built in the gaps between frames

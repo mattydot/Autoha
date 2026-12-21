@@ -299,3 +299,26 @@ export function addNeon(car, b, i) {
 }
 /** brighter after dark, a faint tint by day */
 export function neonLight(car, night) { const n = car?.userData?.neon; if (!n) return; n.glow.opacity = 0.25 + 0.75 * night; }
+
+/* ------------------------------ crew league and police heat ------------------------------ */
+// A week runs Monday to Sunday (local time). Each crew collects points through the week at its own pace
+// (the same for everyone on that week, from the week number); you collect yours by racing.
+export const weekNo = (now = Date.now()) => Math.floor((now - new Date().getTimezoneOffset() * 6e4) / 864e5 + 3) / 7 | 0;
+export function weekLeft(now = Date.now()) { const d = (now - new Date().getTimezoneOffset() * 6e4) / 864e5 + 3; return (7 - (d % 7)) * 864e5; }
+const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** league table for a week: the crews and you, best first. frac = how much of the week has gone (1 = over) */
+export function leagueRows(week, myPts, lvl, frac) {
+  const f = Math.max(0.02, Math.min(1, frac)), scale = 0.55 + lvl * 0.15;
+  const rows = CREWS.map((c, i) => ({ name: c.name, col: c.col, pts: Math.round((140 + 380 * hash(week, i + 1)) * scale * Math.pow(f, 0.85)) }));
+  rows.push({ name: 'YOU', col: 0xffffff, pts: myPts || 0, you: true });
+  return rows.sort((a, b) => b.pts - a.pts || (a.you ? -1 : 1));
+}
+/** league points for one street race */
+export function racePoints(variant, win, pink, stake) {
+  if (!win) return 5;
+  return ({ sprint: 30, battle: 25, drag: 20 }[variant] || 20) + (pink ? 40 : 0) + Math.round((stake || 0) / 100);
+}
+// police heat, 0 to 5: every street race adds to it, it cools off by one level every six hours
+export const HEAT_COOL = 6 * 3600e3;
+export function heatNow(h, now = Date.now()) { if (!h) return 0; return Math.max(0, Math.min(5, h.v - (now - h.t) / HEAT_COOL)); }
+export function heatAdd(h, d, now = Date.now()) { return { v: Math.min(5, heatNow(h, now) + d), t: now }; }

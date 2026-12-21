@@ -53,7 +53,7 @@ export class Ghost {
     const x = p[a] + (p[c] - p[a]) * u, s = p[a + 1] + (p[c + 1] - p[a + 1]) * u, psi = p[a + 2] + dpsi * u;
     // fade out when the player's car is right on top of it, so it never blocks the view
     const near = Math.hypot(x - veh.x, s - veh.s);
-    this.mesh.visible = near > 3; this.mesh.position.set(x, heightAt(x, s), -s); this.mesh.rotation.set(0, -psi, 0);
+    this.mesh.visible = near > 3 && !(this.hideBehind && s < veh.s && veh.s - s < this.hideBehind); this.mesh.position.set(x, heightAt(x, s), -s); this.mesh.rotation.set(0, -psi, 0);   // (drag: hidden while it is right behind, between the chase camera and the car)
     this.pos = { x, s };
   }
 
