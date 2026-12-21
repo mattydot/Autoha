@@ -29,6 +29,7 @@
 </style>
 <script>addEventListener('error', (e) => { const m = document.getElementById('bt-msg'); if (m && document.getElementById('bootscr')) { m.textContent = 'Could not start: ' + (e.message || 'error') + ' (tap to reload)'; m.parentNode.onclick = () => location.reload(); } });</script>
 <canvas id="c"></canvas>
+<div id="bench" class="hidden"></div>
 <div id="vignette"></div>
 <div id="speedvig"></div>
 <div id="flash"></div>
@@ -226,6 +227,7 @@
       <label>Graphics<select data-set="quality"><option value="auto">Auto</option><option value="saver">Battery saver</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
       <label>Frame rate<select data-set="fps"><option value="auto">Auto (60 on phones)</option><option value="60">60 fps</option><option value="max">Max (90/120 Hz)</option></select></label>
       <label>FPS counter<select data-set="showfps"><option value="0">Off</option><option value="1">On</option></select></label>
+      <label>Performance test<button type="button" id="set-bench" class="benchbtn">RUN · 20 S</button></label>
       <label>Speed unit<select data-set="units"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
       <label>Camera shake<select data-set="shake"><option value="1">On</option><option value="0">Off</option></select></label>
     </div>

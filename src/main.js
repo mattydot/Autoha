@@ -82,8 +82,10 @@ let composer = null, bloom = null, blurPass = null;
 // dynamic resolution: when frames come too slowly the picture is drawn a little smaller (never below 60 %)
 // and scaled up, which keeps every model and effect; it climbs back once there is headroom
 const dyn = { s: 1, base: 1, t: 0, n: 0 };
+// Settings → TEST PERFORMANCE: the car drives itself down the Autobahn while each graphics level is timed
+const BENCH_Q = ['high', 'medium', 'low'], bench = { on: false, phase: 0, t: 0, n: 0, res: [] };
 function dynRes(real) {
-  if (mode !== 'play' || settings.quality === 'saver' || document.hidden) { dyn.t = dyn.n = 0; return; }
+  if (mode !== 'play' || settings.quality === 'saver' || bench.on || document.hidden) { dyn.t = dyn.n = 0; return; }
   dyn.t += real; dyn.n++; if (dyn.t < 2) return;
   const fps = dyn.n / dyn.t; let ns = dyn.s; dyn.t = dyn.n = 0;
   if (fps < 50) ns = Math.max(0.6, dyn.s * Math.max(0.8, fps / 56)); else if (fps > 57 && dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
@@ -93,7 +95,7 @@ function dynRes(real) {
 }
 let autoQ = isTouch ? 'medium' : 'high';
 function setupQuality() {
-  const saver = settings.quality === 'saver', q = settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
+  const saver = settings.quality === 'saver' && !bench.on, q = bench.on ? BENCH_Q[bench.phase] : settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
   const dpr = (saver ? 0.8 : 1) * Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1));
   dyn.base = dpr; renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
   setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
@@ -255,6 +257,34 @@ function checkOrientation() { document.body.classList.toggle('portrait', innerHe
 addEventListener('resize', checkOrientation); addEventListener('orientationchange', () => setTimeout(checkOrientation, 200));
 
 let steerState = { v: 0 };
+// the performance test's driver: the middle lane at about 125 km/h, braking for anyone in front
+function benchPilot() {
+  let gap = 1e9; for (const c of traffic.cars) if (Math.abs(c.x - veh.x) < 2.4 && c.s > veh.s) gap = Math.min(gap, (c.s - veh.s) / PACE);
+  const want = gap < 25 ? 0 : gap < 60 ? 22 : 35, v = veh.speed;
+  return { t: v < want ? 0.8 : 0, b: v > want + 3 ? Math.min(1, (v - want) / 8) : 0, s: Math.max(-1, Math.min(1, -0.16 * veh.x - 0.14 * veh.vx)) };
+}
+function benchStart() {
+  bench.on = true; bench.phase = 0; bench.t = 0; bench.n = 0; bench.res = [];
+  gameMode = 'autobahn'; variant = ''; driftKind = ''; careerEv = null; go('play'); traffic.density = 0.7; dyn.s = 1; setupQuality();
+  toast('PERFORMANCE TEST', 'about 20 seconds · hands off', '');
+}
+function benchUpdate(real) {
+  if (!bench.on) return;
+  if (mode !== 'play') { if (mode !== 'paused') { bench.on = false; setupQuality(); toast('TEST STOPPED', 'start it again from Settings', 'bad'); } return; }
+  bench.t += real; if (bench.t > 2.5) bench.n++;
+  const el = $('bench'); el.classList.remove('hidden'); el.textContent = 'PERFORMANCE TEST · ' + BENCH_Q[bench.phase].toUpperCase() + ' · ' + (bench.phase + 1) + '/3';
+  if (bench.t < 7) return;
+  bench.res.push([BENCH_Q[bench.phase], bench.n / (bench.t - 2.5)]); bench.phase++; bench.t = 0; bench.n = 0;
+  if (bench.phase < BENCH_Q.length) { setupQuality(); return; }
+  // the best level that stays smooth (50 fps or more; 60 fps screens report about 60)
+  const ok = bench.res.find(([, f]) => f >= 50), pick = ok ? ok[0] : 'low';
+  bench.on = false; el.classList.add('hidden'); settings.quality = pick; save();
+  const sel = document.querySelector('[data-set=quality]'); if (sel) sel.value = pick;
+  dyn.s = 1; setupQuality(); go('settings');
+  const nm = (q) => t(q === 'high' ? 'High' : q === 'medium' ? 'Medium' : 'Low');
+  $('set-bench').textContent = '✓ ' + nm(pick).toUpperCase() + ' · ' + bench.res.map(([q, f]) => nm(q) + ' ' + Math.round(f)).join(' · ') + ' fps';
+  setTimeout(() => $('set-bench')?.scrollIntoView({ block: 'center' }), 50);
+}
 function readInput(dt) {
   let t = keys.KeyW || keys.ArrowUp ? 1 : 0, b = keys.KeyS || keys.ArrowDown || keys.Space ? 1 : 0, s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let digital = true;   // keys and on-screen buttons are on/off; tilt and sticks are analogue
@@ -263,6 +293,7 @@ function readInput(dt) {
   if (gp) { for (const [k, d] of [[5, 1], [4, -1]]) { const on = !!gp.buttons[k]?.pressed; if (on && !gpPrev[k]) gearShift(d); gpPrev[k] = on; } }
   if (gp) { if (Math.abs(gp.axes[0]) > 0.12) { s = gp.axes[0]; digital = false; } t = Math.max(t, gp.buttons[7]?.value || 0, gp.buttons[0]?.value || 0); b = Math.max(b, gp.buttons[6]?.value || 0); }
   const bot = window.__bot; if (bot) { t = bot.throttle; b = bot.brake; s = bot.steer; digital = false; }   // test drivers (like a gamepad)
+  if (bench.on && mode === 'play') { const ap = benchPilot(); t = ap.t; b = ap.b; s = ap.s; digital = false; }
   input.nos = !!(keys.ShiftLeft || keys.ShiftRight || keys.KeyB || (touchMode && tc.state.nos) || gp?.buttons[2]?.pressed || bot?.nos);
   input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital, !course && !env.land ? 0.8 : 1); input.steer = steerState.v;
 }
@@ -1769,6 +1800,7 @@ function applyAudioSettings() { audio.vol = { master: settings.master / 100, mus
 function season() { if (settings.seasons === '0') return 'summer'; const m = new Date().getMonth(); return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
 function applySeason() { const se = season(); world.decorSnow = se === 'winter' ? 0.72 : 0; world.leafMat?.color.setHex(se === 'autumn' ? 0xffa860 : se === 'spring' ? 0xd8ffd0 : 0xffffff); document.body.classList.toggle('xmas', xmasOn()); }
 function applyWorldSettings() { sky.setTimeMode(settings.time); sky.setWeatherMode(settings.weather); traffic.density = +settings.traffic; applySeason(); }
+$('set-bench').onclick = () => { boot(); benchStart(); };
 for (const el of document.querySelectorAll('[data-set]')) {
   const k = el.dataset.set; el.value = settings[k];
   el.addEventListener('input', () => { settings[k] = el.type === 'range' ? +el.value : el.value; save(); applyAudioSettings(); applyWorldSettings(); applyControls(); if (k === 'quality') setupQuality(); if (k === 'lang') { applyLang(resolveLang(settings.lang)); updateMainUI(); updateGarageUI(); updateMusicUI(); } });
@@ -1950,11 +1982,11 @@ function frame() {
   budget = cap ? Math.min(cap, Math.max(0, budget - cap)) : 0;
   const now = performance.now(), real = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   simulate(Math.min(0.05, real));
-  render(); dynRes(real);
+  render(); dynRes(real); benchUpdate(real);
   if (settings.showfps === '1') { fpsC.t += real; fpsC.n++; if (fpsC.t > 0.5) { fpsEl.textContent = Math.round(fpsC.n / fpsC.t) + ' FPS' + (dyn.s < 0.99 ? ' · ' + Math.round(dyn.s * 100) + '%' : ''); fpsC.t = fpsC.n = 0; } fpsEl.style.display = 'block'; }
   else fpsEl.style.display = 'none';
   // Auto graphics: if driving runs below ~28 fps for a few seconds, step the quality down
-  if (settings.quality === 'auto' && mode === 'play' && autoQ !== 'low') {
+  if (settings.quality === 'auto' && mode === 'play' && autoQ !== 'low' && !bench.on) {
     perf.t += real; perf.n++;
     if (perf.t > 4) { if (perf.t / perf.n > 1 / 28) { autoQ = autoQ === 'high' ? 'medium' : 'low'; setupQuality(); toast('GRAPHICS: ' + autoQ.toUpperCase(), 'for smoother driving', ''); } perf.t = 0; perf.n = 0; }
   } else { perf.t = 0; perf.n = 0; }

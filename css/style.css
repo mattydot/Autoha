@@ -748,3 +748,9 @@ body.touch #hud .nosbar { margin: 4px auto 0; width: min(220px, 30vw); }
 /* frame-rate readout (Settings → FPS counter) */
 #fps { display: none; position: fixed; left: 50%; top: calc(4px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; pointer-events: none;
   font: 600 11px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; color: #9fe6a0; background: rgba(0, 0, 0, 0.45); padding: 3px 7px; border-radius: 6px; }
+/* Settings → performance test */
+.benchbtn { justify-self: stretch; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255, 204, 0, 0.5); background: rgba(255, 204, 0, 0.12); color: #ffd84a; font: inherit; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; }
+.benchbtn:active { transform: scale(0.98); }
+#bench { position: fixed; left: 50%; top: calc(26px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; pointer-events: none; font: 700 12px/1 system-ui, sans-serif; letter-spacing: 0.12em;
+  color: #111; background: #ffcc00; padding: 6px 12px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); }
+#bench.hidden { display: none; }

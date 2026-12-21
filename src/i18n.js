@@ -80,6 +80,8 @@ const D = [
   ['Frame rate', 'Frame rate', 'Bildrate', 'Fréquence d’images', 'Fotogramas', 'Frame rate', 'Klatki na sekundę', 'Kare hızı', 'Framerate', 'Taxa de fotogramas'],
   ['Auto (60 on phones)', 'Auto (60 on phones)', 'Auto (60 am Handy)', 'Auto (60 sur mobile)', 'Auto (60 en móvil)', 'Auto (60 su telefono)', 'Auto (60 na telefonie)', 'Otomatik (telefonda 60)', 'Auto (60 op telefoon)', 'Auto (60 no telemóvel)'],
   ['Max (90/120 Hz)', 'Max (90/120 Hz)', 'Maximal (90/120 Hz)', 'Max (90/120 Hz)', 'Máx. (90/120 Hz)', 'Max (90/120 Hz)', 'Maks. (90/120 Hz)', 'Maks. (90/120 Hz)', 'Max (90/120 Hz)', 'Máx. (90/120 Hz)'],
+  ['Performance test', 'Performance test', 'Leistungstest', 'Test de performance', 'Prueba de rendimiento', 'Test prestazioni', 'Test wydajności', 'Performans testi', 'Prestatietest', 'Teste de desempenho'],
+  ['RUN · 20 S', 'RUN · 20 S', 'STARTEN · 20 S', 'LANCER · 20 S', 'INICIAR · 20 S', 'AVVIA · 20 S', 'START · 20 S', 'BAŞLAT · 20 SN', 'START · 20 S', 'INICIAR · 20 S'],
   ['FPS counter', 'FPS counter', 'FPS-Anzeige', 'Compteur FPS', 'Contador FPS', 'Contatore FPS', 'Licznik FPS', 'FPS sayacı', 'FPS-teller', 'Contador FPS'],
   ['Battery saver', 'Battery saver', 'Akku sparen', 'Économie de batterie', 'Ahorro de batería', 'Risparmio batteria', 'Oszczędzanie baterii', 'Pil tasarrufu', 'Batterijbesparing', 'Poupança de bateria'],
   ['Low', 'Low', 'Niedrig', 'Basse', 'Baja', 'Bassa', 'Niska', 'Düşük', 'Laag', 'Baixa'],
