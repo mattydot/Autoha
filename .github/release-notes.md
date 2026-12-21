@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.23.0**
+
+- **Runs much better on phones and tablets**, with the same detail up close:
+  - About half the draw calls and less than half the geometry on the Autobahn. Far-away houses are drawn as one piece with their own painted windows (and lit windows at night), traffic switches to simpler models only where they are a few pixels big, and empty scenery slots are no longer drawn.
+  - **Dynamic resolution**: when the frame rate drops, the picture is drawn a little smaller (never below 60 %) instead of switching the graphics down.
+  - 90/120 Hz phones and tablets are held at **60 fps** so they stay cool and do not slow down (Settings → Frame rate, "Max" to lift it).
+  - **FPS counter** in Settings → Display.
+  - An undamaged car no longer pays for the damage effect.
+
 **New in 1.22.0**
 
 - **Realistic damage**: the car now dents where it is actually hit. Walls, traffic, obstacles and rollovers push the panels in at the point of contact, the grille and plate go with them, the paint is scraped down to primer around the dent, and a hard front or roof hit cracks the windscreen in a real spiderweb from the impact point (crushed glass goes milky). A bent front corner makes the car pull to one side, and a badly damaged car steams from under the bonnet. Dents stay until the body shop fixes them.

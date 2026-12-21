@@ -44,7 +44,7 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
 - **GAS** and **BRAKE** pedals are bottom right. Settings > Gas > *Automatic* drives the gas for you, so you only brake.
 - Small buttons on the right edge: pause, camera, Lichthupe, next radio station, and ↻ to recover after a spin.
 - Vibration on crashes (can be turned off), fullscreen, screen kept awake while driving.
-- Graphics are on **Auto**: if the phone cannot keep up, quality steps down by itself.
+- Graphics are on **Auto**: if the phone cannot keep up, the picture is first drawn at a slightly lower resolution (never below 60 %), and only then does the quality step down. Phones and tablets with 90/120 Hz screens are held at 60 fps (Settings → Frame rate). Settings → FPS counter shows the frame rate.
 - It works offline and can be installed from the browser as an app, or use the Android APK.
 
 ## Game modes
@@ -116,6 +116,7 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
 - **Christmas** (December to 6 January, or always/off in Settings): an advent calendar on the main menu (a door a day from the 1st to the 24th, each a prize), snow on the menu, a candy-cane livery and a roof Christmas tree in the garage, and WINTER FM on the radio (traditional carols, public domain, arranged in code). On New Year's Eve after dark (31 December to early 1 January) there are fireworks over the horizon.
 - **Photo mode**: PHOTO in the pause menu freezes the scene; drag to turn the camera round the car, pinch or scroll to zoom, and SAVE PHOTO (the app saves to Pictures/AutobahnRush, the browser downloads a JPEG). Filters (B&W, vintage, vivid, noir, frost) and frames; the last 12 photos are kept in the GALLERY (in photo mode).
 - **Settings**: Battery saver graphics (about 30 fps, lower resolution), tutorial, privacy policy, error report.
+- **Performance**: distant village houses are drawn as one mesh with a texture atlas of their own faces (lit windows included), traffic has three levels of detail (still wheels from 30 m, a stand-in, a coarse shell far away), instanced scenery only draws the slots in use, and static roadside objects are merged per material.
 - **Ads (Android app)**: an interstitial after every 3rd run; optional rewarded ads to keep going after a crash or arrest, double a run's money, or waive a speed-camera fine; a "remove ads" purchase; Google Play Games leaderboards and achievements (Google AdMob, with the consent form where required). See [docs/ANDROID.md](docs/ANDROID.md#ads-google-admob).
 - **Scoring**: distance at speed, near misses with a combo multiplier, speed clubs at 300/350/400 km/h, escaping the police.
 

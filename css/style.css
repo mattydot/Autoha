@@ -744,3 +744,7 @@ body.touch #hud .nosbar { margin: 4px auto 0; width: min(220px, 30vw); }
 .streetpanel .st-tip { margin: 10px 0 0; opacity: 0.6; text-transform: none; letter-spacing: 0.04em; }
 .street-btn small { color: #c9a7ff; }
 @media (max-height: 520px) { .streetpanel .modegrid small { -webkit-line-clamp: 4; } .streetpanel .rep { margin-bottom: 6px; } .streetpanel .st-tip { display: none; } }
+
+/* frame-rate readout (Settings → FPS counter) */
+#fps { display: none; position: fixed; left: 50%; top: calc(4px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; pointer-events: none;
+  font: 600 11px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; color: #9fe6a0; background: rgba(0, 0, 0, 0.45); padding: 3px 7px; border-radius: 6px; }

@@ -49,7 +49,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { voice: '1', gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { voice: '1', gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', fps: 'auto', showfps: '0', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -1917,13 +1917,21 @@ $('cr-tmap').onclick = () => { crTab = 'map'; audio.click(); renderCareer(); }; 
 const clock = new THREE.Clock();
 let elapsed = 0;
 const perf = { t: 0, n: 0 };
-let saverAcc = 0;
+// frame cap: battery saver draws about 30 fps; phones and tablets with 90/120 Hz screens are held at
+// 60 (twice the frames would only heat the device until it slows down), unless the player picks "max"
+let budget = 0, lastT = performance.now();
+const fpsEl = document.createElement('div'); fpsEl.id = 'fps'; document.body.appendChild(fpsEl);
+const fpsC = { t: 0, n: 0 };
 function frame() {
   requestAnimationFrame(frame); snowMenu(); showDamage();
-  if (settings.quality === 'saver') { saverAcc += clock.getDelta(); if (saverAcc < 1 / 31) return; }   // battery saver: about 30 fps
-  const real = settings.quality === 'saver' ? Math.min(0.1, saverAcc) : clock.getDelta(); saverAcc = 0;
+  const cap = settings.quality === 'saver' ? 1 / 30 : settings.fps === '60' || (settings.fps !== 'max' && isTouch) ? 1 / 60 : 0;
+  budget += clock.getDelta(); if (cap && budget < cap - 0.002) return;
+  budget = cap ? Math.min(cap, Math.max(0, budget - cap)) : 0;
+  const now = performance.now(), real = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   simulate(Math.min(0.05, real));
   render(); dynRes(real);
+  if (settings.showfps === '1') { fpsC.t += real; fpsC.n++; if (fpsC.t > 0.5) { fpsEl.textContent = Math.round(fpsC.n / fpsC.t) + ' FPS' + (dyn.s < 0.99 ? ' · ' + Math.round(dyn.s * 100) + '%' : ''); fpsC.t = fpsC.n = 0; } fpsEl.style.display = 'block'; }
+  else fpsEl.style.display = 'none';
   // Auto graphics: if driving runs below ~28 fps for a few seconds, step the quality down
   if (settings.quality === 'auto' && mode === 'play' && autoQ !== 'low') {
     perf.t += real; perf.n++;
