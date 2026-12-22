@@ -1,10 +1,23 @@
 // Offline support: everything the game needs is cached on first load, then
 // served from the cache while a fresh copy is fetched in the background
 // (so an update shows up on the next launch). Bump VERSION to force a refresh.
-const VERSION = 'autobahn-rush-41';
+const VERSION = 'autobahn-rush-42';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   "css/style.css",
+  "css/fonts.css",
+  "fonts/barlow-cond-500-latin-ext.woff2",
+  "fonts/barlow-cond-500-latin.woff2",
+  "fonts/barlow-cond-600-latin-ext.woff2",
+  "fonts/barlow-cond-600-latin.woff2",
+  "fonts/barlow-cond-700-latin-ext.woff2",
+  "fonts/barlow-cond-700-latin.woff2",
+  "fonts/barlow-cond-700i-latin-ext.woff2",
+  "fonts/barlow-cond-700i-latin.woff2",
+  "fonts/barlow-cond-800-latin-ext.woff2",
+  "fonts/barlow-cond-800-latin.woff2",
+  "fonts/barlow-cond-800i-latin-ext.woff2",
+  "fonts/barlow-cond-800i-latin.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-512.png",
@@ -32,6 +45,7 @@ const FILES = [
   "src/sky.js",
   "src/fireworks.js",
   "src/street.js",
+  "src/story.js",
   "src/specs.js",
   "src/traffic.js",
   "src/vehicle.js",

@@ -11,19 +11,20 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Autobahn Rush</title>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
 <body>
 <div id="bootscr"><div class="bt-box"><div class="bt-title">AUTOBAHN <b>RUSH</b></div><div class="bt-bar"><i id="bt-fill"></i></div><div id="bt-msg">Loading</div></div></div>
 <style>
-#bootscr { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 120%, #1a2433 0%, #05070a 65%); color: #e8ecf2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity 0.4s; }
+#bootscr { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 120%, #1a2433 0%, #05070a 65%); color: #e8ecf2; font-family: "Barlow Condensed", system-ui, sans-serif; transition: opacity 0.4s; }
 #bootscr.done { opacity: 0; pointer-events: none; }
 #bootscr .bt-box { width: min(360px, 76vw); text-align: center; }
-#bootscr .bt-title { font-size: 26px; font-weight: 800; letter-spacing: 0.14em; margin-bottom: 22px; }
-#bootscr .bt-title b { color: #ffcc00; }
+#bootscr .bt-title { font-size: 34px; font-weight: 800; font-style: italic; letter-spacing: 0.04em; margin-bottom: 22px; }
+#bootscr .bt-title b { color: #ffb81c; }
 #bootscr .bt-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-#bootscr #bt-fill { display: block; height: 100%; width: 6%; border-radius: 3px; background: linear-gradient(90deg, #ffb000, #ffdd55); transition: width 0.35s ease-out; animation: btgrow 6s ease-out forwards; }
+#bootscr #bt-fill { display: block; height: 100%; width: 6%; border-radius: 3px; background: linear-gradient(90deg, #f29a00, #ffd75a); transition: width 0.35s ease-out; animation: btgrow 6s ease-out forwards; }
 @keyframes btgrow { to { width: 18%; } }
 #bootscr #bt-msg { margin-top: 12px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a94a3; }
 </style>
@@ -78,58 +79,81 @@
 <!-- ============ MAIN MENU ============ -->
 <section id="s-main" class="screen">
   <canvas id="menu-snow" class="xmas-only"></canvas>
-  <header class="brand"><div class="a-badge">A<b>9</b></div><h1>AUTOBAHN<span>RUSH</span></h1><p>No speed limit. Mostly.</p><p class="xmas-only greet">❄ Frohe Weihnachten · Merry Christmas ❄</p></header>
-  <nav class="menu">
-    <button data-go="play" data-mode="autobahn" class="primary">PLAY<small>Autobahn · open road</small></button>
-    <div class="row modes"><button data-go="tracks" class="grow">RACE<small>8 circuits</small></button><button data-go="play" data-mode="land" class="grow">COUNTRY<small>Hairpins</small></button><button data-go="modes" class="grow">MODES<small>13 modes</small></button></div>
-    <div class="row modes"><button data-go="career" class="grow career-btn">CAREER<small>Map · clubs</small></button><button data-go="street" class="grow street-btn">STREET<small id="m-rep">Night races</small></button><button data-go="garage" class="grow">GARAGE<small id="m-car">—</small></button></div>
-    <button data-go="advent" class="xmas-only advent-btn">🎄 ADVENT CALENDAR<small id="m-advent">A door a day until the 24th</small></button>
-    <button data-go="music">MUSIC<small id="m-radio">Radio</small></button>
-    <button data-go="settings">SETTINGS<small>Audio · graphics</small></button>
-    <div class="row native-only hidden" id="m-games"><button id="m-lb" class="grow">LEADERBOARDS</button><button id="m-ach" class="grow">ACHIEVEMENTS</button></div>
-    <button id="m-noads" class="native-only hidden">REMOVE ADS<small id="m-noads-price"></small></button>
-  </nav>
-  <aside class="mside"><div class="money"><span id="m-money" data-noi18n>0 €</span></div>
+  <header class="topbar">
+    <div class="logo"><i>A9</i><b>AUTOBAHN</b><span>RUSH</span></div>
+    <p class="tagline">No speed limit. Mostly.</p>
+  </header>
+  <div class="hub">
+    <button id="m-story" class="storycard"><span class="sc-kick" id="m-st-kick" data-noi18n>STORY</span><b class="sc-title" id="m-st-title" data-noi18n>—</b><span class="sc-obj" id="m-st-obj" data-noi18n></span><span class="sc-bar"><i id="m-st-bar"></i></span><span class="sc-go" id="m-st-go">CONTINUE</span></button>
+    <div class="tiles">
+      <button data-go="play" data-mode="autobahn" class="tile t-free"><i class="ti"><svg viewBox="0 0 24 24"><path d="M9 2 5 22M15 2l4 20M12 3v3m0 4v3m0 4v3"/></svg></i><b>FREE RIDE</b><small>Autobahn · open road</small></button>
+      <button data-go="street" class="tile t-street"><i class="ti"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></i><b>STREET</b><small id="m-rep">Night races</small></button>
+      <button data-go="tracks" class="tile t-race"><i class="ti"><svg viewBox="0 0 24 24"><path d="M5 22V3m0 1h13l-3 4.5L18 13H5"/></svg></i><b>RACE</b><small>8 circuits</small></button>
+      <button data-go="garage" class="tile t-garage"><i class="ti"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5L21 13a6 6 0 0 1-7.6 1.4L6 22l-4-4 7.6-7.4A6 6 0 0 1 11 3l1.5 1.5a4 4 0 0 0 2 2Z"/></svg></i><b>GARAGE</b><small id="m-car">—</small></button>
+    </div>
+    <nav class="minirow">
+      <button data-go="modes">MORE MODES</button><button data-go="career">MAP</button><button data-go="music" title="Radio">MUSIC<small id="m-radio" data-noi18n>Radio</small></button><button data-go="settings">SETTINGS</button>
+      <button data-go="advent" class="xmas-only advent-btn">🎄<small id="m-advent"></small></button>
+      <button id="m-lb" class="native-only hidden">LEADERBOARDS</button><button id="m-ach" class="native-only hidden">ACHIEVEMENTS</button><span id="m-games" class="native-only hidden"></span>
+      <button id="m-noads" class="native-only hidden">REMOVE ADS<small id="m-noads-price"></small></button>
+    </nav>
+  </div>
+  <aside class="mside" id="m-side"><div class="money"><span id="m-money" data-noi18n>0 €</span><small id="m-misn" data-noi18n></small></div>
     <div class="tiny">DAILY MISSIONS</div><ul id="m-missions" class="missions"></ul></aside>
   <footer class="hint"><span id="m-best"></span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>F</kbd> flash lights · <kbd>H</kbd> horn · <kbd>C</kbd> camera / cockpit · <kbd>R</kbd> recover · <kbd>Q</kbd><kbd>E</kbd> radio · <kbd>Esc</kbd> pause</span></footer>
 </section>
 
+<!-- ============ STORY ============ -->
+<section id="s-story" class="screen center hidden">
+  <div class="panel storypanel">
+    <div class="sp-head"><div class="sp-tt"><div class="tiny" id="sp-kick" data-noi18n>STORY</div><h2 id="sp-title" data-noi18n>—</h2><div class="muted sp-sub" id="sp-sub" data-noi18n></div></div>
+      <div class="sp-nav"><button id="sp-prev" class="sq" aria-label="Previous chapter">‹</button><button id="sp-next" class="sq" aria-label="Next chapter">›</button></div></div>
+    <ol id="sp-road" class="road" data-noi18n></ol>
+    <div class="brief"><div class="jo"><i>JO</i><div><b>Jo</b><small>Mechanic · Hamburg</small></div></div>
+      <p id="sp-say" class="say" data-noi18n></p>
+      <div class="obj"><span class="tiny">OBJECTIVE</span><b id="sp-obj" data-noi18n></b><small id="sp-reward" data-noi18n></small></div></div>
+    <nav class="btnrow"><button data-go="main">BACK</button><button id="sp-go" class="primary">START</button></nav>
+  </div>
+</section>
+
 <!-- ============ MORE MODES ============ -->
 <section id="s-modes" class="screen center hidden">
-  <div class="panel modespanel"><div class="tiny">MORE MODES</div><h2>Game modes</h2>
-    <div class="modegrid">
-      <button data-go="play" data-mode="autobahn" data-variant="police"><b>🚓 POLICE</b><small>Drive the patrol car and stop the speeders. Three strikes and you are out.</small><i id="md-police"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="cannon"><b>🏁 CANNONBALL</b><small>Hamburg → Munich against the clock. Refuel at the service stations.</small><i id="md-cannon"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="truck"><b>🚛 TRUCK</b><small>A 40-tonne truck. Deliver the load to its exit on time.</small><i id="md-truck"></i></button>
-      <button data-go="play" data-mode="land" data-variant="drift"><b>💨 DRIFT</b><small>Country road, stability control off. Slide for points, chain them.</small><i id="md-drift"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="convoy"><b>🚗 CONVOY</b><small>Follow your crew's leader down the Autobahn and off at his exit to the meet. Do not lose him.</small><i id="md-convoy"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="bounty"><b>🎯 BOUNTY</b><small>Five wanted cars on the Autobahn. Catch them and ram them off the road.</small><i id="md-bounty"></i></button>
-      <button data-go="play" data-mode="land" data-variant="attack"><b>⏱ TIME ATTACK</b><small>This week's 4 km country stage, no traffic. Beat your ghost, share it as a code.</small><i id="md-attack"></i></button>
-      <button data-go="play" data-mode="land" data-variant="drift" data-sub="tandem"><b>🤝 TANDEM</b><small>Drift right behind a lead car through every bend. The closer you slide, the more it pays.</small><i id="md-tandem"></i></button>
-      <button data-go="play" data-mode="land" data-variant="drift" data-sub="battle"><b>⚔ DRIFT BATTLE</b><small>Two runs against a rival: you lead, then you chase. Judges add both. Beat him for a tougher one.</small><i id="md-battle"></i></button>
-      <button data-go="play" data-mode="land" data-variant="hill"><b>⛰ HILL CLIMB</b><small>This week's mountain stage against the clock, no traffic. A co-driver reads the pace notes.</small><i id="md-hill"></i></button>
-      <button data-go="play" data-mode="land" data-variant="drift" data-sub="touge"><b>🌙 TOUGE NIGHT</b><small>A mountain pass after dark. Crowds with flares line every drift zone, zones pay ×1.5.</small><i id="md-touge"></i></button>
-      <button data-go="play" data-mode="land" data-variant="drift" data-sub="week"><b>🏆 DRIFT STAGE</b><small>This week's 3 km drift stage, no traffic. Beat your ghost's score, share it as a code.</small><i id="md-dweek"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="daily"><b>📅 DAILY RUN</b><small>Today's car, weather and traffic, the same for everyone. Three minutes, one try.</small><i id="md-daily"></i></button>
+  <div class="panel modespanel"><div class="sp-head"><div class="sp-tt"><div class="tiny">MORE MODES</div><h2>Game modes</h2></div>
+    <div class="seg mtabs" id="md-tabs"><button data-mt="a" class="on">AUTOBAHN</button><button data-mt="c">COUNTRY</button><button data-mt="d">DRIFT</button></div></div>
+    <div class="modegrid" id="md-grid">
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="police"><b>POLICE</b><small>Drive the patrol car. Stop the speeders.</small><i id="md-police"></i></button>
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="cannon"><b>CANNONBALL</b><small>Hamburg → Munich against the clock.</small><i id="md-cannon"></i></button>
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="truck"><b>TRUCK</b><small>40 tonnes. Deliver the load on time.</small><i id="md-truck"></i></button>
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="convoy"><b>CONVOY</b><small>Follow the crew leader. Don't lose him.</small><i id="md-convoy"></i></button>
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="bounty"><b>BOUNTY</b><small>Five wanted cars. Ram them off the road.</small><i id="md-bounty"></i></button>
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="daily"><b>DAILY RUN</b><small>Today's car and weather. One try.</small><i id="md-daily"></i></button>
+      <button data-cat="c" data-go="play" data-mode="land" data-variant="" class="m-country"><b>COUNTRY ROAD</b><small>Endless Landstraße, hairpins and villages.</small><i id="md-country"></i></button>
+      <button data-cat="c" data-go="play" data-mode="land" data-variant="attack"><b>TIME ATTACK</b><small>This week's 4 km stage. Beat your ghost.</small><i id="md-attack"></i></button>
+      <button data-cat="c" data-go="play" data-mode="land" data-variant="hill"><b>HILL CLIMB</b><small>A mountain stage with pace notes.</small><i id="md-hill"></i></button>
+      <button data-cat="d" data-go="play" data-mode="land" data-variant="drift"><b>DRIFT</b><small>Slide for points, chain them together.</small><i id="md-drift"></i></button>
+      <button data-cat="d" data-go="play" data-mode="land" data-variant="drift" data-sub="tandem"><b>TANDEM</b><small>Slide right behind a lead car.</small><i id="md-tandem"></i></button>
+      <button data-cat="d" data-go="play" data-mode="land" data-variant="drift" data-sub="battle"><b>DRIFT BATTLE</b><small>Lead, then chase. Judges score both.</small><i id="md-battle"></i></button>
+      <button data-cat="d" data-go="play" data-mode="land" data-variant="drift" data-sub="touge"><b>TOUGE NIGHT</b><small>A mountain pass after dark, crowds and flares.</small><i id="md-touge"></i></button>
+      <button data-cat="d" data-go="play" data-mode="land" data-variant="drift" data-sub="week"><b>DRIFT STAGE</b><small>This week's 3 km stage. Beat your ghost.</small><i id="md-dweek"></i></button>
     </div>
-    <nav class="menu small"><button data-go="main">BACK</button></nav></div>
+    <nav class="btnrow"><button data-go="main">BACK</button></nav></div>
 </section>
 
 <!-- ============ STREET ============ -->
 <section id="s-street" class="screen center hidden">
-  <div class="panel modespanel streetpanel"><div class="tiny">STREET RACING · AFTER DARK</div><h2>Street</h2>
+  <div class="panel streetpanel"><div class="sp-head"><div class="sp-tt"><div class="tiny">STREET · AFTER DARK</div><h2>Street racing</h2></div>
+    <div class="st-chips"><span id="st-heat" class="chip heat" data-noi18n></span><button id="st-league" class="chip" data-noi18n>CREW LEAGUE</button></div></div>
     <div class="rep"><b id="st-rep" data-noi18n>NOBODY</b><u><i id="st-repbar"></i></u><small id="st-next" data-noi18n></small></div>
-    <div class="styles"><div class="srow stakes" id="st-stakes"><span>STAKE</span></div></div>
-    <div class="st-meta"><b id="st-heat" data-noi18n></b><small id="st-heatsub" data-noi18n></small><button id="st-league" class="chip" data-noi18n>CREW LEAGUE</button></div>
+    <small id="st-heatsub" class="st-heatsub" data-noi18n></small>
     <div id="st-ltable" class="ltable" data-noi18n></div>
-    <div class="modegrid">
-      <button data-go="play" data-mode="land" data-variant="sprint"><b>🌃 SPRINT</b><small>4 km of Landstraße against three rivals, through the traffic. Winner takes the pot.</small><i id="md-sprint"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="battle"><b>⚡ BATTLE</b><small>Rolling start at 120 on the Autobahn. Pull 400 m clear of your rival to win.</small><i id="md-sbattle"></i></button>
-      <button data-go="play" data-mode="autobahn" data-variant="drag"><b>🚦 DRAG</b><small>A quarter mile on a closed stretch of Autobahn. Wait for green, nail the launch.</small><i id="md-drag"></i></button>
-      <button id="st-pink" class="pink"><b>📄 PINK SLIP</b><small id="st-pinktxt"></small><i id="md-pink"></i></button>
+    <div class="modegrid racegrid">
+      <button data-go="play" data-mode="land" data-variant="sprint"><b>SPRINT</b><small>4 km of Landstraße · 3 rivals · traffic</small><i id="md-sprint"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="battle"><b>BATTLE</b><small>Autobahn · pull 400 m clear of your rival</small><i id="md-sbattle"></i></button>
+      <button data-go="play" data-mode="autobahn" data-variant="drag"><b>DRAG</b><small>Quarter mile · go on green, not before</small><i id="md-drag"></i></button>
+      <button id="st-pink" class="pink"><b>PINK SLIP</b><small id="st-pinktxt"></small><i id="md-pink"></i></button>
     </div>
-    <p class="tiny st-tip">Fit nitrous and neon in the garage · hold SHIFT (or the N₂O button) for a boost</p>
-    <nav class="menu small"><button data-go="main">BACK</button></nav></div>
+    <div class="stakebar"><span class="tiny">BET</span><div class="seg" id="st-stakes"></div></div>
+    <nav class="btnrow"><button data-go="main">BACK</button></nav></div>
 </section>
 
 <!-- ============ ADVENT ============ -->
@@ -270,7 +294,7 @@
   <div class="rp-bar"><i id="rp-bar"></i></div>
   <div class="rp-ctl"><button id="rp-restart" aria-label="Restart">⏮</button><button id="rp-play" aria-label="Play or pause">❚❚</button><button id="rp-speed">1×</button><button id="rp-cam" class="primary">🎥 CHASE</button></div></div>
 <section id="s-over" class="screen center hidden">
-  <div class="panel overpanel"><div class="o-head"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div><div id="o-stars" class="ostars hidden"></div><div id="o-career" class="ocareer hidden"></div>
+  <div class="panel overpanel"><div class="o-head"><div class="tiny" id="o-kicker">TOTALSCHADEN</div><h2 id="o-score">0</h2><div class="muted" id="o-best"></div><div id="o-stars" class="ostars hidden"></div><div id="o-career" class="ocareer hidden"></div><div id="o-story" class="ostory hidden" data-noi18n></div>
     <div class="earn"><b id="o-money" data-noi18n>+0 €</b> <span>earned</span></div></div>
     <div class="o-body"><div class="specs four"><div><b id="o-dist">0</b><small>km</small></div><div><b id="o-top">0</b><small id="o-unit">top km/h</small></div><div><b id="o-near">0</b><small>near misses</small></div><div><b id="o-fines">0</b><small>Blitzer</small></div></div>
     <ol id="o-results" class="results hidden"></ol>

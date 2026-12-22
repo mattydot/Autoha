@@ -32,6 +32,7 @@ import { Cockpit } from './cockpit.js';
 import { Replay, CAMS } from './replay.js';
 import { Fx, setPointLimit } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
+import { Story, CHAPTERS, STEPS, CHAPTER_PAY } from './story.js';
 import { Campaign, EVENTS, CLUBS, CLUB_RANKS, GERMANY, project, clubRank } from './campaign.js';
 import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
@@ -59,6 +60,8 @@ if (settings.policeTotal == null) settings.policeTotal = settings.policeBest || 
 const save = () => { try { localStorage.setItem('autobahn-rush', JSON.stringify(settings)); } catch {} };
 const career = new Career(settings, save), store = new Store(), games = new Games();
 const camp = new Campaign(settings, save, career);
+const story = new Story(settings, save, camp);
+let storyStep = null, spChap = -1, spSel = null;   // the story step being driven; the chapter and step shown on the story screen
 let careerEv = null, crSel = null, crTab = 'map';   // the career event being driven, the one picked on the map
 // language: the saved choice, or the phone's language
 { const sel = document.getElementById('set-lang'); for (const l of LANGS) { const o = document.createElement('option'); o.value = l; o.textContent = LANG_NAMES[l]; o.setAttribute('data-noi18n', ''); sel.appendChild(o); } }
@@ -343,7 +346,7 @@ function freeFuel(dt) {
 function startRun() {
   loadDents(); runDents = getDents(carMesh);
   run.fuel = 1; run.fuelPaid = 0; run.fuelLow = false; run.spDone = false; run.pos = 0;
-  replay.clear(); wevStop(); wev.t = 45 + Math.random() * 50; run.cev = careerEv; run.cevHit = false; run.cevDone = false; coachStart();
+  replay.clear(); wevStop(); wev.t = 45 + Math.random() * 50; run.cev = careerEv; run.story = storyStep; run.storyDone = false; run.cevHit = false; run.cevDone = false; coachStart();
   { const sp = document.querySelector('#touch .brake span'); if (sp) { const hb = gameMode === 'land' && variant === 'drift'; sp.textContent = t(hb ? 'HANDBRAKE' : 'BRAKE'); sp.classList.toggle('long', hb); } }   // in Drift the brake is the handbrake
   if (skyForced && !(gameMode === 'land' && ((variant === 'drift' && driftKind === 'touge'))) && !STREET.has(variant)) { skyForced = false; applyWorldSettings(); }
   if (STREET.has(variant)) { sky.setTimeMode('night'); skyForced = true; }   // street racing happens after dark
@@ -464,7 +467,7 @@ function toast(text, sub, cls = '') {
   if (sub) { const s = document.createElement('small'); s.textContent = t(sub); el.appendChild(s); }
   const box = $('toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => el.remove(), 2400);
 }
-const SCREENS = ['main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career', 'advent', 'street'];
+const SCREENS = ['story', 'main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career', 'advent', 'street'];
 function show(name) { for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name); $('hud').classList.toggle('hidden', mode !== 'play'); $('touch').classList.toggle('hidden', !(touchMode && mode === 'play')); }
 function go(target) {
   audio.click();
@@ -477,13 +480,14 @@ function go(target) {
     case 'resume': mode = 'play'; show(null); if (touchMode) { enterGameMode(); tc.calibrate(); } break;
     case 'pause': mode = 'paused'; prevScreen = 'pause'; endPhoto(); show('pause'); releaseWake(); break;
     case 'photo': if (mode === 'paused') startPhoto(); break;
-    case 'main': testFrom = -1; mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); resetToCruise(); updateMainUI(); updateRepUI(); show('main'); break;
+    case 'story': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderStory(); show('story'); break;
+    case 'main': testFrom = -1; mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); resetToCruise(); updateMainUI(); updateRepUI(); show('main'); break;
     case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); if (testFrom >= 0) { setCar(testFrom); testFrom = -1; } updateGarageUI(); show('garage'); break;
-    case 'modes': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderModes(); show('modes'); break;
-    case 'street': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderStreet(); show('street'); break;
+    case 'modes': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderModes(); show('modes'); break;
+    case 'street': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderStreet(); show('street'); break;
     case 'advent': mode = 'menu'; prevScreen = 'main'; renderAdvent(); show('advent'); break;
-    case 'career': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); careerEv = null; renderCareer(); show('career'); break;
-    case 'tracks': mode = 'menu'; prevScreen = 'main'; careerEv = null; restoreAutobahn(); renderTrackList(); show('tracks'); break;
+    case 'career': mode = 'menu'; prevScreen = 'main'; restoreAutobahn(); careerEv = null; storyStep = null; renderCareer(); show('career'); break;
+    case 'tracks': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderTrackList(); show('tracks'); break;
     case 'music': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } musicSel = audio.radio?.station >= 0 ? audio.radio.station : musicSel; updateMusicUI(); show('music'); break;
     case 'settings': if (mode !== 'paused') { if (mode !== 'menu') { restoreAutobahn(); resetToCruise(); } mode = 'menu'; prevScreen = 'main'; } show('settings'); break;
     case 'over': mode = 'over'; show('over'); releaseWake(); break;
@@ -561,7 +565,14 @@ function renderStreet() {
     if (!pb.classList.contains('armed')) { pb.classList.add('armed'); $('st-pinktxt').textContent = `${t('Tap again to race')} · ${t('lose and your')} ${mine.name} ${t('is gone')}`; audio.click(); return; }
     gameMode = 'land'; variant = 'sprint'; driftKind = 'pink'; careerEv = null; go('play'); };
 }
+// more modes: three tabs so each page is short
+let mdTab = 'a';
+function modeTabs() {
+  for (const b of $('md-tabs').children) { b.classList.toggle('on', b.dataset.mt === mdTab); b.onclick = () => { mdTab = b.dataset.mt; audio.click(); modeTabs(); }; }
+  for (const c of $('md-grid').children) c.classList.toggle('hidden', c.dataset.cat !== mdTab);
+}
 function renderModes() {
+  modeTabs();
   { const n = settings.policeTotal || 0, r = rankOf(n), nx = RANKS[r + 1]; $('md-police').textContent = `${t(RANKS[r].name)} · ${n} ${t('arrests')}${nx ? ` · ${t(nx.name)} ${nx.at}` : ''}`; }
   $('md-cannon').textContent = settings.cannonBest ? `${t('BEST')} ${timeFmt(settings.cannonBest)}` : '';
   $('md-truck').textContent = settings.truckJobs ? `${settings.truckJobs} ${t('deliveries')}` : '';
@@ -585,9 +596,10 @@ function showTutorial(done) {
 function resetToCruise() { traffic.reset(); police.reset(); events.reset(); fx.reset(); veh.reset(LANES[1], veh.s, veh.vs); }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; boot();
+  if (b.id === 'o-again' && b.dataset.story) { b.dataset.story = ''; if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); } go('story'); return; }
   if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); }   // every 3rd run, between runs
   if (b.dataset.variant === 'daily' && settings.daily?.day === dailyDef().day) { toast('ALREADY PLAYED', 'One try per day · come back tomorrow', ''); return; }
-  if (b.dataset.mode) { gameMode = b.dataset.mode; variant = b.dataset.variant || ''; driftKind = b.dataset.sub || ''; careerEv = null; }
+  if (b.dataset.mode) { gameMode = b.dataset.mode; variant = b.dataset.variant || ''; driftKind = b.dataset.sub || ''; careerEv = null; storyStep = null; }
   go(b.dataset.go);
 });
 // a championship round is over: points by the finishing order; after the last round, the trophy and the prize
@@ -741,7 +753,7 @@ $('m-lb').addEventListener('click', () => games.showLeaderboards()); $('m-ach').
 if (window.Capacitor?.isNativePlatform?.()) {
   store.init().then((owned) => { if (owned) { settings.noAds = true; save(); }
     $('m-noads').classList.toggle('hidden', settings.noAds || !store.available); $('set-restore').classList.toggle('hidden', !store.available); if (store.price) $('m-noads-price').textContent = store.price; });
-  games.init().then((on) => $('m-games').classList.toggle('hidden', !on));
+  games.init().then((on) => ['m-lb', 'm-ach'].forEach((id) => $(id).classList.toggle('hidden', !on)));
 }
 // consent can be changed at any time (needed where the consent form applies)
 $('privacy').addEventListener('click', () => ads.privacyOptions());
@@ -822,7 +834,7 @@ function gameOver() {
   career.earn(earned); run.earned = earned; $('o-money').textContent = '+' + euro(earned); $('o-double').classList.toggle('hidden', !!run.doubled || earned < 20);
   for (const el of document.querySelectorAll('.adcta small')) el.classList.toggle('hidden', !!settings.noAds);
   if (gameMode === 'track' || run.doneT || STREET.has(variant)) $('o-continue').classList.add('hidden');
-  renderResults(); renderCupBox();
+  renderResults(); renderCupBox(); storyResult();
   if (!course) games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
   // the modes' own boards (no-ops until the ids in games.js are filled in)
   if (variant === 'daily') games.submit('daily', run.score);
@@ -892,10 +904,12 @@ const streetLevel = () => repLevel(settings.rep || 0);
 function streetStart() {
   const lvl = streetLevel(), pink = variant === 'sprint' && driftKind === 'pink' && !!settings.pinkOffer && priceOf(veh.spec.id) > 0 && career.owns(veh.spec.id) && !veh.spec.loaner;
   if (driftKind === 'pink' && !pink) driftKind = '';   // the slip was settled: a rematch is a plain sprint
-  let stake = pink ? 0 : STAKES[settings.stake || 0] || 0;
+  let stake = pink || run.story ? 0 : STAKES[settings.stake || 0] || 0;
   if (stake && !career.spend(stake)) { setTimeout(() => toast('NOT ENOUGH MONEY', `${t('stake')} ${euro(stake)} · ${t('racing for rep only')}`, 'bad'), 1800); stake = 0; }
   run.stake = stake; run.street = { lvl, pink, rep: 0, paid: false };
   const rivals = lineUp(variant === 'sprint' && !pink ? 3 : 1, Math.min(REP_LEVELS.length - 1, lvl + (pink ? 1 : 0)));
+  const sr = run.story?.rival; if (sr) Object.assign(rivals[0], { name: sr.name || rivals[0].name, crew: sr.crew || rivals[0].crew, car: sr.car || rivals[0].car, skill: sr.boss ? Math.min(1, rivals[0].skill + 0.05) : rivals[0].skill });
+  if (sr) rivals.forEach((r) => { r.crew = sr.crew || r.crew; });
   if (pink) Object.assign(rivals[0], { car: settings.pinkOffer?.car || 'gtb', name: settings.pinkOffer?.name || rivals[0].name, crew: settings.pinkOffer?.crew || rivals[0].crew, skill: Math.min(1, rivals[0].skill + 0.04) });
   return rivals;
 }
@@ -1159,6 +1173,7 @@ function renderMissions() {
   const ul = $('m-missions'); ul.innerHTML = '';
   for (const q of career.daily().list) { const li = document.createElement('li'); if (q.done) li.className = 'done';
     li.innerHTML = `<small>${q.done ? '✓' : '+' + euro(q.reward)}</small>${t(q.text, { n: q.target })}<i><u style="width:${Math.min(100, q.progress / q.target * 100)}%"></u></i>`; ul.appendChild(li); }
+  const L = career.daily().list; $('m-misn').textContent = `${L.filter((q) => q.done).length}/${L.length} ${t('missions')}`;
 }
 
 /* ------------------------------ scoring & rules ------------------------------ */
@@ -1579,9 +1594,77 @@ function showRadioPop() { const info = audio.radio?.info; if (!info) return; set
 function updateMainUI() {
   updateRepUI();
   $('m-car').textContent = veh.spec ? veh.spec.name : ''; $('m-best').textContent = settings.best ? t(`BEST ${settings.best.toLocaleString('en')} PTS`) : '';
-  $('m-money').textContent = euro(settings.money); renderMissions();
+  $('m-money').textContent = euro(settings.money); renderMissions(); renderStoryCard();
   document.body.classList.toggle('xmas', xmasOn()); if (xmasOn()) { const A = settings.advent, d = new Date(), today = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0, left = today ? today - (A?.year === d.getFullYear() ? A.open.filter((q) => q <= today).length : 0) : 0; $('m-advent').textContent = left > 0 ? `${left} ${t(left === 1 ? 'door to open' : 'doors to open')}` : t('A door a day until the 24th'); }
   $('m-radio').textContent = audio.radio && audio.radio.station >= 0 ? STATIONS[audio.radio.station].name : 'Radio';
+}
+/* ------------------------------ story ------------------------------ */
+// one step's objective in a few words
+function stepGoal(st) {
+  const ev = story.event(st);
+  if (ev) return camp.text(ev);
+  const who = st.rival?.name ? `${st.rival.name} (${st.rival.crew})` : st.rival?.crew || '';
+  return { sprint: `${t('Win the street sprint against')} ${who}`, battle: `${t('Pull 400 m clear of')} ${who}`, drag: `${t('Win the drag against')} ${who}` }[st.street];
+}
+function stepName(st) { const ev = story.event(st); return ev ? t(ev.name) : t({ sprint: 'Street sprint', battle: 'Highway battle', drag: 'Drag' }[st.street]); }
+function stepWhere(st) { const ev = story.event(st); return ev ? `${ev.city} · ${evMode(ev)}` : `${t('STREET')} · ${t({ sprint: 'Landstraße', battle: 'Autobahn', drag: 'Autobahn' }[st.street])}`; }
+function stepPay(st) { const ev = story.event(st); return ev ? ev.pay : st.pay || 0; }
+function renderStoryCard() {
+  const cur = story.current(), n = story.progress();
+  $('m-st-bar').style.width = (n / STEPS.length * 100).toFixed(1) + '%';
+  if (!cur) { $('m-st-kick').textContent = `${t('STORY')} · ${t('COMPLETE')}`; $('m-st-title').textContent = t('You are the legend'); $('m-st-obj').textContent = t('Replay any step from the story'); $('m-st-go').textContent = t('STORY'); return; }
+  const c = CHAPTERS[cur.chapter];
+  $('m-st-kick').textContent = `${t('STORY')} · ${t('CHAPTER')} ${cur.chapter + 1} · ${cur.n + 1}/${c.steps.length}`;
+  $('m-st-title').textContent = t(c.title); $('m-st-obj').textContent = `${stepName(cur)} · ${stepGoal(cur)}`; $('m-st-go').textContent = t(n ? 'CONTINUE' : 'START STORY');
+}
+function renderStory() {
+  const cur = story.current();
+  if (spChap < 0 || !spSel) { spSel = cur || STEPS[STEPS.length - 1]; spChap = spSel.chapter; }
+  if (spSel.chapter !== spChap) spSel = STEPS.find((q) => q.chapter === spChap && q === cur) || STEPS.find((q) => q.chapter === spChap);
+  const c = CHAPTERS[spChap], locked = (st) => !story.open(st);
+  $('sp-kick').textContent = `${t('STORY')} · ${t('CHAPTER')} ${spChap + 1} / ${CHAPTERS.length}${story.chapterDone(spChap) ? ' · ✓' : ''}`;
+  $('sp-title').textContent = t(c.title); $('sp-sub').textContent = t(c.sub);
+  $('sp-prev').disabled = spChap === 0; $('sp-next').disabled = spChap === CHAPTERS.length - 1;
+  $('sp-prev').onclick = () => { if (spChap > 0) { spChap--; spSel = null; audio.click(); spSel = STEPS.find((q) => q.chapter === spChap); renderStory(); } };
+  $('sp-next').onclick = () => { if (spChap < CHAPTERS.length - 1) { spChap++; audio.click(); spSel = STEPS.find((q) => q.chapter === spChap && q === cur) || STEPS.find((q) => q.chapter === spChap); renderStory(); } };
+  const road = $('sp-road'); road.innerHTML = '';
+  for (const st of STEPS.filter((q) => q.chapter === spChap)) {
+    const li = document.createElement('li'), done = story.done(st);
+    li.className = (done ? 'done' : st === cur ? 'cur' : 'locked') + (st === spSel ? ' sel' : '') + (st.rival?.boss || story.event(st)?.variant === 'duel' ? ' boss' : '');
+    li.innerHTML = `<i>${done ? '✓' : st === cur ? st.n + 1 : '🔒'}</i><b>${esc(stepName(st))}</b><small>${esc(story.event(st)?.city || t('Street'))}</small>`;
+    li.onclick = () => { spSel = st; audio.click(); renderStory(); }; road.appendChild(li);
+  }
+  const st = spSel, done = story.done(st), lock = locked(st);
+  $('sp-say').textContent = lock ? t('Finish the steps before this one first.') : `“${t(done ? st.won : st.say)}”`;
+  $('sp-obj').textContent = `${stepName(st)} · ${stepGoal(st)}`;
+  $('sp-reward').textContent = `${stepWhere(st)} · ${t('reward')} ${euro(stepPay(st))}${st.n === c.steps.length - 1 ? ` · ${t('chapter bonus')} ${euro(CHAPTER_PAY)}` : ''}`;
+  const go = $('sp-go'); go.disabled = lock; go.textContent = lock ? '🔒' : t(done ? 'DRIVE AGAIN' : 'START');
+  go.onclick = () => { if (!story.open(st)) return; boot(); storyLaunch(st); };
+}
+$('m-side').addEventListener('click', () => { $('m-side').classList.toggle('open'); audio.click(); });
+$('m-story').addEventListener('click', () => { boot(); spChap = -1; spSel = null; go('story'); });
+function storyLaunch(st) {
+  const ev = story.event(st);
+  if (ev) { gameMode = ev.mode; variant = ev.variant || ''; driftKind = ev.sub || '';
+    if (ev.mode === 'track') { settings.trackId = ev.track; settings.trackRace = '1'; settings.trackElim = '0'; settings.trackWeather = '0'; save(); } }
+  else { gameMode = st.street === 'sprint' ? 'land' : 'autobahn'; variant = st.street; driftKind = ''; }
+  careerEv = ev; storyStep = st; go('play');
+  setTimeout(() => toast(`${t('STORY')} · ${t(CHAPTERS[st.chapter].title)}`, stepGoal(st), 'good'), 2200);
+}
+// the run is over: did it win the story step?
+function storyResult() {
+  const el = $('o-story'), st = run.story, again = $('o-again'); el.classList.add('hidden'); again.dataset.story = '';
+  if (!st || run.storyDone) return; run.storyDone = true;
+  const ev = story.event(st), won = ev ? camp.met(ev, run.score, run.pos || 0) : run.pos === 1;
+  if (!won) { el.innerHTML = `<b class="no">✗ ${esc(stepName(st))}</b><small>${esc(stepGoal(st))} · ${t('try again')}</small>`; el.classList.remove('hidden'); return; }
+  const r = story.win(st); let pay = 0;
+  if (r.first && !ev && st.pay) pay += st.pay;
+  if (r.chapterUp) pay += CHAPTER_PAY;
+  if (pay) career.earn(pay);
+  const next = story.current();
+  el.innerHTML = `<b class="ok">✓ ${t('STORY')} · ${esc(stepName(st))}</b><small class="jo">Jo: “${esc(t(st.won))}”</small>` + (pay ? `<small>+${euro(pay)}${r.chapterUp ? ` · ${t('CHAPTER')} ${st.chapter + 1} ✓` : ''}</small>` : '');
+  el.classList.remove('hidden'); if (r.first) audio.bonus();
+  if (next) { again.textContent = t('NEXT STEP') + ' ›'; again.dataset.story = '1'; spSel = next; spChap = next.chapter; }
 }
 function updateGarageUI() {
   const s = veh.spec; if (!s || !carMesh) return; const ci = settings.colors[s.id] || 0;
