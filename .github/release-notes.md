@@ -1,5 +1,12 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.25.0**
+
+- **Story mode**: one clear path through the game. Jo, a mechanic in Hamburg, takes you from your first night on the Autobahn to a race against Der Schatten, the driver nobody has beaten. 5 chapters, 21 short steps; each one says exactly what to do, pays a reward, and the next step is one tap away on the results screen.
+- **New look**: darker, sharper menus with cut-corner "number plate" shapes, a racing font, amber for whatever you press next, and segmented gauges for progress, rep and the rev counter.
+- **Simpler menus**: the main menu is now the story card, four big tiles (Free ride, Street, Race, Garage) and one small row. More modes are split into Autobahn, Country and Drift tabs. The street hub shows your rep, the three races, the pink slip and your bet, with heat and the crew league as two small badges.
+- **Fits every screen**: all menus checked on 14 screen sizes, from small phones (568×320) to tablets and 1080p monitors, in landscape and portrait. Fixed the main menu, modes, street, career map and radio screens being cut off on phones.
+
 **New in 1.24.0**
 
 - **Loading bar** while the game starts, instead of a black screen, and the game is ready about twice as fast.
