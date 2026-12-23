@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SharpOutput } from './sharp.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SpeedStreaks, RadialBlurShader, SanitizeShader } from './speedfx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -91,16 +92,29 @@ function dynRes(real) {
   if (mode !== 'play' || settings.quality === 'saver' || bench.on || document.hidden) { dyn.t = dyn.n = 0; return; }
   dyn.t += real; dyn.n++; if (dyn.t < 2) return;
   const fps = dyn.n / dyn.t; let ns = dyn.s; dyn.t = dyn.n = 0;
-  if (fps < 50) ns = Math.max(0.6, dyn.s * Math.max(0.8, fps / 56)); else if (fps > 57 && dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
+  if (fps < 50) ns = Math.max(up ? 0.75 : 0.6, dyn.s * Math.max(0.8, fps / 56)); else if (fps > 57 && dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
   if (Math.abs(ns - dyn.s) < 0.02) return;
-  dyn.s = ns; renderer.setPixelRatio(dyn.base * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
+  dyn.s = ns; applyRes();
+}
+// low graphics on a sharp screen: the scene is drawn at dyn.base into up.rt, then scaled up to the screen and sharpened
+let up = null;
+function applyRes() {
+  if (up) { const w = Math.max(64, Math.round(innerWidth * dyn.base * dyn.s)), h = Math.max(64, Math.round(innerHeight * dyn.base * dyn.s)); up.rt.setSize(w, h); up.pass.setSource(w, h); return; }
+  renderer.setPixelRatio(dyn.base * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
   if (composer) composer.setPixelRatio(renderer.getPixelRatio());
 }
 let autoQ = isTouch ? 'medium' : 'high';
 function setupQuality() {
   const saver = settings.quality === 'saver' && !bench.on, q = bench.on ? BENCH_Q[bench.phase] : settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
   const dpr = (saver ? 0.8 : 1) * Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1));
-  dyn.base = dpr; renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
+  dyn.base = dpr;
+  if (up) { up.rt.dispose(); up.pass.dispose(); up = null; }
+  const screen = Math.min(window.devicePixelRatio || 1, 2);
+  if (q === 'low') {   // drawn small, then scaled up to the screen with sharpening and the same tone mapping as the other levels
+    renderer.setPixelRatio(Math.max(screen, dpr)); renderer.setSize(innerWidth, innerHeight, false);
+    up = { rt: new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 }), pass: new SharpOutput() };
+    applyRes();
+  } else { renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false); }
   setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
   // far-away stand-ins: traffic and village houses switch sooner on the lower settings (too small to tell apart)
   LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
@@ -2015,7 +2029,7 @@ $('coach-skip').addEventListener('click', (e) => { e.stopPropagation(); coachEnd
 function cevToast() { const ev = run.cev; if (!ev) return; setTimeout(() => toast(`${t('CAREER')} · ${ev.city}`, `${t(ev.name)} · ${camp.text(ev)}`, 'good'), 2600); }
 function cevUpdate() {
   const ev = run.cev; if (!ev || run.cevHit || ev.mode === 'track' || ev.variant === 'duel') return;
-  if (run.score >= ev.goal) { run.cevHit = true; toast('TARGET REACHED', `${t(ev.name)} · ${t('finish the run to bank it')}`, 'good'); audio.bonus(); haptic([30, 30, 60]); }
+  if (run.score >= ev.goal && !run.doneT && run.wreckT <= 0) { run.cevHit = true; run.end = 'TARGET REACHED'; run.doneT = 0.001; toast('TARGET REACHED', t(ev.name), 'good'); audio.bonus(); haptic([30, 30, 60]); }
 }
 function careerResult(r) {
   const el = $('o-career'); let html = '';
@@ -2173,7 +2187,9 @@ function simulate(dt) {
 }
 function render() {
   if (cockpit.group?.visible) cockpit.renderMirror(renderer, scene, carMesh);
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (composer) composer.render();
+  else if (up) { renderer.setRenderTarget(up.rt); renderer.render(scene, camera); up.pass.render(renderer, null, up.rt); }
+  else renderer.render(scene, camera);
   if (dshot.want) { dshot.want = false; dshot.pend = grabFrame(dshot.pend && dshot.pend !== dshot.best ? dshot.pend : null); dshot.pendMeta = dshot.pmeta; }
 }
 
