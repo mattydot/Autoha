@@ -1,5 +1,16 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.26.0**
+
+- **A real story: "Nachtschicht"**. You arrive in Hamburg at two in the morning with a dead engine. Jo, a mechanic, fixes your car, and before long you are racing the Nachtfalken, earning the Asphaltwölfe's respect, making a deal with the police, learning to drift in the Black Forest, and finally racing Der Schatten, the driver who ran Jo off the road eight years ago.
+  - 5 chapters and 13 steps, each a different kind of driving: a score run, a drag, a sprint, a truck haul, a convoy, a highway battle, a bounty hunt, drifting, a tandem, a night touge, the Cannonball and the final race.
+  - **Cutscenes** before and after every step: drawn night scenes (the docks, Jo's garage, a street meet under a bridge, the Autobahn, a police stop, a mountain pass), character portraits that talk and blink, subtitles, a **voice for every character**, and music that fits the mood. Tap to go faster, or SKIP.
+  - After a win, NEXT STEP plays the story and takes you straight into the next race.
+- **Create your driver**: at the first start you choose a name, your age and your look (skin, hair, eyes, beard, glasses, cap, jacket, colour and voice). You appear in the cutscenes and on the main menu. Change it any time from the main menu or Settings.
+- **Fixed**: reaching a score target (like the first chapter's) now finishes the run straight away, instead of showing "finish the run" with no way to finish it.
+- **Low graphics look much better**: the picture is still drawn small for speed, but it is now scaled up to your screen with a sharpening filter instead of being stretched and blurred, and the colours now match the higher settings.
+- Ads: your age only decides which ads may be shown (child-safe ads under 13, no personalised ads under 16). Your name and age never leave your phone.
+
 **New in 1.25.0**
 
 - **Story mode**: one clear path through the game. Jo, a mechanic in Hamburg, takes you from your first night on the Autobahn to a race against Der Schatten, the driver nobody has beaten. 5 chapters, 21 short steps; each one says exactly what to do, pays a reward, and the next step is one tap away on the results screen.
