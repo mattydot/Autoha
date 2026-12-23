@@ -18,6 +18,9 @@ const D = [
   ["winner keeps the car", "winner keeps the car", "der Sieger behält das Auto", "le vainqueur garde la voiture", "el ganador se queda el coche", "chi vince tiene l'auto", "zwycięzca zabiera auto", "kazanan arabayı alır", "winnaar houdt de auto", "o vencedor fica com o carro"],
   ["cars", "cars", "Autos", "voitures", "coches", "auto", "auta", "araba", "auto's", "carros"],
   ["DRAG · ¼ MILE", "DRAG · ¼ MILE", "DRAG · ¼ MEILE", "DRAG · ¼ MILLE", "DRAG · ¼ MILLA", "DRAG · ¼ MIGLIO", "DRAG · ¼ MILI", "DRAG · ¼ MİL", "DRAG · ¼ MIJL", "DRAG · ¼ MILHA"],
+  ["PERFECT START", "PERFECT START", "PERFEKTER START", "DÉPART PARFAIT", "SALIDA PERFECTA", "PARTENZA PERFETTA", "IDEALNY START", "MÜKEMMEL KALKIŞ", "PERFECTE START", "ARRANQUE PERFEITO"],
+  ["GOOD START", "GOOD START", "GUTER START", "BON DÉPART", "BUENA SALIDA", "BUONA PARTENZA", "DOBRY START", "İYİ KALKIŞ", "GOEDE START", "BOM ARRANQUE"],
+  ["SLIPSTREAM", "SLIPSTREAM", "WINDSCHATTEN", "ASPIRATION", "REBUFO", "SCIA", "TUNEL AERODYNAMICZNY", "RÜZGAR TÜNELİ", "SLIPSTREAM", "CONE DE ASPIRAÇÃO"],
   // ---- 1.26: profile, cutscenes ----
   ["is waiting for you", "is waiting for you", "wartet auf dich", "t'attend", "te espera", "ti aspetta", "czeka na ciebie", "seni bekliyor", "wacht op je", "está à tua espera"],
   ["FINALE", "FINALE", "FINALE", "FINAL", "FINAL", "FINALE", "FINAŁ", "FİNAL", "FINALE", "FINAL"],

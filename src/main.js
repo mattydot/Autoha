@@ -1134,7 +1134,8 @@ function nosUpdate(dt) {
   const on = have && input.nos && run.nos > 0.01 && input.throttle > 0.5 && !veh.wrecked && !held && run.wreckT <= 0;
   veh.nos = on ? 0.55 : 0;
   if (have) run.nos = on ? Math.max(0, run.nos - dt / 5.5) : Math.min(1, (run.nos ?? 1) + dt * 0.012);
-  if (on && !run.nosOn) { audio._burst({ dur: 0.6, type: 'bandpass', f0: 2400, f1: 500, q: 0.6, gain: 0.35 }); haptic(25); }
+  if (on && !run.nosOn) { audio._burst({ dur: 0.6, type: 'bandpass', f0: 2400, f1: 500, q: 0.6, gain: 0.35 }); haptic(25); shake = Math.max(shake, 0.18); }
+  if (on) shake = Math.max(shake, 0.06);   // a steady rumble while it burns
   run.nosOn = on;
   if (on && carMesh && Math.random() < dt * 40) { const n = veh.spec.body.exhaust === 'quad' ? [-0.55, 0.55] : [-0.12, 0.12];
     carMesh.localToWorld(_v.set(n[(Math.random() * n.length) | 0], veh.spec.body.c + 0.1, veh.L / 2 + 0.08)); fx.nos(_v.x, _v.y - carH, -_v.z + world.s, veh.vx, veh.vs); }
@@ -1792,8 +1793,13 @@ function commsHear(title, cls) {
   else if (/FESTGENOMMEN/.test(title)) comms.react('busted');
   else if (/TARGET REACHED|MISSION COMPLETE/.test(title)) comms.react('target');
   else if (/NEUER REKORD|NEW BEST|GHOST BEATEN/.test(title)) comms.react('record');
-  else if (/DELIVER|GELIEFERT|ZUGESTELLT/i.test(title) && cls === 'good') comms.react('deliver');
-  else if (/LOST|TOO FAR|ZU WEIT/.test(title) && variant === 'convoy') comms.react('far');
+  else if (/^DELIVERED/.test(title)) comms.react('deliver');
+  else if (/^(CAREFUL!|COLLATERAL|DRIFT VERLOREN|HEY!)/.test(title)) comms.react('crash');
+  else if (/^(EINSATZ!)/.test(title)) comms.react('police');
+  else if (/^(ER GIBT AUF)/.test(title)) comms.react('busted');
+  else if (/^(GOT AWAY)/.test(title)) comms.react('escaped');
+  else if (/^(SHIFT COMPLETE!|MADE IT TO THE MEET|STAGE COMPLETE)/.test(title)) comms.react('win');
+  else if (/^(CONVOY LOST|SUSPENDIERT|TANK LEER|TIME UP|AUSFAHRT VERPASST)/.test(title)) comms.react('lose');
   else if (/JUMP|FRÜHSTART|RED LIGHT/.test(title)) comms.react('red', { who: 'rival' });
   else if (/DRIFT|SLIDE/.test(title) && cls === 'good' && run.time > 3) comms.react('drift');
 }
@@ -1821,7 +1827,7 @@ function commsStart() {
   const h = hostFor(), street = STREET.has(variant) && run.rivals?.length, duelR = variant === 'duel' && duel.boss ? { name: duel.boss.name, crew: 'BOSS' } : null;
   const rival = street ? rivalPerson(run.rivals[0], CAST) : duelR ? rivalPerson(duelR, CAST) : null;
   comms.setup(h, personOf(h), rival); comms.quiet = variant === 'hill' || variant === 'attack';
-  run.lastPos = 0; run.finalSaid = false; run.leadSide = 0; run.slow = 0; run.intro = null;
+  run.lastPos = 0; run.finalSaid = false; run.launched = false; run.goAt = null; run.slip = 0; run.slipSaid = false; run.leadSide = 0; run.slow = 0; run.intro = null;
   if (street && ['sprint', 'battle', 'drag'].includes(variant)) raceIntro(rival); else setTimeout(() => { if (mode === 'play' && run.time < 6) comms.react('start'); }, 1700);
 }
 // the start line: the camera sweeps round the cars, the VS card, the rival's trash talk, then the countdown
@@ -1851,17 +1857,44 @@ function introCam() {
 function raceDrama(dt) {
   if (run.intro) { run.intro.t += dt; if (variant === 'battle') veh.vs = Math.max(veh.vs, 118 / KMH); if (run.intro.t >= INTRO_T) introEnd(); }
   $('nosfx').style.opacity = run.nosOn ? '1' : '0';
+  run.farCd = Math.max(0, (run.farCd || 0) - dt);
+  if (variant === 'convoy' && convoy.farT > 1.2 && !run.doneT && !run.farCd) { run.farCd = 6; comms.react('far', { prio: 2 }); }
   if (!STREET.has(variant) || run.doneT || run.wreckT > 0) return;
+  launchCheck(); slipstream(dt);
   let pos = 0, final = false;
   if (variant === 'sprint' && sprint.count <= 0 && !sprint.done) { pos = sprint.pos; final = (sprint.C.loc.along - sprint.d0) / sprint.len > 0.85; }
   if (variant === 'battle' && battle.started && battle.count <= 0) { const side = battle.gap > 8 ? 1 : battle.gap < -8 ? -1 : run.leadSide; pos = side > 0 ? 1 : side < 0 ? 2 : 0; run.leadSide = side; final = Math.abs(battle.gap) > 300 || battle.time > 150; }
   if (variant === 'drag' && drag.phase === 'run') { const R = drag.rv, d = (veh.s - drag.s0) / PACE; pos = d > R.d + 1 ? 1 : d < R.d - 1 ? 2 : 0; final = d > 402.3 * 0.8; }
+  if (run.goAt == null || run.time - run.goAt < 1.5) { if (pos) run.lastPos = pos; pos = 0; }   // the launch shuffle is not news
   if (pos && run.lastPos && pos !== run.lastPos) {
     if (pos < run.lastPos) { bigPop(pos === 1 ? 'P1' : `P${pos}`, 'good'); audio._burst?.({ dur: 0.35, type: 'bandpass', f0: 600, f1: 2600, q: 0.8, gain: 0.25 }); if (pos === 1) { if (!comms.react('lost', { who: 'rival' })) comms.react('lead'); } }
     else { bigPop(`P${pos}`, 'bad'); if (run.lastPos === 1) { if (!comms.react('lead', { who: 'rival' })) comms.react('lost'); } }
   }
   if (pos) run.lastPos = pos;
   if (final && !run.finalSaid) { run.finalSaid = true; bigPop(variant === 'battle' ? (battle.gap > 0 ? 'ALMOST GONE' : 'HE IS GETTING AWAY') : 'FINAL STRETCH', 'neon'); comms.react('final', { who: run.lastPos === 1 ? 'host' : 'rival' }); }
+}
+// a perfect start: on the throttle within a third of a second of GO pays a shove and some nitrous; too late is a bog-down
+function launchCheck() {
+  const going = variant === 'sprint' ? sprint.count <= 0 : variant === 'drag' ? drag.phase === 'run' : false;
+  if (!going) { if (variant !== 'battle') { run.goAt = null; run.launched = false; } else if (battle.count <= 0 && battle.started) run.goAt ??= run.time; return; }
+  if (run.launched) return; run.goAt ??= run.time;
+  if (input.throttle > 0.5) {
+    run.launched = true; const late = run.time - run.goAt;
+    if (late < 0.35) { bigPop('PERFECT START', 'good'); veh.vs += 2.5; if (nosHave()) run.nos = Math.min(1, (run.nos ?? 1) + 0.25); haptic([20, 30, 40]); audio.bonus(); }
+    else if (late < 0.7) bigPop('GOOD START', '');
+  }
+}
+// slipstream: tucked in behind a rival at speed, the air gets thin; the nitrous fills and the car pulls
+function slipstream(dt) {
+  if (veh.speed * KMH < 90) { run.slip = 0; return; }
+  let tow = false;
+  const others = variant === 'sprint' ? sprint.cars : variant === 'battle' && battle.c && !battle.c.gone ? [battle.c] : [];
+  const L = course?.loc;
+  for (const b of others) { const ds = variant === 'sprint' ? b.d - L.along : (b.s - veh.s) / PACE, dx = variant === 'sprint' ? Math.abs(b.lat - L.lat) : Math.abs(b.x - veh.x); if (ds > 4 && ds < 28 && dx < 1.6) { tow = true; break; } }
+  if (!tow) { run.slip = Math.max(0, (run.slip || 0) - dt * 2); return; }
+  run.slip = (run.slip || 0) + dt;
+  if (run.slip > 0.6) { veh.vs += dt * 1.6; if (nosHave()) run.nos = Math.min(1, (run.nos ?? 1) + dt * 0.08); if (!run.slipSaid) { run.slipSaid = true; bigPop('SLIPSTREAM', 'neon'); } }
+  if (run.slip > 4) run.slipSaid = false;
 }
 // the finish: a photo finish slows time; the rival has something to say
 function raceFinish(m) {

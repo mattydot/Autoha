@@ -95,7 +95,7 @@ const LINES = {
 // a rival who is not in the cast gets a face and a voice from their name, always the same
 function hash(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 export function rivalPerson(r, cast = {}) {
-  const known = Object.values(cast).find((c) => c.name === r.name || c.name === 'Der ' + r.name);
+  const known = Object.values(cast).find((c) => c.name === r.name);
   if (known) return { ...known, role: r.crew || known.role };
   const h = hash(r.name || 'x'), pk = (n, k) => Math.floor(h / k) % n;
   return { name: r.name, role: r.crew, col: '#ff3b52', look: { skin: pk(6, 1), hair: pk(HAIRS.length - 1, 7), hairCol: pk(7, 11), eyes: pk(5, 13), facial: pk(4, 17), glasses: pk(3, 19) === 1 ? 1 : 0, hat: pk(5, 23) === 0 ? 2 : 0, top: [0, 1, 3][pk(3, 29)], topCol: pk(9, 31) },
