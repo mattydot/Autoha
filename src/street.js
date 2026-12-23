@@ -183,7 +183,7 @@ export class HighwayBattle {
   }
   update(dt, player, ctx) {
     if (this.done) return null;
-    if (!this.started) { if (ctx.running && ctx.time > 1.2) this.start(player, ctx.rival, ctx.vmax); return { title: 'HIGHWAY BATTLE', sub: 'Your rival is pulling up…', bar: 0.5, kind: 'race' }; }
+    if (!this.started) { if (ctx.running && ctx.time > 1.2 && !ctx.hold) this.start(player, ctx.rival, ctx.vmax); return { title: 'HIGHWAY BATTLE', sub: 'Your rival is pulling up…', bar: 0.5, kind: 'race' }; }
     const c = this.c;
     if (this.count > 0) {
       const was = Math.ceil(this.count); this.count -= dt;
@@ -231,7 +231,7 @@ export class Drag {
   /** input: the player's throttle this frame; autoGas: phones with automatic throttle (no jump starts) */
   update(dt, player, ctx) {
     if (this.done) return null;
-    if (this.phase === 'off') { if (ctx.running && ctx.time > 0.8) this.start(player, ctx.rival, ctx.spec); return { title: 'DRAG', sub: 'Pull up to the line', bar: 0, kind: 'race' }; }
+    if (this.phase === 'off') { if (ctx.running && ctx.time > 0.8 && !ctx.hold) this.start(player, ctx.rival, ctx.spec); return { title: 'DRAG', sub: 'Pull up to the line', bar: 0, kind: 'race' }; }
     this.t += dt;
     const d = (player.s - this.s0) / PACE, thr = ctx.throttle > 0.5;
     if (this.phase === 'stage') {

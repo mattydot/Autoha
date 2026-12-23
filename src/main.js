@@ -35,6 +35,7 @@ import { Fx, setPointLimit } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
 import { Story, CHAPTERS, STEPS, CHAPTER_PAY, CAST, chapterCard } from './story.js';
 import { Cutscene } from './cutscene.js';
+import { Comms, RADIO_CAST, rivalPerson } from './comms.js';
 import { avatarSVG, randomAvatar, SKINS, HAIR_COLS, EYE_COLS, TOP_COLS, HAIRS, FACIALS, GLASSES, HATS, TOPS, VOICES, OPTION_NAMES } from './avatar.js';
 import { Campaign, EVENTS, CLUBS, CLUB_RANKS, GERMANY, project, clubRank } from './campaign.js';
 import { shapeSteer } from './steering.js';
@@ -316,6 +317,7 @@ function readInput(dt) {
   const bot = window.__bot; if (bot) { t = bot.throttle; b = bot.brake; s = bot.steer; digital = false; }   // test drivers (like a gamepad)
   if (bench.on && mode === 'play') { const ap = benchPilot(); t = ap.t; b = ap.b; s = ap.s; digital = false; }
   input.nos = !!(keys.ShiftLeft || keys.ShiftRight || keys.KeyB || (touchMode && tc.state.nos) || gp?.buttons[2]?.pressed || bot?.nos);
+  if (run.intro) { t = 0; b = variant === 'battle' ? 0 : 1; s = 0; input.nos = false; }
   input.throttle = t; input.brake = b; steerState = shapeSteer(steerState, s, veh.speed, dt, digital, !course && !env.land ? 0.8 : 1); input.steer = steerState.v;
 }
 
@@ -395,7 +397,7 @@ function startRun() {
   else if (variant === 'battle' || variant === 'drag') { run.rivals = streetStart(); run.heatAt = undefined; if (variant === 'drag') { dragGhost.begin('drag', true); run.dg = 0; if (dragGhost.best) toast(t('YOUR GHOST'), dragGhost.best.time.toFixed(3) + ' s · ' + t('beat it'), ''); } toast(variant === 'drag' ? 'DRAG NIGHT' : 'HIGHWAY BATTLE', `${run.rivals[0].crew} · ${run.stake ? t('stake') + ' ' + euro(run.stake) : t('for rep')}`, 'good'); }
   else if (variant === 'bounty') toast('BOUNTY HUNTER', 'Five wanted cars · ram them off the road · leave the others alone', 'good');
   else toast('FREIE FAHRT', 'No limit. Don\'t hit anything.', 'good');
-  cevToast(); showRadioPop();
+  cevToast(); showRadioPop(); commsStart();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
 }
 // race track or Landstraße: same car, same physics, true scale
@@ -466,7 +468,7 @@ async function startCourse() {
   else if (variant === 'drift' && driftKind === 'week') toast(`${t('DRIFT STAGE')} ${dweekSeed() - 10960}`, `3 km · no traffic · ${ghost.best ? t('beat your ghost') + ' · ' + Math.round(-ghost.best.time).toLocaleString('en') : t('set a ghost for this week')}`, 'good');
   else if (variant === 'drift') toast('DRIFT', 'Brake = handbrake · throttle holds the slide · chain drifts', 'good');
   else toast('LANDSTRASSE', 'Endless country road. Mind the hairpins.', 'good');
-  cevToast(); showRadioPop();
+  cevToast(); showRadioPop(); commsStart();
   if (touchMode) { enterGameMode(); setTimeout(() => tc.calibrate(), 250); }
 }
 // loading screen while a circuit is built: its name, country and a tip
@@ -479,6 +481,7 @@ function showLoading(def) {
 }
 function hideLoading() { $('loading').classList.add('hidden'); }
 function toast(text, sub, cls = '') {
+  if (showHook(String(text), sub, cls)) return;
   const el = document.createElement('div'); el.className = 'toast ' + cls; el.textContent = t(text);
   if (sub) { const s = document.createElement('small'); s.textContent = t(sub); el.appendChild(s); }
   const box = $('toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => el.remove(), 2400);
@@ -851,7 +854,7 @@ function gameOver() {
   career.earn(earned); run.earned = earned; $('o-money').textContent = '+' + euro(earned); $('o-double').classList.toggle('hidden', !!run.doubled || earned < 20);
   for (const el of document.querySelectorAll('.adcta small')) el.classList.toggle('hidden', !!settings.noAds);
   if (gameMode === 'track' || run.doneT || STREET.has(variant)) $('o-continue').classList.add('hidden');
-  renderResults(); renderCupBox(); storyResult();
+  renderResults(); renderCupBox(); storyResult(); rivalQuote();
   if (!course) games.submit('score', run.score); games.submit('speed', run.top * KMH); games.submit('distance', km * 1000);
   // the modes' own boards (no-ops until the ids in games.js are filled in)
   if (variant === 'daily') games.submit('daily', run.score);
@@ -960,7 +963,7 @@ function modeFinish(m) {
   if (variant === 'cannon') { const tm = cannon.t, bonus = 10000 + Math.max(0, Math.round((1200 - tm) * 25)); run.score += bonus;
     if (!settings.cannonBest || tm < settings.cannonBest) { settings.cannonBest = tm; save(); toast('NEUER REKORD', timeFmt(tm), 'good'); } run.end = `MÜNCHEN · ${timeFmt(tm)}`; }
   else if (variant === 'bounty' || variant === 'convoy') run.end = m.title;
-  else if (STREET.has(variant)) { run.end = m.title; run.pos = m.pos ?? (m.win ? 1 : 2); streetResult(m); }
+  else if (STREET.has(variant)) { run.end = m.title; run.pos = m.pos ?? (m.win ? 1 : 2); streetResult(m); raceFinish(m); }
   else if (variant === 'truck') { run.end = m.fail ? 'AUSFAHRT VERPASST' : m.title; settings.truckJobs = (settings.truckJobs || 0) + haul.drops; save(); }
   run.doneT = 0.001;
 }
@@ -1246,7 +1249,7 @@ function courseRules(dt) {
     } else if (variant === 'sprint') {   // a street sprint (or a pink slip) on the Landstraße after dark
       run.event = run.wreckT <= 0 && !run.doneT ? sprint.update(dt, veh) : null;
       for (const m of sprint.msgs.splice(0)) { if (m.title) toast(m.title, m.sub, m.kind); if (m.beep) audio.click();
-        if (m.finish) { run.pos = m.pos; run.end = m.title; run.score += m.pts || 0; if (m.win) audio.bonus(); streetResult(m); run.doneT = 0.001; } }
+        if (m.finish) { run.pos = m.pos; run.end = m.title; run.score += m.pts || 0; if (m.win) audio.bonus(); streetResult(m); raceFinish(m); run.doneT = 0.001; } }
     } else if (variant === 'duel') {   // a boss race on the Landstraße: his car is the prize
       run.event = run.wreckT <= 0 && !run.doneT ? duel.update(dt, veh) : null;
       for (const m of duel.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.beep) audio.click();
@@ -1375,11 +1378,11 @@ function rules(dt) {
   else if (variant === 'cannon') { run.event = running ? cannon.update(dt, veh, input) : null; src = cannon; }
   else if (variant === 'bounty') { run.event = bounty.update(dt, veh, { running, vmax: veh.vmax }); src = bounty; }
   else if (variant === 'convoy') { run.event = convoy.update(dt, veh, { running, time: run.time, vmax: veh.vmax }); src = convoy; }
-  else if (variant === 'battle') { run.event = run.doneT ? null : battle.update(dt, veh, { running, time: run.time, vmax: veh.vmax, rival: run.rivals?.[0] }); src = battle;
+  else if (variant === 'battle') { run.event = run.doneT ? null : battle.update(dt, veh, { running, time: run.time, vmax: veh.vmax, rival: run.rivals?.[0], hold: !!run.intro }); src = battle;
     // police heat: the hotter you are, the likelier someone reports the race and a patrol turns up
     if (running && !run.doneT) { if (run.heatAt === undefined) run.heatAt = Math.random() < heatNow(settings.heat) * 0.18 ? 12 + Math.random() * 50 : Infinity;
       if (run.time > run.heatAt && !police.active) { run.heatAt = Infinity; if (police.trigger('STRASSENRENNEN', 55, 2 + Math.ceil(heatNow(settings.heat)))) toast(t('POLICE!'), t('someone reported the street race'), 'bad'); } } }
-  else if (variant === 'drag') { run.event = run.doneT ? null : drag.update(dt, veh, { running, time: run.time, rival: run.rivals?.[0], spec: veh.spec, throttle: input.throttle, autoGas: touchMode && settings.gas === 'auto' && !window.__bot }); src = drag;
+  else if (variant === 'drag') { run.event = run.doneT ? null : drag.update(dt, veh, { running, time: run.time, hold: !!run.intro, rival: run.rivals?.[0], spec: veh.spec, throttle: input.throttle, autoGas: touchMode && settings.gas === 'auto' && !window.__bot }); src = drag;
     // the ghost of your best run leaves on green with you; a clean run that beats it becomes the new ghost
     if (drag.phase === 'run' && run.dg === 0) { run.dg = 1; dragGhost.lapStart(); }
     if (drag.et !== null && run.dg === 1) { run.dg = 2; dragGhost.lapDone(drag.et, veh.spec.id); }
@@ -1537,6 +1540,7 @@ function updateCamera(dt, t) {
     camera.fov += (viewFov(38) - camera.fov) * Math.min(1, dt * 4);
   }
   camera.lookAt(_t); camera.updateProjectionMatrix();
+  if (run.intro && mode === 'play') introCam(dt);
   if (window.__debugCam) window.__debugCam(camera, rig);
 }
 
@@ -1754,6 +1758,126 @@ $('m-me').addEventListener('click', () => { boot(); pfTab = 'you'; go('profile')
 $('set-profile').addEventListener('click', () => { pfTab = 'you'; go('profile'); });
 function updateMe() { const p = settings.profile; $('m-me').classList.toggle('hidden', !p); if (!p) return; $('m-me-face').innerHTML = avatarSVG(p.look, { mood: 'smile' }); $('m-me-name').textContent = p.name; }
 updateMe();
+
+/* ------------------------------ radio, intros and race drama ------------------------------ */
+// (var: toast() can run before this point while the game starts up)
+var comms = new Comms({ voice: cut.voice, voiceOn: () => settings.storyVoice !== '0', you: me, audio });
+var fxEl = (() => {
+  const d = document.createElement('div'); d.id = 'racefx'; d.setAttribute('data-noi18n', '');
+  d.innerHTML = `<div id="bigcount"></div><div id="bigpop"></div><div id="titlecard"><small></small><b></b><span></span></div><div id="nosfx"></div>
+    <div id="vs"><i class="bar t"></i><i class="bar b"></i><div class="vs-side vs-me"><i class="face"></i><b></b><small></small></div><div class="vs-mid"><em>VS</em><span></span></div><div class="vs-side vs-them"><i class="face"></i><b></b><small></small></div><button class="vs-skip">SKIP ›</button></div>`;
+  document.body.appendChild(d); return d;
+})();
+const STREET_TITLES = /^(STREET SPRINT|PINK SLIP|HIGHWAY BATTLE|DRAG · ¼ MILE|DUEL ·)/;
+const INTRO_TITLES = new Set(['POLIZEI · STREIFE', 'CANNONBALL', 'SPEDITION', 'DAILY RUN', 'CONVOY', 'BOUNTY HUNTER', 'FREIE FAHRT', 'LANDSTRASSE', 'DRIFT', 'TANDEM', 'TOUGE · NIGHT', 'GHOST-DUELL']);
+// every toast passes here first: countdowns and mode titles become big screen graphics, and the radio hears about events
+function showHook(title, sub, cls) {
+  if (mode !== 'play') return false;
+  if (/^[1-5]$/.test(title) || title === 'GO!' || title === 'GREEN!') { bigCount(title); return true; }
+  if (run.time < 0.5 && STREET_TITLES.test(title) && STREET.has(variant)) return true;   // the VS card shows it
+  if (title === 'HIGHWAY BATTLE' && variant === 'battle') return true;
+  if (title === 'DRAG · ¼ MILE' && variant === 'drag') return true;
+  if (run.time < 0.5 && (INTRO_TITLES.has(title) || (gameMode === 'track' && cls === 'good') || /^(HILL CLIMB|DRIFT BATTLE|DRIFT STAGE|CUP |WEEKLY)/.test(title))) { titleCard(title, sub); return true; }
+  commsHear(title, cls);
+  return false;
+}
+function commsHear(title, cls) {
+  const n = /^NEAR MISS ×(\d)/.exec(title);
+  if (n) { if (+n[1] >= 5) comms.react('combo'); else if (+n[1] === 2) comms.react('near'); return; }
+  if (/ÜBERSCHLAG|TOTALSCHADEN/.test(title)) comms.react('wreck');
+  else if (/UNFALLFLUCHT|HIT AND RUN/.test(title)) comms.react('crash');
+  else if (/GEBLITZT/.test(title)) comms.react('flash');
+  else if (/^(VERFOLGUNG|GROSSFAHNDUNG|BITTE FOLGEN|POLICE!)/.test(title)) comms.react('police');
+  else if (/ENTKOMMEN|POLIZEI GIBT AUF/.test(title)) comms.react('escaped');
+  else if (/FESTGENOMMEN/.test(title)) comms.react('busted');
+  else if (/TARGET REACHED|MISSION COMPLETE/.test(title)) comms.react('target');
+  else if (/NEUER REKORD|NEW BEST|GHOST BEATEN/.test(title)) comms.react('record');
+  else if (/DELIVER|GELIEFERT|ZUGESTELLT/i.test(title) && cls === 'good') comms.react('deliver');
+  else if (/LOST|TOO FAR|ZU WEIT/.test(title) && variant === 'convoy') comms.react('far');
+  else if (/JUMP|FRÜHSTART|RED LIGHT/.test(title)) comms.react('red', { who: 'rival' });
+  else if (/DRIFT|SLIDE/.test(title) && cls === 'good' && run.time > 3) comms.react('drift');
+}
+function bigCount(txt) {
+  const el = $('bigcount'); el.textContent = txt === 'GREEN!' ? 'GO!' : txt; el.className = txt.length > 1 ? 'go' : 'n'; void el.offsetWidth; el.classList.add('show');
+  if (txt.length > 1) haptic(40);
+}
+function bigPop(txt, kind = '') { const el = $('bigpop'); el.textContent = t(txt); el.className = kind; void el.offsetWidth; el.classList.add('show'); }
+function titleCard(title, sub) {
+  const el = $('titlecard'), m = /^(.*?) · (.*)$/.exec(t(title));
+  el.querySelector('small').textContent = m ? m[1] : ''; el.querySelector('b').textContent = m ? m[2] : t(title); el.querySelector('span').textContent = sub ? t(sub) : '';
+  el.className = ''; void el.offsetWidth; el.classList.add('show');
+}
+// who is on the radio in this run
+function hostFor() {
+  if (gameMode === 'track') return 'ole';
+  if (variant === 'police' || variant === 'bounty') return 'adler';
+  if (variant === 'convoy') return 'viper';
+  if (variant === 'truck') return 'heike';
+  if ((gameMode === 'land' && variant === 'drift') || variant === 'hill' || variant === 'attack') return 'mika';
+  return 'jo';
+}
+const personOf = (id) => CAST[id] || RADIO_CAST[id];
+function commsStart() {
+  const h = hostFor(), street = STREET.has(variant) && run.rivals?.length, duelR = variant === 'duel' && duel.boss ? { name: duel.boss.name, crew: 'BOSS' } : null;
+  const rival = street ? rivalPerson(run.rivals[0], CAST) : duelR ? rivalPerson(duelR, CAST) : null;
+  comms.setup(h, personOf(h), rival); comms.quiet = variant === 'hill' || variant === 'attack';
+  run.lastPos = 0; run.finalSaid = false; run.leadSide = 0; run.slow = 0; run.intro = null;
+  if (street && ['sprint', 'battle', 'drag'].includes(variant)) raceIntro(rival); else setTimeout(() => { if (mode === 'play' && run.time < 6) comms.react('start'); }, 1700);
+}
+// the start line: the camera sweeps round the cars, the VS card, the rival's trash talk, then the countdown
+const INTRO_T = 5.2;
+function raceIntro(rival) {
+  const r = run.rivals[0], vs = $('vs'), you = me();
+  vs.querySelector('.vs-me .face').innerHTML = avatarSVG(you.look, { mood: 'smirk' }); vs.querySelector('.vs-me b').textContent = you.name; vs.querySelector('.vs-me small').textContent = veh.spec.name;
+  vs.querySelector('.vs-them .face').innerHTML = avatarSVG(rival.look, { ...rival.opts, mood: 'smirk' }); vs.querySelector('.vs-them b').textContent = r.name;
+  vs.querySelector('.vs-them small').textContent = `${r.crew} · ${CARS.find((c) => c.id === r.car)?.name || ''}`;
+  const kind = variant === 'drag' ? t('DRAG · ¼ MILE') : variant === 'battle' ? t('HIGHWAY BATTLE') : run.street?.pink ? `${t('PINK SLIP')} · ${t('winner keeps the car')}` : `${t('STREET SPRINT')} · ${run.rivals.length + 1} ${t('cars')} · ${(sprint.len || 4000) / 1000} km`;
+  vs.querySelector('.vs-mid span').textContent = kind + (run.stake ? ` · ${euro(run.stake)}` : '');
+  run.intro = { t: 0 }; document.body.classList.add('intro'); vs.className = 'show';
+  if (variant === 'sprint') sprint.count += INTRO_T;
+  setTimeout(() => { if (run.intro) comms.react('intro', { who: 'rival' }); }, 900);
+}
+fxEl.querySelector('.vs-skip').addEventListener('click', (e) => { e.stopPropagation(); if (run.intro) { const left = INTRO_T - run.intro.t; run.intro.t = INTRO_T; if (variant === 'sprint') sprint.count = Math.max(4.2, sprint.count - left); } });
+function introEnd() { run.intro = null; document.body.classList.remove('intro'); $('vs').className = ''; }
+const _iq = new THREE.Quaternion(), _iw = new THREE.Vector3(), _if = new THREE.Vector3();
+function introCam() {
+  const k = clamp(run.intro.t / INTRO_T, 0, 1), e = k * k * (3 - 2 * k);
+  carMesh.getWorldPosition(_iw); carMesh.getWorldQuaternion(_iq); _if.set(0, 0, -1).applyQuaternion(_iq); _if.y = 0; _if.normalize();
+  const a = 2.6 - e * 2.25, r = 7.2 - e * 2.2, sx = -_if.z, sz = _if.x;   // from the front quarter round to just behind
+  camera.position.set(_iw.x - _if.x * Math.cos(a) * r + sx * Math.sin(a) * r, _iw.y + 0.9 + e * 0.9, _iw.z - _if.z * Math.cos(a) * r + sz * Math.sin(a) * r);
+  camera.lookAt(_iw.x + _if.x * 1.2, _iw.y + 0.7, _iw.z + _if.z * 1.2); camera.fov = 40 + e * 10; camera.updateProjectionMatrix();
+}
+// positions, the last stretch, nitrous glow; the intro clock
+function raceDrama(dt) {
+  if (run.intro) { run.intro.t += dt; if (variant === 'battle') veh.vs = Math.max(veh.vs, 118 / KMH); if (run.intro.t >= INTRO_T) introEnd(); }
+  $('nosfx').style.opacity = run.nosOn ? '1' : '0';
+  if (!STREET.has(variant) || run.doneT || run.wreckT > 0) return;
+  let pos = 0, final = false;
+  if (variant === 'sprint' && sprint.count <= 0 && !sprint.done) { pos = sprint.pos; final = (sprint.C.loc.along - sprint.d0) / sprint.len > 0.85; }
+  if (variant === 'battle' && battle.started && battle.count <= 0) { const side = battle.gap > 8 ? 1 : battle.gap < -8 ? -1 : run.leadSide; pos = side > 0 ? 1 : side < 0 ? 2 : 0; run.leadSide = side; final = Math.abs(battle.gap) > 300 || battle.time > 150; }
+  if (variant === 'drag' && drag.phase === 'run') { const R = drag.rv, d = (veh.s - drag.s0) / PACE; pos = d > R.d + 1 ? 1 : d < R.d - 1 ? 2 : 0; final = d > 402.3 * 0.8; }
+  if (pos && run.lastPos && pos !== run.lastPos) {
+    if (pos < run.lastPos) { bigPop(pos === 1 ? 'P1' : `P${pos}`, 'good'); audio._burst?.({ dur: 0.35, type: 'bandpass', f0: 600, f1: 2600, q: 0.8, gain: 0.25 }); if (pos === 1) { if (!comms.react('lost', { who: 'rival' })) comms.react('lead'); } }
+    else { bigPop(`P${pos}`, 'bad'); if (run.lastPos === 1) { if (!comms.react('lead', { who: 'rival' })) comms.react('lost'); } }
+  }
+  if (pos) run.lastPos = pos;
+  if (final && !run.finalSaid) { run.finalSaid = true; bigPop(variant === 'battle' ? (battle.gap > 0 ? 'ALMOST GONE' : 'HE IS GETTING AWAY') : 'FINAL STRETCH', 'neon'); comms.react('final', { who: run.lastPos === 1 ? 'host' : 'rival' }); }
+}
+// the finish: a photo finish slows time; the rival has something to say
+function raceFinish(m) {
+  let close = false;
+  if (variant === 'sprint') close = sprint.cars.some((b) => Math.abs(b.d - sprint.C.loc.along) < 15);
+  if (variant === 'drag' && drag.et && drag.rET) close = Math.abs(drag.et - drag.rET) < 0.15;
+  if (close) { run.slow = 1.2; bigPop('PHOTO FINISH', 'neon'); }
+  else bigPop(m.win ? 'WINNER' : run.street?.pink ? 'CAR LOST' : 'BEATEN', m.win ? 'good' : 'bad');
+  comms.react(m.win ? 'lose' : 'win', { who: 'rival', prio: 3 });
+  const said = comms.cur; run.rivalLine = said && said.person === comms.people.rival ? { person: said.person, text: said.text, mood: said.mood } : null;
+}
+function rivalQuote() {
+  const el = $('o-rival'), q = run.rivalLine; el.classList.toggle('hidden', !q || !STREET.has(variant)); if (!q) return;
+  el.innerHTML = `<i class="face">${avatarSVG(q.person.look, { ...q.person.opts, mood: q.mood })}</i><div><b>${esc(q.person.name)}</b><small>“${esc(q.text)}”</small></div>`;
+  run.rivalLine = null;
+}
 function updateGarageUI() {
   const s = veh.spec; if (!s || !carMesh) return; const ci = settings.colors[s.id] || 0;
   $('g-index').textContent = `${settings.car + 1} / ${CARS.length}`; $('g-name').textContent = s.name; $('g-sub').textContent = s.sub; $('g-engine').textContent = s.engine;
@@ -2223,11 +2347,13 @@ function simulate(dt) {
   if (mode === 'replay') { const f = replay.step(dt, carMesh); replay.camera(camera, dt, f, carMesh, veh.L, photoCam); sky.update(dt, camera, 0, veh.s); updateReplayUI(); audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   if (mode === 'paused') { if (photo.on) photoCam(); audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   if (mode === 'play' && veh.rolling) dt *= 0.6;            // a little slow motion while the car tumbles
+  if (mode === 'play' && run.slow > 0) { run.slow -= dt; dt *= 0.3; }   // and over a photo finish
   elapsed += dt; readInput(dt);
   let engineOn = true, thr = 0; veh.scrape = 0;
   if (mode === 'loading') { audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   nosUpdate(dt);
-  if (mode === 'play') { physics(dt, true); rules(dt); if (fuelOn()) freeFuel(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; weatherEvents(dt); feel(dt); coachUpdate(dt); cevUpdate(); }
+  comms.update(mode === 'play' ? dt : 0.1); if (mode !== 'play' && mode !== 'paused' && comms.cur) comms.stop();
+  if (mode === 'play') { physics(dt, true); rules(dt); if (fuelOn()) freeFuel(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; weatherEvents(dt); feel(dt); coachUpdate(dt); cevUpdate(); raceDrama(dt); }
   else if (mode === 'over') { physics(dt, false); engineOn = false; }
   else { // menu / garage: the car idles or cruises for the camera
     const tv = mode === 'garage' ? 0 : 118 / KMH; veh.vs += (tv - veh.vs) * Math.min(1, dt * 0.9); veh.s += veh.vs * dt * PACE; veh.vx = 0;

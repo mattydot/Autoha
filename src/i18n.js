@@ -8,6 +8,16 @@ export const LANG_NAMES = { en: 'English', de: 'Deutsch', fr: 'Français', es: '
 
 // [en, de, fr, es, it, pl, tr, nl, pt]
 const D = [
+  // ---- 1.27: radio, race intros ----
+  ["FINAL STRETCH", "FINAL STRETCH", "ZIELGERADE", "DERNIÈRE LIGNE DROITE", "RECTA FINAL", "RETTILINEO FINALE", "OSTATNIA PROSTA", "SON DÜZLÜK", "LAATSTE RECHTE STUK", "RETA FINAL"],
+  ["PHOTO FINISH", "PHOTO FINISH", "FOTOFINISH", "PHOTO-FINISH", "FOTO FINISH", "FOTOFINISH", "FOTOFINISZ", "FOTO FİNİŞ", "FOTOFINISH", "PHOTO FINISH"],
+  ["WINNER", "WINNER", "SIEGER", "VAINQUEUR", "GANADOR", "VINCITORE", "ZWYCIĘZCA", "KAZANAN", "WINNAAR", "VENCEDOR"],
+  ["BEATEN", "BEATEN", "GESCHLAGEN", "BATTU", "DERROTADO", "BATTUTO", "POKONANY", "YENİLDİN", "VERSLAGEN", "DERROTADO"],
+  ["ALMOST GONE", "ALMOST GONE", "FAST WEG", "PRESQUE PARTI", "CASI FUERA", "QUASI ANDATO", "PRAWIE UCIEKŁEŚ", "NEREDEYSE KAÇTIN", "BIJNA WEG", "QUASE LÁ"],
+  ["HE IS GETTING AWAY", "HE IS GETTING AWAY", "ER HAUT AB", "IL S'ÉCHAPPE", "SE ESCAPA", "STA SCAPPANDO", "UCIEKA CI", "KAÇIYOR", "HIJ ONTSNAPT", "ESTÁ A FUGIR"],
+  ["winner keeps the car", "winner keeps the car", "der Sieger behält das Auto", "le vainqueur garde la voiture", "el ganador se queda el coche", "chi vince tiene l'auto", "zwycięzca zabiera auto", "kazanan arabayı alır", "winnaar houdt de auto", "o vencedor fica com o carro"],
+  ["cars", "cars", "Autos", "voitures", "coches", "auto", "auta", "araba", "auto's", "carros"],
+  ["DRAG · ¼ MILE", "DRAG · ¼ MILE", "DRAG · ¼ MEILE", "DRAG · ¼ MILLE", "DRAG · ¼ MILLA", "DRAG · ¼ MIGLIO", "DRAG · ¼ MILI", "DRAG · ¼ MİL", "DRAG · ¼ MIJL", "DRAG · ¼ MILHA"],
   // ---- 1.26: profile, cutscenes ----
   ["is waiting for you", "is waiting for you", "wartet auf dich", "t'attend", "te espera", "ti aspetta", "czeka na ciebie", "seni bekliyor", "wacht op je", "está à tua espera"],
   ["FINALE", "FINALE", "FINALE", "FINAL", "FINAL", "FINALE", "FINAŁ", "FİNAL", "FINALE", "FINAL"],

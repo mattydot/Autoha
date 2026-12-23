@@ -13,7 +13,7 @@ const native = () => (window.Capacitor?.isNativePlatform?.() ? window.Capacitor.
 const FEMALE = /female|zira|susan|hazel|samantha|karen|moira|tessa|serena|victoria|fiona|kate|libby|sonia|aria|jenny|emma|amy|joanna|salli/i;
 const MALE = /\bmale|david|george|daniel|alex|fred|ryan|guy|thomas|oliver|arthur|mark|james|brian|matthew/i;
 
-class Voice {
+export class Voice {
   constructor() { this.web = !native() && 'speechSynthesis' in window; this.nativeVoices = null; this.cur = null; }
   async init() {
     const T = native();
