@@ -1,64 +1,228 @@
-// Story: one clear path through the game. Five chapters of short steps; each step is an existing career
-// event (with its target) or a street race you have to win, introduced by Jo, who runs a small garage in
-// Hamburg and has seen every kid with a fast car come and go. The steps lead from your first night on the
-// Autobahn to a race against Der Schatten, the driver nobody has beaten. All people and crews are
-// fictional; the places are real.
+// Story: "Nachtschicht". You arrive in Hamburg with a tired car and end up racing Der Schatten, the driver
+// who ran Jo off the road eight years ago and has not lost since. Five chapters, thirteen steps; every
+// step has a scene before it and a scene after it (see cutscene.js), and each one is a different kind of
+// driving: a score run, a drag, a sprint, a convoy, a truck haul, a bounty hunt, drifting, a tandem, a
+// touge, the Cannonball, and the final one-on-one. All people and crews are fictional; places are real.
 //
-// A step: { id, ev } runs the career event ev (its goal decides the win), or { id, street, rival } runs a
-// street race (sprint | battle | drag) for no stake against a named rival; win it to pass.
-// say: what Jo says before the step, won: what Jo says after, pay: a story bonus for street steps.
+// A step: { id, ev, goal? } runs the career event ev with the story's own target (goal), or
+// { id, street, rival } runs a street race (sprint | battle | drag) for no stake against a named rival.
+// intro: the scene before the step; outro: the scene after winning it.
 
 import { EVENTS } from './campaign.js';
 
-export const MENTOR = { name: 'Jo', role: 'Mechanic · Hamburg' };
+// the characters: how they look (see avatar.js), their colour, and their voice
+export const CAST = {
+  jo: { name: 'Jo', role: 'Mechanic · Hamburg', col: '#ffb81c', look: { skin: 1, hair: 3, hairCol: 6, eyes: 3, top: 4, topCol: 0, hat: 1 }, opts: { patch: 'JO' }, voice: { g: 'f', pitch: 0.92, rate: 0.98, k: 0 } },
+  funke: { name: 'Funke', role: 'Nachtfalken', col: '#ff3b52', look: { skin: 0, hair: 5, hairCol: 5, eyes: 1, top: 0, topCol: 1 }, voice: { g: 'm', pitch: 1.25, rate: 1.12, k: 1 } },
+  krahe: { name: 'Krähe', role: 'Nachtfalken · leader', col: '#a06bff', look: { skin: 4, hair: 2, hairCol: 0, eyes: 0, top: 3, topCol: 8, glasses: 1 }, opts: { accent: '#a06bff', earring: true }, voice: { g: 'f', pitch: 0.95, rate: 0.95, k: 1 } },
+  viper: { name: 'Viper', role: 'Asphaltwölfe', col: '#33e29a', look: { skin: 2, hair: 1, hairCol: 1, eyes: 0, top: 3, topCol: 4, facial: 3 }, voice: { g: 'm', pitch: 0.72, rate: 0.92, k: 0 } },
+  adler: { name: 'Kommissar Adler', role: 'Autobahnpolizei', col: '#33c4ff', look: { skin: 1, hair: 0, hairCol: 1, eyes: 1, top: 5, topCol: 4, facial: 2 }, opts: { accent: '#e8e8ea' }, voice: { g: 'm', pitch: 0.85, rate: 0.95, k: 2 } },
+  nadel: { name: 'Nadel', role: 'Kolonne 9', col: '#ff6a1a', look: { skin: 0, hair: 0, hairCol: 4, eyes: 3, top: 5, topCol: 8, glasses: 2 }, opts: { accent: '#ff6a1a' }, voice: { g: 'm', pitch: 1.1, rate: 1.05, k: 3 } },
+  mika: { name: 'Mika', role: 'Black Forest', col: '#ff3fa4', look: { skin: 3, hair: 4, hairCol: 8, eyes: 2, top: 1, topCol: 6, hat: 2 }, opts: { accent: '#ff3fa4' }, voice: { g: 'f', pitch: 1.18, rate: 1.05, k: 2 } },
+  blende: { name: 'Blende', role: 'Der Schatten', col: '#cfd3da', look: { skin: 1, hair: 6, hairCol: 6, eyes: 3, top: 3, topCol: 8, glasses: 1 }, opts: { accent: '#cfd3da' }, voice: { g: 'f', pitch: 0.82, rate: 0.9, k: 3 } },
+  schatten: { name: 'Der Schatten', role: '???', col: '#ff3b52', look: { top: 2, topCol: 8 }, opts: { helmet: true, accent: '#ff3b52' }, voice: { g: 'm', pitch: 0.5, rate: 0.82, k: 4 } },
+};
+export const MENTOR = CAST.jo;
+
+const L = (who, text, mood) => [who, text, mood];
 
 export const CHAPTERS = [
-  { title: 'Hamburg Nights', sub: 'A cheap car and a lot to prove', steps: [
-    { id: 'c1a', ev: 'hh', say: 'So you are the new kid with the old saloon. Show me you can drive before I touch that engine. Open Autobahn out of Hamburg.', won: 'Not bad. You keep your foot in. I can work with that.' },
-    { id: 'c1b', street: 'drag', rival: { name: 'Funke', crew: 'NACHTFALKEN' }, pay: 1000, say: 'The Nachtfalken run drags on the closed A1 stretch. A quarter mile: watch the tree and go on green. Not before.', won: 'Clean launch. The Nachtfalken are talking about you already.' },
-    { id: 'c1c', ev: 'hb', say: 'Parts cost money. My cousin needs a truck driver tonight. Big, slow, heavy: be gentle with it.', won: 'Rent is paid. Now we can go racing properly.' },
-    { id: 'c1d', street: 'sprint', rival: { crew: 'NACHTFALKEN' }, pay: 1500, say: 'Four kilometres of Landstraße, three Nachtfalken and the traffic. First one to the end takes it.', won: 'You beat a whole crew. Word travels fast on the street.' },
+  { title: 'Hamburg Nights', sub: 'A tired car and a lot to prove', bg: 'docks', steps: [
+    { id: 'n1', ev: 'hh', goal: 5000, pay: 1000,
+      intro: [
+        { bg: 'docks', mood: 'night', left: 'you', lines: [L('you', 'Hamburg. Two in the morning. And my engine just died.', 'sad')] },
+        { bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+          L('jo', 'That engine sounds like a bag of spanners. You lost, kid?', 'smirk'),
+          L('you', "I'm {name}. They said the real racing starts here.", 'neutral'),
+          L('jo', 'The real racing starts on the Autobahn after midnight. For most people it ends there too.', 'neutral'),
+          L('jo', "Tell you what. Score five thousand points out there tonight and I'll fix your car for free.", 'smile'),
+        ] },
+      ],
+      outro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', 'Not bad. Not good either. But not bad.', 'smirk'),
+        L('jo', "Your car's fixed. And somebody has been asking about you. Down at the meet.", 'neutral'),
+      ] }] },
+    { id: 'n2', street: 'drag', rival: { name: 'Funke', crew: 'NACHTFALKEN' }, pay: 1500,
+      intro: [{ bg: 'meet', mood: 'tense', left: 'funke', right: 'you', lines: [
+        L('funke', 'So you are the new one. Nice car. Did your grandma lend it to you?', 'smirk'),
+        L('you', 'Quarter mile. Right now.', 'angry'),
+        L('funke', 'Ha! The Nachtfalken do not lose to tourists. Watch the lights, if you can.', 'angry'),
+      ] }],
+      outro: [{ bg: 'meet', mood: 'night', left: 'funke', right: 'you', lines: [
+        L('funke', 'You jumped the light. You must have.', 'angry'),
+        L('you', 'Check the timer.', 'smirk'),
+        L('funke', 'Fine. Tomorrow. And I am bringing Krähe.', 'sad'),
+      ] }] },
+    { id: 'n3', street: 'sprint', rival: { name: 'Krähe', crew: 'NACHTFALKEN' }, pay: 2000,
+      intro: [{ bg: 'meet', mood: 'tense', left: 'krahe', right: 'you', lines: [
+        L('krahe', 'Funke says you are fast. Funke says a lot of things.', 'smirk'),
+        L('krahe', 'The Landstraße south of the city. Four kilometres, traffic, no rules. First to the bridge.', 'neutral'),
+        L('you', "Let's go.", 'smile'),
+      ] }],
+      outro: [
+        { bg: 'meet', mood: 'night', left: 'krahe', right: 'you', lines: [
+          L('krahe', 'Okay, {name}. The Nachtfalken owe you one.', 'smile'),
+          L('krahe', 'But be careful. When you win round here, he notices.', 'neutral'),
+        ] },
+        { bg: 'docks', mood: 'tense', left: 'jo', right: 'you', lines: [
+          L('you', 'Jo, who is "he"?', 'neutral'),
+          L('jo', 'Der Schatten. A black car, no plates, nobody has seen his face. He has not lost a race in eight years.', 'sad'),
+          L('jo', 'I raced him once. Kasseler Berge. He clipped my rear at two hundred and sixty.', 'sad'),
+          L('jo', 'I lost my car that night. Almost more than that.', 'sad'),
+        ] },
+      ] },
   ] },
-  { title: 'The Crews', sub: 'Every crew wants to know who you are', steps: [
-    { id: 'c2a', ev: 'h', say: 'Country roads south of Hannover. Tight bends, no barriers. Learn them, you will need it.', won: 'Smooth through the bends. That is where races are won.' },
-    { id: 'c2b', street: 'battle', rival: { name: 'Viper', crew: 'ASPHALTWÖLFE' }, pay: 1500, say: 'Viper from the Asphaltwölfe wants a highway battle. Rolling start at 120: pull 400 metres clear of him.', won: 'Viper went home quiet. The Wölfe will remember that.' },
-    { id: 'c2c', ev: 'kiel', say: 'Der Kapitän rules the north. One-on-one, three kilometres. Beat him and his car is yours.', won: 'The Kapitän shook your hand. That has not happened in years.' },
-    { id: 'c2d', ev: 'b', say: 'Berlin. The Ring is wide and fast. Show the capital what Hamburg sends.', won: 'Berlin knows your name now. So do some people you should not meet yet.' },
+  { title: 'The Crews', sub: 'Nobody beats him alone', bg: 'garage', steps: [
+    { id: 'n4', ev: 'hb', goal: 3000, pay: 1500,
+      intro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('you', "I want to race him, Jo. I'm serious.", 'angry'),
+        L('jo', 'Then you need a better engine, and friends. Engines first.', 'neutral'),
+        L('jo', 'A dealer in Bremen owes me a crate of parts. Take the truck and bring them home in one piece.', 'smirk'),
+      ] }],
+      outro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', 'Every box is here. Nobody has ever brought that truck back without a dent.', 'smile'),
+        L('jo', 'Now for the friends part. The Asphaltwölfe are the biggest crew in the west. Their boss is called Viper.', 'neutral'),
+      ] }] },
+    { id: 'n5', ev: 'ms', goal: 4000, pay: 1500,
+      intro: [{ bg: 'autobahn', mood: 'tense', left: 'viper', right: 'you', lines: [
+        L('viper', "So you're Jo's new kid. The Wölfe want a look at you.", 'neutral'),
+        L('viper', 'The meet is somewhere on the A1. I lead, you follow. Lose me and you never find it.', 'smirk'),
+      ] }],
+      outro: [{ bg: 'meet', mood: 'night', left: 'viper', right: 'you', lines: [
+        L('viper', 'You kept up. Most people lose me at the first junction.', 'smile'),
+        L('viper', "Now let's see if you can lead.", 'smirk'),
+      ] }] },
+    { id: 'n6', street: 'battle', rival: { name: 'Viper', crew: 'ASPHALTWÖLFE' }, pay: 2500,
+      intro: [{ bg: 'meet', mood: 'tense', left: 'viper', right: 'you', lines: [
+        L('viper', 'Highway battle. Rolling start. Get four hundred metres on me and the Wölfe ride with you.', 'neutral'),
+        L('you', 'And if I lose?', 'neutral'),
+        L('viper', 'Then you go home to Jo, and you stay there.', 'angry'),
+      ] }],
+      outro: [{ bg: 'meet', mood: 'warm', left: 'viper', right: 'you', lines: [
+        L('viper', 'A deal is a deal. When you go after the Schatten, the Wölfe will be on that road.', 'smile'),
+        L('you', 'Thanks, Viper.', 'smile'),
+        L('viper', "Don't thank me. Just don't lose.", 'smirk'),
+      ] }] },
   ] },
-  { title: 'Heat', sub: 'The police know your plates', steps: [
-    { id: 'c3a', ev: 'k', say: 'The police in Köln made me a deal: you drive a night for them, they forget your plates. Stop the speeders.', won: 'Plates forgotten. Funny, being on the other side for once.' },
-    { id: 'c3b', ev: 'ms', say: 'A crew invited you to their meet in Münster. Follow their leader and do not lose him. It is a test.', won: 'You passed. They trust you now, as far as anyone trusts anyone.' },
-    { id: 'c3c', ev: 'l', say: 'Wanted cars on the A9 near Leipzig. Catch them, there is a reward on every one.', won: 'Good money, and the A9 is a little safer. Do not tell anyone I said that.' },
-    { id: 'c3d', street: 'battle', rival: { name: 'Nadel', crew: 'KOLONNE 9' }, pay: 2000, say: 'Kolonne 9 say you only win when the police help. Nadel is their fastest. Shut them up.', won: 'Kolonne 9 have nothing left to say.' },
+  { title: 'Heat', sub: 'The police know your plates', bg: 'police', steps: [
+    { id: 'n7', ev: 'l', goal: 3000, pay: 2000,
+      intro: [{ bg: 'police', mood: 'tense', left: 'adler', right: 'you', lines: [
+        L('adler', 'Evening, {name}. Kommissar Adler, Autobahnpolizei.', 'neutral'),
+        L('adler', 'I know your car. I know your garage. And I know Jo.', 'smirk'),
+        L('adler', "The Schatten's people are moving stolen cars down the A9. Help me take them off the road, and I forget your plates.", 'neutral'),
+        L('you', 'And if I say no?', 'angry'),
+        L('adler', 'Then I remember them.', 'smirk'),
+      ] }],
+      outro: [{ bg: 'police', mood: 'night', left: 'adler', right: 'you', lines: [
+        L('adler', "Five fewer. That's more than my whole team did this month.", 'smile'),
+        L('adler', "Don't make me regret this, {name}.", 'neutral'),
+      ] }] },
+    { id: 'n8', street: 'battle', rival: { name: 'Nadel', crew: 'KOLONNE 9' }, pay: 2500,
+      intro: [{ bg: 'meet', mood: 'tense', left: 'nadel', right: 'you', lines: [
+        L('nadel', 'Well, well. The one who works for the police now.', 'smirk'),
+        L('nadel', 'Kolonne 9 drives for the Schatten. And he does not like people who talk to Adler.', 'angry'),
+        L('nadel', 'Highway battle. When I win, you leave Hamburg.', 'angry'),
+      ] }],
+      outro: [
+        { bg: 'meet', mood: 'night', left: 'nadel', right: 'you', lines: [L('nadel', 'This is not over. He will hear about this.', 'angry')] },
+        { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
+          L('jo', 'Somebody smashed my window last night. Left a black glove on the bench.', 'sad'),
+          L('you', "That's his message.", 'angry'),
+          L('jo', 'Then we answer it. But not on the Autobahn. He races on mountain roads, and you cannot drift.', 'neutral'),
+          L('jo', 'I know someone in the Black Forest.', 'smirk'),
+        ] },
+      ] },
   ] },
-  { title: 'Sideways', sub: 'Car control, then more car control', steps: [
-    { id: 'c4a', ev: 'dd', say: 'Der Schatten only races people who can drift. So: the valley roads by the Elbe. Slide, and keep sliding.', won: 'There it is. The car goes where you look, even sideways.' },
-    { id: 'c4b', ev: 's', say: 'Tandem in Stuttgart: stay right on the lead car\'s door through every bend. Closer pays more.', won: 'Door to door. The Alpen Sliders were filming.' },
-    { id: 'c4c', ev: 'dus', say: 'Fräulein Turbo has never lost in Düsseldorf. One-on-one, her car against yours.', won: 'She wants a rematch. Everyone always wants a rematch.' },
-    { id: 'c4d', ev: 'nr', say: 'A real circuit: the Nürburgring. Finish on the podium and the racing teams start calling.', won: 'A podium at the Ring. I knew that engine had it in it.' },
+  { title: 'Sideways', sub: 'Car control, then more car control', bg: 'pass', steps: [
+    { id: 'n9', ev: 'dd', goal: 6000, pay: 2000,
+      intro: [{ bg: 'pass', mood: 'night', left: 'mika', right: 'you', lines: [
+        L('mika', "Jo's student! She said you were fast. She did not say you were tidy.", 'smile'),
+        L('mika', "The Schatten's races finish on a mountain pass. Straight-line speed won't save you there.", 'neutral'),
+        L('mika', 'Show me some slides. Brake, turn in, and keep your foot on it.', 'smirk'),
+      ] }],
+      outro: [{ bg: 'pass', mood: 'warm', left: 'mika', right: 'you', lines: [
+        L('mika', 'Messy. But you have the feel. You cannot teach the feel.', 'smile'),
+        L('mika', 'Tomorrow you follow me. Close. Really close.', 'smirk'),
+      ] }] },
+    { id: 'n10', ev: 's', goal: 6000, pay: 2000,
+      intro: [{ bg: 'pass', mood: 'tense', left: 'mika', right: 'you', lines: [
+        L('mika', 'Tandem. Stay on my door the whole way. If you drop back, the run is worth nothing.', 'neutral'),
+        L('you', 'How close is close?', 'neutral'),
+        L('mika', 'Close enough to read my number plate in the smoke.', 'smile'),
+      ] }],
+      outro: [{ bg: 'pass', mood: 'night', left: 'mika', right: 'you', lines: [
+        L('mika', 'Okay. That was good. Like, actually good.', 'smile'),
+        L('mika', 'Someone was watching from the car park at the top. Silver hair. Dark glasses.', 'neutral'),
+      ] }] },
+    { id: 'n11', ev: 'fr', goal: 8000, pay: 2500,
+      intro: [{ bg: 'pass', mood: 'boss', left: 'blende', right: 'you', lines: [
+        L('blende', 'So this is who Jo has been training. I am Blende. I drive for the Schatten.', 'neutral'),
+        L('blende', 'He does not race just anyone. Show me you belong on his road.', 'smirk'),
+        L('blende', 'The pass, at night. Score eight thousand and I will tell him you are worth his time.', 'neutral'),
+      ] }],
+      outro: [{ bg: 'pass', mood: 'tense', left: 'blende', right: 'you', lines: [
+        L('blende', 'Hm. Better than Jo was.', 'smirk'),
+        L('you', 'Say that again and you will be the next one I beat.', 'angry'),
+        L('blende', 'He will see you at the end of the Cannonball. Hamburg to Munich. Then the mountain.', 'neutral'),
+      ] }] },
   ] },
-  { title: 'Der Schatten', sub: 'The driver nobody has beaten', steps: [
-    { id: 'c5a', ev: 'f', say: 'Frankfurt, the busiest roads in the country. Der Schatten is watching who survives them.', won: 'He saw it. I got a message: "Not yet."' },
-    { id: 'c5b', ev: 'hk', say: 'Win at the Hockenheimring. Not a podium this time: win.', won: 'First place. Now he has no excuse.' },
-    { id: 'c5c', street: 'drag', rival: { name: 'Blende', crew: 'DER SCHATTEN' }, pay: 3000, say: 'Blende drives for Der Schatten. Beat him on the strip and you get the meeting.', won: 'The meeting is set. One more thing first.' },
-    { id: 'c5d', ev: 'm', say: 'Der Schatten wants proof: Hamburg to München against the clock. Every kilometre of it.', won: 'München. He is waiting on a country road in the dark.' },
-    { id: 'c5e', street: 'sprint', rival: { name: 'Schatten', crew: 'DER SCHATTEN', car: 'gtb', boss: true }, pay: 10000, say: 'This is it. Der Schatten, one-on-one, on the Landstraße at night. No crew, no police, no second chances. Drive like I taught you.', won: 'You beat Der Schatten. Kid, you are the legend now. Come by the garage sometime, the coffee is on me.' },
+  { title: 'Der Schatten', sub: 'The driver nobody has beaten', bg: 'autobahn', steps: [
+    { id: 'n12', ev: 'm', goal: 6000, pay: 3000,
+      intro: [
+        { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
+          L('jo', 'The Cannonball. Hamburg to Munich, against the clock, through the traffic.', 'neutral'),
+          L('jo', 'Viper and the Wölfe will be on the A7. Adler has the police looking the other way. For one night.', 'smile'),
+          L('jo', 'Get to Munich in one piece, {name}. That is all I ask.', 'sad'),
+        ] },
+        { bg: 'autobahn', mood: 'boss', left: 'you', lines: [L('you', 'Eight years, Jo. Tonight it ends.', 'angry')] },
+      ],
+      outro: [{ bg: 'autobahn', mood: 'tense', left: 'blende', right: 'you', lines: [
+        L('blende', 'You made it. He did not think you would.', 'neutral'),
+        L('blende', 'He is waiting at the top of the pass. Alone.', 'neutral'),
+      ] }] },
+    { id: 'n13', street: 'sprint', rival: { name: 'Der Schatten', crew: 'DER SCHATTEN', car: 'gtb', boss: true }, pay: 10000,
+      intro: [{ bg: 'pass', mood: 'boss', left: 'schatten', right: 'you', lines: [
+        L('schatten', '...', 'neutral'),
+        L('schatten', "Jo's student. She sends a child to do what she could not.", 'neutral'),
+        L('you', 'She sent the driver who is going to beat you.', 'angry'),
+        L('schatten', 'If you win, you get her car back. The silver one. It is in my garage.', 'neutral'),
+        L('schatten', 'If you lose, you never drive in Germany again.', 'neutral'),
+        L('you', 'Deal.', 'angry'),
+      ] }],
+      outro: [
+        { bg: 'pass', mood: 'tense', left: 'schatten', right: 'you', lines: [
+          L('schatten', '...', 'neutral'),
+          L('schatten', 'Eight years. Nobody got past me in eight years.', 'neutral'),
+          L('schatten', 'Tell Jo... tell her I am sorry about the Kasseler Berge.', 'sad'),
+        ] },
+        { title: 'NACHTSCHICHT', kick: 'EPILOGUE', sub: 'Sunrise over the Alps', bg: 'dawn', mood: 'win' },
+        { bg: 'garage', mood: 'win', left: 'jo', right: 'you', lines: [
+          L('jo', 'You did it. You actually did it.', 'smile'),
+          L('jo', "My silver car, back in my garage. I never thought I'd see it again.", 'smile'),
+          L('jo', "Hamburg has a new name on the street now, {name}. Don't let it go to your head.", 'smirk'),
+          L('you', 'Same time tomorrow?', 'smile'),
+          L('jo', 'Same time tomorrow.', 'smile'),
+        ] },
+      ] },
   ] },
 ];
 
 export const STEPS = CHAPTERS.flatMap((c, ci) => c.steps.map((s, k) => ({ ...s, chapter: ci, n: k })));
 export const CHAPTER_PAY = 5000;
 
+// the title card that opens a chapter
+export function chapterCard(ci) { const c = CHAPTERS[ci]; return { title: c.title, kick: `CHAPTER ${ci + 1}`, sub: c.sub, bg: c.bg, mood: ci === 4 ? 'boss' : 'night' }; }
+
 export class Story {
   constructor(settings, save, camp) { this.st = settings; this.save = save; this.camp = camp; settings.story ??= { done: [] }; }
-  /** a step is done when it was won in the story, or its event was already won on the career map */
-  done(s) { return this.st.story.done.includes(s.id) || (!!s.ev && this.camp.done(EVENTS.find((e) => e.id === s.ev))); }
+  done(s) { return this.st.story.done.includes(s.id); }
   /** the next step to play (null when the story is finished) */
   current() { return STEPS.find((s) => !this.done(s)) || null; }
   /** steps open to play: every done step, and the current one */
   open(s) { const c = this.current(); return this.done(s) || s === c; }
-  chapterDone(ci) { return CHAPTERS[ci].steps.every((s) => this.done(STEPS.find((q) => q.id === s.id))); }
-  event(s) { return s.ev ? EVENTS.find((e) => e.id === s.ev) : null; }
+  chapterDone(ci) { return CHAPTERS[ci].steps.every((s) => this.done(s)); }
+  /** the career event a step runs, with the story's target */
+  event(s) { if (!s.ev) return null; const e = EVENTS.find((q) => q.id === s.ev); return e ? { ...e, goal: s.goal ?? e.goal, story: true } : null; }
   progress() { return STEPS.filter((s) => this.done(s)).length; }
   /** a story run is over: returns { first, chapterUp } when the step was won */
   win(s) {

@@ -734,3 +734,98 @@ body.photomode #hud, body.photomode #touch, body.photomode #speedvig, body.photo
 @media (max-height: 520px) and (orientation: landscape) { .crinfo { max-height: calc(100vh - 118px); overflow-y: auto; } }
 @media (max-height: 430px) and (orientation: landscape) { #s-over .o-ads .adcta small { display: none; } .modespanel { gap: 6px; } }
 @media (orientation: portrait) and (max-width: 400px) { .minirow button { font-size: 11.5px; letter-spacing: 0.02em; padding: 8px 2px; } .hub { overflow: hidden; } .storycard { padding-right: 10px; } }
+
+/* ============================== cutscenes ============================== */
+.cut { position: fixed; inset: 0; z-index: 900; background: #020308; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; font-family: var(--font, "Barlow Condensed"), system-ui, sans-serif; }
+.cut.hidden { display: none; }
+.cut.in { animation: cutIn 0.5s ease-out; }
+@keyframes cutIn { from { opacity: 0; } to { opacity: 1; } }
+.cut-bg { position: absolute; inset: -4%; }
+.cut-bg svg { width: 100%; height: 100%; display: block; }
+.cut-bg.go { animation: kb 22s ease-in-out infinite alternate; }
+.cut-bg.kb1.go { animation-name: kb1; } .cut-bg.kb2.go { animation-name: kb2; }
+@keyframes kb { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-2%, -1%); } }
+@keyframes kb1 { from { transform: scale(1.1) translate(1.5%, 0); } to { transform: scale(1.03) translate(-1%, 1%); } }
+@keyframes kb2 { from { transform: scale(1.04) translate(-1.5%, 1%); } to { transform: scale(1.12) translate(1%, -1%); } }
+.cut-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.65) 100%), linear-gradient(transparent 55%, rgba(0, 0, 0, 0.55)); pointer-events: none; }
+.cut-bar { position: absolute; left: 0; right: 0; height: 7vh; background: #000; z-index: 3; }
+.cut-bar.top { top: 0; display: flex; align-items: center; padding: 0 calc(16px + var(--sl, 0px)); } .cut-bar.bot { bottom: 0; }
+.cut-ch { color: var(--accent, #ffb81c); font-weight: 700; letter-spacing: 0.25em; font-size: clamp(10px, 2.2vh, 14px); text-transform: uppercase; }
+.cut-actor { position: absolute; bottom: 7vh; height: 78vh; aspect-ratio: 200 / 240; z-index: 2; opacity: 0; transition: opacity 0.4s, transform 0.45s cubic-bezier(.2, .8, .2, 1), filter 0.35s; filter: drop-shadow(0 0 24px rgba(0, 0, 0, 0.7)); }
+.cut-actor svg { width: 100%; height: 100%; display: block; }
+.cut-actor.l { left: 4vw; transform: translateX(-30%); } .cut-actor.r { right: 4vw; transform: translateX(30%); }
+.cut-actor.in { opacity: 1; transform: none; }
+.cut-actor.dim { filter: brightness(0.45) saturate(0.7) drop-shadow(0 0 24px rgba(0, 0, 0, 0.7)); transform: scale(0.95); }
+.cut-actor.on { transform: scale(1.03); }
+.avatar .m-open { display: none; }
+.cut-actor.talk .m-open { display: inline; animation: talk 0.22s steps(2, jump-none) infinite; }
+@keyframes talk { 0% { opacity: 1; } 100% { opacity: 0; } }
+.avatar .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.cut-sub { position: absolute; z-index: 4; left: 50%; bottom: calc(7vh + 10px); transform: translateX(-50%); width: min(720px, 62vw); min-height: 74px; padding: 12px 34px 14px 20px;
+  background: linear-gradient(180deg, rgba(10, 13, 20, 0.92), rgba(6, 8, 12, 0.96)); clip-path: var(--plate, none); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.cut-who { display: inline-block; font-style: normal; font-weight: 800; letter-spacing: 0.14em; font-size: 14px; text-transform: uppercase; color: #0b0b0b; background: var(--c); padding: 2px 10px; margin-bottom: 6px; transform: skewX(-12deg); }
+.cut-text { margin: 0; color: #f1f3f6; font-size: clamp(15px, 3.2vh, 22px); font-weight: 600; line-height: 1.25; }
+.cut-next { position: absolute; right: 14px; bottom: 10px; color: var(--accent, #ffb81c); opacity: 0; font-size: 14px; }
+.cut-next.show { opacity: 1; animation: nudge 0.8s ease-in-out infinite alternate; }
+@keyframes nudge { to { transform: translateX(4px); } }
+.cut-skip { position: absolute; z-index: 5; top: calc(7vh + 10px); right: calc(14px + var(--sr, 0px)); background: rgba(0, 0, 0, 0.55); color: #fff; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); padding: 8px 16px; font: 700 14px/1 inherit; font-family: inherit; letter-spacing: 0.12em; }
+.cut-title { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.cut.card .cut-title { display: flex; } .cut.card .cut-sub { display: none; }
+.cut-title small { color: var(--accent, #ffb81c); font-weight: 700; letter-spacing: 0.35em; font-size: clamp(11px, 2.6vh, 16px); animation: rise 0.6s ease-out both; }
+.cut-title b { font-size: clamp(40px, 13vh, 110px); font-weight: 800; font-style: italic; letter-spacing: 0.02em; line-height: 0.95; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.8); animation: rise 0.7s 0.1s ease-out both; }
+.cut-title span { margin-top: 10px; font-size: clamp(14px, 3.4vh, 24px); color: #d7dbe2; animation: rise 0.7s 0.35s ease-out both; }
+.cut-title b::after { content: ""; display: block; height: 6px; margin: 10px auto 0; width: 60%; background: linear-gradient(90deg, var(--accent, #ffb81c) 70%, transparent 70%, transparent 76%, var(--accent, #ffb81c) 76%); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.flash-b { animation: fb 0.9s steps(1) infinite; } .flash-r { animation: fb 0.9s 0.45s steps(1) infinite; }
+@keyframes fb { 0% { opacity: 1; } 50% { opacity: 0.15; } }
+@media (orientation: portrait) {
+  .cut-actor { height: 46vh; bottom: 30vh; } .cut-actor.l { left: -4vw; } .cut-actor.r { right: -4vw; }
+  .cut-sub { width: 92vw; bottom: calc(7vh + 8px); }
+}
+@media (max-height: 430px) and (orientation: landscape) { .cut-actor { height: 84vh; } .cut-sub { width: min(560px, 56vw); min-height: 62px; padding: 8px 30px 10px 14px; } .cut-who { font-size: 12px; } }
+
+/* ============================== profile & faces ============================== */
+.face { display: inline-block; position: relative; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2c3446, #0d1018); box-shadow: inset 0 0 0 2px rgba(255, 184, 28, 0.55); }
+.face svg { position: absolute; width: 150%; height: auto; left: -25%; top: -6%; }
+.jo i.face { width: 52px; height: 52px; background: radial-gradient(circle at 50% 35%, #2c3446, #0d1018); }
+.me { position: absolute; top: calc(10px + var(--st, 0px)); right: calc(14px + var(--sr, 0px)); display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; background: rgba(8, 10, 16, 0.75); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); clip-path: var(--plate-s, none); }
+.me .face { width: 34px; height: 34px; } .me b { font-size: 15px; letter-spacing: 0.06em; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me.hidden { display: none; }
+.profpanel { display: grid; grid-template-columns: minmax(180px, 34%) 1fr; gap: 18px; width: min(900px, 94vw); align-items: stretch; }
+.pf-prev { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; background: radial-gradient(ellipse at 50% 30%, #253048, #0b0e15 75%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); clip-path: var(--plate-s, none); padding: 10px 10px 12px; }
+.pf-face { width: 100%; max-height: 52vh; aspect-ratio: 200 / 240; display: flex; justify-content: center; }
+.pf-face svg { height: 100%; width: auto; max-width: 100%; }
+.pf-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pf-tab { display: flex; flex-direction: column; gap: 6px; } .pf-tab.hidden { display: none; }
+.pf-in { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; }
+.pf-in span, .pf-row span { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted, #9aa3b2); }
+.pf-in input { font: 700 18px/1 inherit; font-family: inherit; color: #fff; background: rgba(0, 0, 0, 0.45); border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); padding: 9px 12px; min-width: 0; }
+.pf-in input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent, #ffb81c); }
+.pf-row { display: grid; grid-template-columns: 110px 40px 1fr 40px; align-items: center; gap: 8px; }
+.pf-row b { text-align: center; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pf-row .sq { height: 34px; width: 40px; padding: 0; font-size: 20px; }
+.pf-row .sw { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.pf-note { font-size: 12px; color: var(--muted, #9aa3b2); line-height: 1.3; }
+.pf-form .btnrow { margin-top: auto; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .profpanel { gap: 12px; max-height: calc(100vh - 20px - var(--st, 0px) - var(--sb, 0px)); }
+  .pf-face { max-height: calc(100vh - 110px); }
+  .pf-form { gap: 5px; } .pf-tab { gap: 4px; } .pf-row .sq { height: 30px; } .pf-in input { padding: 6px 10px; font-size: 16px; }
+  .pf-note { font-size: 11px; }
+}
+@media (max-height: 380px) and (orientation: landscape) { .pf-row .sq { height: 27px; } .pf-in, .pf-row { grid-template-columns: 92px 1fr; } .pf-row { grid-template-columns: 92px 36px 1fr 36px; } .pf-note { display: none; } }
+@media (orientation: portrait) {
+  .profpanel { grid-template-columns: 1fr; } .pf-face { max-height: 30vh; } .pf-prev { flex-direction: row; justify-content: center; }
+  .pf-in, .pf-row { grid-template-columns: 90px 1fr; } .pf-row { grid-template-columns: 90px 40px 1fr 40px; }
+}
+/* the driver chip sits in the top bar's flow: under the logo, or just the face next to it on short screens */
+.me { position: static; margin-top: 8px; display: inline-flex; }
+@media (max-height: 520px) and (orientation: landscape) { .me { margin-top: 0; padding: 3px; align-self: center; } .me b { display: none; } .me .face { width: 30px; height: 30px; } }
+@media (orientation: portrait) { .me { margin: 6px auto 0; } }
+.me b { max-width: 15ch; }
+@media (max-height: 430px) and (orientation: landscape) {
+  .jo i.face { width: 36px; height: 36px; }
+  .pf-tab { gap: 3px; } .pf-row .sq { height: 28px; } .pf-in input { padding: 5px 10px; } .pf-form .mtabs button { padding-top: 5px; padding-bottom: 5px; } .pf-note { font-size: 10.5px; line-height: 1.2; }
+}
+@media (orientation: portrait) { #s-main .tagline { display: none; } }

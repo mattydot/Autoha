@@ -82,6 +82,7 @@
   <header class="topbar">
     <div class="logo"><i>A9</i><b>AUTOBAHN</b><span>RUSH</span></div>
     <p class="tagline">No speed limit. Mostly.</p>
+    <button id="m-me" class="me" aria-label="Your driver"><i class="face" id="m-me-face"></i><b id="m-me-name" data-noi18n></b></button>
   </header>
   <div class="hub">
     <button id="m-story" class="storycard"><span class="sc-kick" id="m-st-kick" data-noi18n>STORY</span><b class="sc-title" id="m-st-title" data-noi18n>—</b><span class="sc-obj" id="m-st-obj" data-noi18n></span><span class="sc-bar"><i id="m-st-bar"></i></span><span class="sc-go" id="m-st-go">CONTINUE</span></button>
@@ -109,10 +110,30 @@
     <div class="sp-head"><div class="sp-tt"><div class="tiny" id="sp-kick" data-noi18n>STORY</div><h2 id="sp-title" data-noi18n>—</h2><div class="muted sp-sub" id="sp-sub" data-noi18n></div></div>
       <div class="sp-nav"><button id="sp-prev" class="sq" aria-label="Previous chapter">‹</button><button id="sp-next" class="sq" aria-label="Next chapter">›</button></div></div>
     <ol id="sp-road" class="road" data-noi18n></ol>
-    <div class="brief"><div class="jo"><i>JO</i><div><b>Jo</b><small>Mechanic · Hamburg</small></div></div>
+    <div class="brief"><div class="jo"><i class="face" id="sp-face"></i><div><b id="sp-who" data-noi18n>Jo</b><small id="sp-role" data-noi18n>Mechanic · Hamburg</small></div></div>
       <p id="sp-say" class="say" data-noi18n></p>
       <div class="obj"><span class="tiny">OBJECTIVE</span><b id="sp-obj" data-noi18n></b><small id="sp-reward" data-noi18n></small></div></div>
     <nav class="btnrow"><button data-go="main">BACK</button><button id="sp-go" class="primary">START</button></nav>
+  </div>
+</section>
+
+<!-- ============ PROFILE ============ -->
+<section id="s-profile" class="screen center hidden">
+  <div class="panel profpanel">
+    <div class="pf-prev"><div id="pf-face" class="pf-face"></div><button id="pf-rand" class="chip">RANDOM</button></div>
+    <div class="pf-form">
+      <div class="tiny" id="pf-kick">YOUR DRIVER</div>
+      <nav class="mtabs" id="pf-tabs"><button data-t="you" class="on">YOU</button><button data-t="look">FACE</button><button data-t="style">STYLE</button></nav>
+      <div class="pf-tab" data-t="you">
+        <label class="pf-in"><span>NAME</span><input id="pf-name" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="next" data-noi18n></label>
+        <label class="pf-in"><span>AGE</span><input id="pf-age" type="number" inputmode="numeric" min="4" max="99" enterkeyhint="done" data-noi18n></label>
+        <div id="pf-rows-you"></div>
+        <small class="pf-note">Your name and age stay on this device. Your age only decides which ads the game may show.</small>
+      </div>
+      <div class="pf-tab hidden" data-t="look" id="pf-rows-look"></div>
+      <div class="pf-tab hidden" data-t="style" id="pf-rows-style"></div>
+      <nav class="btnrow"><button id="pf-back">BACK</button><button id="pf-done" class="primary">DONE</button></nav>
+    </div>
   </div>
 </section>
 
@@ -266,6 +287,8 @@
       <label>Fuel in free runs<select data-set="fuel"><option value="0">Off</option><option value="1">On</option></select></label>
       <label>Seasons<select data-set="seasons"><option value="1">Real date</option><option value="0">Always summer</option></select></label>
       <label>Co-driver voice<select data-set="voice"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Story voices<select data-set="storyVoice"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Your driver<button type="button" id="set-profile" class="chip">EDIT PROFILE</button></label>
       <label>Gearbox<select data-set="gearbox"><option value="auto">Automatic</option><option value="manual">Manual (X / Z, RB / LB)</option></select></label>
       <label>Christmas<select data-set="xmas"><option value="auto">In season</option><option value="1">Always</option><option value="0">Off</option></select></label>
     </div>

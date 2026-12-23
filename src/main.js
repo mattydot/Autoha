@@ -33,7 +33,9 @@ import { Cockpit } from './cockpit.js';
 import { Replay, CAMS } from './replay.js';
 import { Fx, setPointLimit } from './fx.js';
 import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics } from './mobile.js';
-import { Story, CHAPTERS, STEPS, CHAPTER_PAY } from './story.js';
+import { Story, CHAPTERS, STEPS, CHAPTER_PAY, CAST, chapterCard } from './story.js';
+import { Cutscene } from './cutscene.js';
+import { avatarSVG, randomAvatar, SKINS, HAIR_COLS, EYE_COLS, TOP_COLS, HAIRS, FACIALS, GLASSES, HATS, TOPS, VOICES, OPTION_NAMES } from './avatar.js';
 import { Campaign, EVENTS, CLUBS, CLUB_RANKS, GERMANY, project, clubRank } from './campaign.js';
 import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
@@ -51,7 +53,7 @@ const $ = (id) => document.getElementById(id);
 const KMH = 3.6, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ------------------------------ settings ------------------------------ */
-const DEFAULTS = { voice: '1', gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', fps: 'auto', showfps: '0', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
+const DEFAULTS = { voice: '1', storyVoice: '1', gearbox: 'auto', fuel: '0', xmas: 'auto', seasons: '1', tyres: 'summer', chains: '0', master: 80, music: 70, engine: 80, sfx: 80, time: 'cycle', weather: 'dynamic', traffic: '1', quality: 'auto', fps: 'auto', showfps: '0', units: 'kmh', shake: '1', car: 0, colors: {}, station: 0, best: 0, hidden: {}, cam: 0, controls: 'buttons', gas: 'pedal', haptics: '1', wevents: '1', tutSeen: {}, lang: 'auto', tutorialDone: false, noAds: false, lastCar: 0, trackId: 'spa', trackRace: '1', trackWeather: '0', trackElim: '0', laps: {}, cup: null, weekly: null };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('autobahn-rush') || '{}') }; } catch {}
 // 1.7: gas and brake pedals are the standard now; automatic gas stays an option in the settings
@@ -481,7 +483,7 @@ function toast(text, sub, cls = '') {
   if (sub) { const s = document.createElement('small'); s.textContent = t(sub); el.appendChild(s); }
   const box = $('toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => el.remove(), 2400);
 }
-const SCREENS = ['story', 'main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career', 'advent', 'street'];
+const SCREENS = ['profile', 'story', 'main', 'garage', 'music', 'settings', 'pause', 'over', 'tracks', 'modes', 'career', 'advent', 'street'];
 function show(name) { for (const s of SCREENS) $('s-' + s).classList.toggle('hidden', s !== name); $('hud').classList.toggle('hidden', mode !== 'play'); $('touch').classList.toggle('hidden', !(touchMode && mode === 'play')); }
 function go(target) {
   audio.click();
@@ -494,6 +496,7 @@ function go(target) {
     case 'resume': mode = 'play'; show(null); if (touchMode) { enterGameMode(); tc.calibrate(); } break;
     case 'pause': mode = 'paused'; prevScreen = 'pause'; endPhoto(); show('pause'); releaseWake(); break;
     case 'photo': if (mode === 'paused') startPhoto(); break;
+    case 'profile': mode = 'menu'; renderProfile(); show('profile'); break;
     case 'story': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderStory(); show('story'); break;
     case 'main': testFrom = -1; mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); resetToCruise(); updateMainUI(); updateRepUI(); show('main'); break;
     case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); if (testFrom >= 0) { setCar(testFrom); testFrom = -1; } updateGarageUI(); show('garage'); break;
@@ -610,7 +613,7 @@ function showTutorial(done) {
 function resetToCruise() { traffic.reset(); police.reset(); events.reset(); fx.reset(); veh.reset(LANES[1], veh.s, veh.vs); }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; boot();
-  if (b.id === 'o-again' && b.dataset.story) { b.dataset.story = ''; if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); } go('story'); return; }
+  if (b.id === 'o-again' && b.dataset.story) { b.dataset.story = ''; if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); } storyNext(run.story); return; }
   if (mode === 'over' && run.adDue && !settings.noAds) { run.adDue = false; await ads.interstitial(adOn, adOff); }   // every 3rd run, between runs
   if (b.dataset.variant === 'daily' && settings.daily?.day === dailyDef().day) { toast('ALREADY PLAYED', 'One try per day · come back tomorrow', ''); return; }
   if (b.dataset.mode) { gameMode = b.dataset.mode; variant = b.dataset.variant || ''; driftKind = b.dataset.sub || ''; careerEv = null; storyStep = null; }
@@ -798,7 +801,7 @@ function revive() {
 
 let booted = false;
 async function boot() {
-  if (booted) { audio.resume(); return; } booted = true; ads.init();
+  if (booted) { audio.resume(); return; } booted = true; if (settings.profile) ads.init(settings.profile.age);
   await audio.init(); applyAudioSettings(); audio.setEngine(veh.spec);
   audio.radio.hidden = settings.hidden;
   audio.radio.onChange = (info) => { settings.station = audio.radio.station; save(); updateRadioUI(info); showRadioPop(); };
@@ -1613,6 +1616,11 @@ function updateMainUI() {
   $('m-radio').textContent = audio.radio && audio.radio.station >= 0 ? STATIONS[audio.radio.station].name : 'Radio';
 }
 /* ------------------------------ story ------------------------------ */
+// the player's driver: name, age and look (made on the profile screen at the first start)
+const me = () => ({ name: settings.profile?.name || 'Driver', role: 'You', col: '#33c4ff', look: settings.profile?.look || {}, opts: {}, voice: { g: '', pitch: [0.8, 1, 1.2][settings.profile?.look?.voice ?? 1], rate: 1, k: 5 } });
+const cut = new Cutscene({ audio, cast: CAST, you: me, voiceOn: () => settings.storyVoice !== '0',
+  duck: (on) => { if (!audio.ready) return; if (on) audio.musicGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.25); else applyAudioSettings(); } });
+const chapLabel = (ci) => `${t('CHAPTER')} ${ci + 1} · ${t(CHAPTERS[ci].title)}`;
 // one step's objective in a few words
 function stepGoal(st) {
   const ev = story.event(st);
@@ -1622,7 +1630,9 @@ function stepGoal(st) {
 }
 function stepName(st) { const ev = story.event(st); return ev ? t(ev.name) : t({ sprint: 'Street sprint', battle: 'Highway battle', drag: 'Drag' }[st.street]); }
 function stepWhere(st) { const ev = story.event(st); return ev ? `${ev.city} · ${evMode(ev)}` : `${t('STREET')} · ${t({ sprint: 'Landstraße', battle: 'Autobahn', drag: 'Autobahn' }[st.street])}`; }
-function stepPay(st) { const ev = story.event(st); return ev ? ev.pay : st.pay || 0; }
+function stepPay(st) { return st.pay || 0; }
+// the character who sets the step up, and their first line
+function stepHost(st) { for (const sh of st.intro || []) for (const [who, text] of sh.lines || []) if (who !== 'you') return { c: CAST[who], text: text.replace(/\{name\}/g, me().name) }; return { c: CAST.jo, text: '' }; }
 function renderStoryCard() {
   const cur = story.current(), n = story.progress();
   $('m-st-bar').style.width = (n / STEPS.length * 100).toFixed(1) + '%';
@@ -1644,19 +1654,33 @@ function renderStory() {
   const road = $('sp-road'); road.innerHTML = '';
   for (const st of STEPS.filter((q) => q.chapter === spChap)) {
     const li = document.createElement('li'), done = story.done(st);
-    li.className = (done ? 'done' : st === cur ? 'cur' : 'locked') + (st === spSel ? ' sel' : '') + (st.rival?.boss || story.event(st)?.variant === 'duel' ? ' boss' : '');
+    li.className = (done ? 'done' : st === cur ? 'cur' : 'locked') + (st === spSel ? ' sel' : '') + (st.rival?.boss ? ' boss' : '');
     li.innerHTML = `<i>${done ? '✓' : st === cur ? st.n + 1 : '🔒'}</i><b>${esc(stepName(st))}</b><small>${esc(story.event(st)?.city || t('Street'))}</small>`;
     li.onclick = () => { spSel = st; audio.click(); renderStory(); }; road.appendChild(li);
   }
-  const st = spSel, done = story.done(st), lock = locked(st);
-  $('sp-say').textContent = lock ? t('Finish the steps before this one first.') : `“${t(done ? st.won : st.say)}”`;
+  const st = spSel, done = story.done(st), lock = locked(st), host = stepHost(st);
+  $('sp-face').innerHTML = avatarSVG(host.c.look, { ...host.c.opts, mood: 'neutral' }); $('sp-who').textContent = host.c.name; $('sp-role').textContent = host.c.role;
+  $('sp-say').textContent = lock ? t('Finish the steps before this one first.') : `“${host.text}”`;
   $('sp-obj').textContent = `${stepName(st)} · ${stepGoal(st)}`;
   $('sp-reward').textContent = `${stepWhere(st)} · ${t('reward')} ${euro(stepPay(st))}${st.n === c.steps.length - 1 ? ` · ${t('chapter bonus')} ${euro(CHAPTER_PAY)}` : ''}`;
-  const go = $('sp-go'); go.disabled = lock; go.textContent = lock ? '🔒' : t(done ? 'DRIVE AGAIN' : 'START');
-  go.onclick = () => { if (!story.open(st)) return; boot(); storyLaunch(st); };
+  const go = $('sp-go'); go.disabled = lock; go.textContent = lock ? '🔒' : t(done ? 'DRIVE AGAIN' : 'PLAY');
+  go.onclick = async () => { if (!story.open(st)) return; await boot(); await storyPlay(st); };
 }
 $('m-side').addEventListener('click', () => { $('m-side').classList.toggle('open'); audio.click(); });
 $('m-story').addEventListener('click', () => { boot(); spChap = -1; spSel = null; go('story'); });
+// the scene before a step (with the chapter's title card for its first step), then the race
+async function storyPlay(st) {
+  const shots = (st.n === 0 ? [chapterCard(st.chapter)] : []).concat(st.intro || []);
+  await cut.play(shots, chapLabel(st.chapter)); storyLaunch(st);
+}
+// after a win: the scene after it, then straight into the next step's scene and race
+async function storyNext(done) {
+  const next = story.current(), shots = [...(done?.outro || [])];
+  if (next) { if (next.chapter !== done?.chapter || next.n === 0) shots.push(chapterCard(next.chapter)); shots.push(...(next.intro || [])); }
+  restoreAutobahn(); resetToCruise(); mode = 'menu'; show(null);
+  await cut.play(shots, chapLabel(next ? next.chapter : done.chapter));
+  if (next) storyLaunch(next); else { spChap = -1; spSel = null; go('story'); }
+}
 function storyLaunch(st) {
   const ev = story.event(st);
   if (ev) { gameMode = ev.mode; variant = ev.variant || ''; driftKind = ev.sub || '';
@@ -1672,14 +1696,64 @@ function storyResult() {
   const ev = story.event(st), won = ev ? camp.met(ev, run.score, run.pos || 0) : run.pos === 1;
   if (!won) { el.innerHTML = `<b class="no">✗ ${esc(stepName(st))}</b><small>${esc(stepGoal(st))} · ${t('try again')}</small>`; el.classList.remove('hidden'); return; }
   const r = story.win(st); let pay = 0;
-  if (r.first && !ev && st.pay) pay += st.pay;
+  if (r.first && st.pay) pay += st.pay;
   if (r.chapterUp) pay += CHAPTER_PAY;
   if (pay) career.earn(pay);
-  const next = story.current();
-  el.innerHTML = `<b class="ok">✓ ${t('STORY')} · ${esc(stepName(st))}</b><small class="jo">Jo: “${esc(t(st.won))}”</small>` + (pay ? `<small>+${euro(pay)}${r.chapterUp ? ` · ${t('CHAPTER')} ${st.chapter + 1} ✓` : ''}</small>` : '');
+  const next = story.current(), host = stepHost(st);
+  el.innerHTML = `<b class="ok">✓ ${t('STORY')} · ${esc(stepName(st))}</b>` + (pay ? `<small>+${euro(pay)}${r.chapterUp ? ` · ${t('CHAPTER')} ${st.chapter + 1} ✓` : ''}</small>` : '') + `<small class="jo">${esc(host.c.name)} ${t('is waiting for you')}…</small>`;
   el.classList.remove('hidden'); if (r.first) audio.bonus();
-  if (next) { again.textContent = t('NEXT STEP') + ' ›'; again.dataset.story = '1'; spSel = next; spChap = next.chapter; }
+  again.textContent = t(next ? 'NEXT STEP' : 'FINALE') + ' ›'; again.dataset.story = '1'; if (next) { spSel = next; spChap = next.chapter; }
 }
+
+/* ------------------------------ profile ------------------------------ */
+// name, age (for the ads: children get child-safe ads only) and the driver's look
+let pfTab = 'you', pfDraft = null;
+const PF_ROWS = {
+  you: [['voice', 'VOICE', VOICES.length]],
+  look: [['skin', 'SKIN', SKINS.length, SKINS], ['hair', 'HAIR', HAIRS.length], ['hairCol', 'HAIR COLOUR', HAIR_COLS.length, HAIR_COLS], ['eyes', 'EYES', EYE_COLS.length, EYE_COLS]],
+  style: [['facial', 'FACIAL HAIR', FACIALS.length], ['glasses', 'GLASSES', GLASSES.length], ['hat', 'HEADWEAR', HATS.length], ['top', 'JACKET', TOPS.length], ['topCol', 'COLOUR', TOP_COLS.length, TOP_COLS]],
+};
+function renderProfile() {
+  if (!pfDraft) pfDraft = settings.profile ? { name: settings.profile.name, age: settings.profile.age, look: { ...settings.profile.look } } : { name: '', age: '', look: randomAvatar() };
+  const first = !settings.profile;
+  $('pf-kick').textContent = t(first ? 'CREATE YOUR DRIVER' : 'YOUR DRIVER'); $('pf-back').classList.toggle('hidden', first);
+  $('pf-name').value = pfDraft.name; $('pf-age').value = pfDraft.age;
+  for (const b of $('pf-tabs').children) b.classList.toggle('on', b.dataset.t === pfTab);
+  document.querySelectorAll('.pf-tab').forEach((e) => e.classList.toggle('hidden', e.dataset.t !== pfTab));
+  for (const [tab, rows] of Object.entries(PF_ROWS)) {
+    const box = $('pf-rows-' + tab); box.innerHTML = '';
+    for (const [k, label, n, cols] of rows) {
+      const row = document.createElement('div'), v = pfDraft.look[k] ?? 0; row.className = 'pf-row';
+      const val = cols ? `<i class="sw" style="background:${cols[v]}"></i>${v + 1}/${n}` : esc(t((OPTION_NAMES[k] || [])[v] || String(v + 1)));
+      row.innerHTML = `<span>${t(label)}</span><button class="sq" aria-label="Previous">‹</button><b>${val}</b><button class="sq" aria-label="Next">›</button>`;
+      const [prev, next] = row.querySelectorAll('button');
+      prev.onclick = () => { pfDraft.look[k] = (v + n - 1) % n; audio.click(); pfVoice(k); renderProfile(); };
+      next.onclick = () => { pfDraft.look[k] = (v + 1) % n; audio.click(); pfVoice(k); renderProfile(); };
+      box.appendChild(row);
+    }
+  }
+  $('pf-face').innerHTML = avatarSVG(pfDraft.look, { mood: 'smile' });
+}
+function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') cut.voice.say(`Hi, I'm ${pfDraft.name || 'the new driver'}.`, { pitch: [0.8, 1, 1.2][pfDraft.look.voice ?? 1], rate: 1, k: 5 }, true); }
+const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+$('pf-name').addEventListener('input', (e) => { pfDraft.name = cleanName(e.target.value); });
+$('pf-age').addEventListener('input', (e) => { pfDraft.age = e.target.value; });
+$('pf-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pfTab = b.dataset.t; audio.click(); renderProfile(); });
+$('pf-rand').addEventListener('click', () => { const v = pfDraft.look.voice; pfDraft.look = { ...randomAvatar(), voice: v ?? 1 }; audio.click(); renderProfile(); });
+$('pf-back').addEventListener('click', () => { pfDraft = null; go('main'); });
+$('pf-done').addEventListener('click', () => {
+  const name = cleanName($('pf-name').value), age = Math.round(+$('pf-age').value);
+  if (!name) { pfTab = 'you'; renderProfile(); toast(t('Your name'), t('Type the name your rivals will know you by'), 'bad'); $('pf-name').focus(); return; }
+  if (!(age >= 4 && age <= 99)) { pfTab = 'you'; renderProfile(); toast(t('Your age'), t('Enter your age (4 to 99)'), 'bad'); $('pf-age').focus(); return; }
+  const first = !settings.profile; settings.profile = { name, age, look: pfDraft.look }; save(); pfDraft = null;
+  ads.init(age); updateMe(); audio.click();
+  if (first) toast(`${t('Welcome')}, ${name}`, t('Your story starts on the main menu'), 'good');
+  go('main');
+});
+$('m-me').addEventListener('click', () => { boot(); pfTab = 'you'; go('profile'); });
+$('set-profile').addEventListener('click', () => { pfTab = 'you'; go('profile'); });
+function updateMe() { const p = settings.profile; $('m-me').classList.toggle('hidden', !p); if (!p) return; $('m-me-face').innerHTML = avatarSVG(p.look, { mood: 'smile' }); $('m-me-name').textContent = p.name; }
+updateMe();
 function updateGarageUI() {
   const s = veh.spec; if (!s || !carMesh) return; const ci = settings.colors[s.id] || 0;
   $('g-index').textContent = `${settings.car + 1} / ${CARS.length}`; $('g-name').textContent = s.name; $('g-sub').textContent = s.sub; $('g-engine').textContent = s.engine;
@@ -2036,7 +2110,7 @@ function careerResult(r) {
   const fresh = r?.fresh || 0, win = gameMode === 'track' && track.race_ && run.pos === 1 ? 1 : 0;
   const rep = camp.rep(fresh + win);
   const ev = run.cev;
-  if (ev && !run.cevDone) {
+  if (ev && !run.cevDone && !ev.story) {
     run.cevDone = true; const res = camp.finish(ev, run.score, run.pos || 0);
     if (!(settings.cevWeek?.week === weekNo())) settings.cevWeek = { week: weekNo(), best: {} }; settings.cevWeek.best[ev.id] = Math.max(settings.cevWeek.best[ev.id] || 0, Math.round(run.score)); save();
     html += res.won ? `<b class="ok">✓ ${esc(t(ev.name))}</b><small>${res.first ? t('EVENT WON') : t('won again')} · +${euro(res.pay)}${res.rep ? ` · +${res.rep} ${t('rep')}` : ''}</small>`
@@ -2204,6 +2278,8 @@ if (!nativeApp && 'serviceWorker' in navigator && location.protocol.startsWith('
 // Android app: the system back button pauses, closes the open panel, or leaves the app from the main menu
 if (nativeApp) {
   nativeApp.addListener('backButton', () => {
+    if (cut.on) { cut._end(); return; }
+    if (!settings.profile) { nativeApp.minimizeApp(); return; }
     if (mode === 'play') go('pause');
     else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume');
     else if (mode === 'replay') endReplay();
@@ -2216,6 +2292,6 @@ sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true
 window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
   get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
-bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } });
+bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); });
 // traffic models not needed on the menu are built in the gaps between frames
 traffic.warmLater();

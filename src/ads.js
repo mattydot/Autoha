@@ -24,15 +24,19 @@ export class Ads {
   constructor() { this.runs = 0; this.ready = false; this.canAds = true; this._init = null; this.busy = false; }
 
   /** call once, early (after the first user tap is fine) */
-  init() {
+  // age: from the player's profile. Under 13: child-directed ads only (COPPA); under 16: treated as under the
+  // age of consent (GDPR, no personalised ads); the content rating of ads goes up with age.
+  init(age = 0) {
     if (this._init) return this._init;
     const A = plugin();
     this._init = (async () => {
       if (!A) { this.ready = true; return; }
       try {
-        await A.initialize({ initializeForTesting: ADS.testing });
+        const child = age > 0 && age < 13, minor = age > 0 && age < 16;
+        await A.initialize({ initializeForTesting: ADS.testing, tagForChildDirectedTreatment: child, tagForUnderAgeOfConsent: minor,
+          maxAdContentRating: child ? 'General' : age < 16 ? 'ParentalGuidance' : age < 18 ? 'Teen' : 'MatureAudience' });
         // consent (GDPR): ask with Google's form where it is required
-        const info = await A.requestConsentInfo();
+        const info = await A.requestConsentInfo({ tagForUnderAgeOfConsent: minor });
         if (!info.canRequestAds && info.isConsentFormAvailable && info.status === 'REQUIRED') { const after = await A.showConsentForm(); this.canAds = after.canRequestAds; }
         else this.canAds = info.canRequestAds !== false;
         this.ready = true;
