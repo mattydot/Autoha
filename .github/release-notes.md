@@ -1,5 +1,17 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.27.0**
+
+- **Someone on the radio in every mode**: a character talks to you during the run, with a portrait in the corner and a voice. Jo on the open road, Kommissar Adler on police patrols and bounty hunts, Viper leading the convoy, Mika judging your drifts, Heike at the haulage desk and Ole on the pit wall at the circuits. They react to what you do: near-miss chains, crashes, the police, speed cameras, deliveries, records, wins and losses.
+- **Street races feel like street races**:
+  - Every race opens at the start line: the camera sweeps round your car, a **VS card** shows you and your rival with your faces, crew and cars, and the rival tells you what they think of you. Then a big countdown. Tap SKIP if you're in a hurry.
+  - Rivals talk during the race: when you pass them, when they pass you, on the last stretch and at the finish. What they said last is shown on the results.
+  - **Perfect start**: get on the throttle the moment it says GO for a shove and extra nitrous.
+  - **Slipstream**: tuck in behind a rival at speed for a tow and some nitrous.
+  - Big pop-ups when you gain or lose a place, for the final stretch and for a **photo finish**, which plays in slow motion.
+  - Nitrous now shakes the camera and lights the screen edges blue.
+- Every mode starts with a big title card in place of the small message.
+
 **New in 1.26.0**
 
 - **A real story: "Nachtschicht"**. You arrive in Hamburg at two in the morning with a dead engine. Jo, a mechanic, fixes your car, and before long you are racing the Nachtfalken, earning the Asphaltwölfe's respect, making a deal with the police, learning to drift in the Black Forest, and finally racing Der Schatten, the driver who ran Jo off the road eight years ago.

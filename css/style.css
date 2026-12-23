@@ -894,7 +894,7 @@ body.intro .comms { top: calc(11% + 10px); left: calc(50% - min(170px, 23vw)); }
 @keyframes vsr { from { opacity: 0; transform: translateX(60px); } }
 @keyframes vsm { from { opacity: 0; transform: scale(3); } }
 body.intro #hud, body.intro #touch { opacity: 0; pointer-events: none; }
-@media (orientation: portrait) { #vs .vs-side { bottom: 22%; } #vs .vs-mid { bottom: 40%; } }
+@media (orientation: portrait) { #vs .vs-side { bottom: 15%; width: 46vw; } #vs .vs-mid { bottom: auto; top: 34%; width: 92vw; } body.intro .comms { left: 4%; top: calc(11% + 56px); } }
 
 /* results: what the rival said */
 .orival { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 6px 10px 6px 6px; background: rgba(255, 59, 82, .08); border-left: 3px solid var(--hot); clip-path: var(--plate-s); }
