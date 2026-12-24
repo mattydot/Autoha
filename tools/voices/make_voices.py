@@ -5,7 +5,6 @@ and ffmpeg with libopus.  python make_voices.py <model dir> [--only vid,vid] [--
 import json, re, subprocess, sys, os, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
-from accent import london
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'voice')
@@ -21,7 +20,7 @@ SPOKEN = {"I'm {name}. They said the real racing starts here.": "I'm new in town
 # how a mood bends the pace (the delivery itself comes from the words and punctuation)
 MOOD_SPEED = {'angry': 1.03, 'sad': 0.93, 'smile': 1.0, 'smirk': 0.97, 'urgent': 1.05, 'neutral': 1.0}
 # everyone a little slower and more relaxed than the model's default pace
-CALM = 0.9
+CALM = 1.0   # the calm pace lives in each profile's speed_x now (all at or below 0.97)
 
 def key(vid, raw):
     h = 5381
@@ -59,9 +58,9 @@ def main():
     def phon(text, lang, acc=None):
         parts, last = [], 0
         for m in GERMAN_RE.finditer(text):
-            if m.start() > last: parts.append(london(k.tokenizer.phonemize(text[last:m.start()], lang), acc))
+            if m.start() > last: parts.append(k.tokenizer.phonemize(text[last:m.start()], lang))
             parts.append(de(m.group(1))); last = m.end()
-        if last < len(text): parts.append(london(k.tokenizer.phonemize(text[last:], lang), acc))
+        if last < len(text): parts.append(k.tokenizer.phonemize(text[last:], lang))
         return re.sub(r'\s+', ' ', ' '.join(p.strip() for p in parts if p.strip()))
     os.makedirs(OUT, exist_ok=True)
     keys, made = [], 0
@@ -71,7 +70,7 @@ def main():
         dst = os.path.join(OUT, kk + '.ogg')
         if os.path.exists(dst) and not force: continue
         pr = profiles[vid]; text = spoken(raw)
-        ph = phon(text, pr['lang'], pr.get('london'))
+        ph = phon(text, pr['lang'])
         speed = pr['speed_x'] * CALM * MOOD_SPEED.get(ln.get('mood') or 'neutral', 1.0)
         audio, sr = k.create(ph, voice=style(vid), speed=speed, lang=pr['lang'], is_phonemes=True)
         audio = np.asarray(audio, dtype=np.float32)
@@ -80,7 +79,7 @@ def main():
         audio *= min(10 ** (-20 / 20) / rms, 0.89 / (float(np.max(np.abs(audio))) or 1e-6))
         audio = np.concatenate([np.zeros(int(sr * 0.06), np.float32), audio, np.zeros(int(sr * 0.12), np.float32)])
         with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tf: sf.write(tf.name, audio, sr)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tf.name, '-ac', '1', '-c:a', 'libopus', '-b:a', '28k', '-application', 'voip', dst], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tf.name, '-ac', '1', '-af', 'lowpass=f=7500:p=2', '-c:a', 'libopus', '-b:a', '40k', '-application', 'audio', dst], check=True)
         os.unlink(tf.name); made += 1
         print(f'{vid:9s} {kk:8s} {text}', flush=True)
     keep = set(k_ + '.ogg' for k_ in keys)

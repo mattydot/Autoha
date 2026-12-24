@@ -8,20 +8,31 @@ export class GameAudio {
   async init() {
     if (this.ready || this._starting) return; this._starting = true;
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: matchMedia('(pointer: coarse)').matches ? 0.06 : 'interactive' });   // phones get a ~60 ms buffer: a busy frame can't make the sound crackle, and the engine still answers the throttle quickly
+    // if the phone takes the sound away (a call, a notification, Bluetooth, another app) ask for it back at once,
+    // and again on the next touch: before, the audio could stay dead until the game was restarted
+    ctx.onstatechange = () => { if (ctx.state !== 'running' && ctx.state !== 'closed' && !this._hidden) setTimeout(() => this.resume(), 300); };
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => this.resume(), { passive: true });
+    let guardOk = false;
+    try { await ctx.audioWorklet.addModule(new URL('./engine-worklet.js', import.meta.url)); guardOk = true; } catch (e) { console.warn('audio worklet unavailable', e); }
+    this._worklet = guardOk;
+    // every channel reaches the speakers through a guard (see engine-worklet.js): a glitch silences one sample, not the game
+    this.guard = (node, name) => { if (!guardOk) return node; const g = new AudioWorkletNode(ctx, 'guard', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); g.port.onmessage = (e) => this._guardHit(name, e.data); node.connect(g); return g; };
+    // every filter is remembered: if a glitch ever leaves one stuck on bad values, heal() resets them all
+    this._filters = []; { const mk = ctx.createBiquadFilter.bind(ctx); ctx.createBiquadFilter = () => { const f = mk(); this._filters.push(new WeakRef(f)); return f; }; }
     this.master = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.15;
-    this.master.connect(limiter).connect(ctx.destination);
+    this.guard(this.master, 'master').connect(limiter).connect(ctx.destination);
     this.musicGain = ctx.createGain(); this.engineGain = ctx.createGain(); this.sfxGain = ctx.createGain();
     // a gentle shelf takes the edge off everything above 5 kHz, where small speakers get shrill
-    this.tame = ctx.createBiquadFilter(); this.tame.type = 'highshelf'; this.tame.frequency.value = 5000; this.tame.gain.value = -6; this.tame.connect(this.master);
+    this.tame = ctx.createBiquadFilter(); this.tame.type = 'highshelf'; this.tame.frequency.value = 5000; this.tame.gain.value = -6; this.guard(this.tame, 'fx').connect(this.master);
     for (const g of [this.engineGain, this.sfxGain]) g.connect(this.tame);
     // the radio through a filter that a tunnel closes down, plus the crackle of a weak signal
     this.radioLp = ctx.createBiquadFilter(); this.radioLp.type = 'lowpass'; this.radioLp.frequency.value = 20000; this.musicSoft = ctx.createBiquadFilter(); this.musicSoft.type = 'highshelf'; this.musicSoft.frequency.value = 6000; this.musicSoft.gain.value = -5;   // takes the whistle out of bright synth leads on phone speakers
-    this.musicGain.connect(this.musicSoft).connect(this.radioLp).connect(this.master);
+    this.guard(this.musicGain.connect(this.musicSoft).connect(this.radioLp), 'music').connect(this.master);
     // tunnel and bridge echo: two short delays feeding back, dull and wide
     this.echo = ctx.createGain(); this.echo.gain.value = 0; const eLp = ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 2400;
-    const dA = ctx.createDelay(1), dB = ctx.createDelay(1), fb = ctx.createGain(); dA.delayTime.value = 0.083; dB.delayTime.value = 0.137; fb.gain.value = 0.42;
-    this.echoIn = ctx.createGain(); this.echoIn.connect(eLp); eLp.connect(dA); eLp.connect(dB); dA.connect(fb); dB.connect(fb); fb.connect(eLp); dA.connect(this.echo); dB.connect(this.echo); this.echo.connect(this.master);
+    const dA = ctx.createDelay(1), dB = ctx.createDelay(1), fb = this._echoFb = ctx.createGain(); dA.delayTime.value = 0.083; dB.delayTime.value = 0.137; fb.gain.value = 0.42;
+    this.echoIn = ctx.createGain(); this.echoIn.connect(eLp); eLp.connect(dA); eLp.connect(dB); dA.connect(fb); dB.connect(fb); fb.connect(eLp); dA.connect(this.echo); dB.connect(this.echo); this.guard(this.echo, 'echo').connect(this.master);
 
     // shared noise buffer
     const len = ctx.sampleRate * 3, buf = this.noise = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
@@ -29,7 +40,7 @@ export class GameAudio {
 
     // engine
     try {
-      await ctx.audioWorklet.addModule(new URL('./engine-worklet.js', import.meta.url));
+      if (!this._worklet) throw new Error('no worklet');   // loaded once, at the top of init()
       this.engine = new AudioWorkletNode(ctx, 'engine', { numberOfInputs: 0, outputChannelCount: [2] });
       // a touch of cabin resonance + exhaust body
       const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 180; body.Q.value = 0.8; body.gain.value = 4;
@@ -43,10 +54,10 @@ export class GameAudio {
       const g = ctx.createGain(); g.gain.value = 0; src.connect(f).connect(g).connect(this.sfxGain); src.start(0, Math.random() * 2); return { f, g }; };
     this.wind = bed('bandpass', 500, 0.5); this.road = bed('lowpass', 220, 0.7); this.rain = bed('highpass', 2400, 0.3); this.scrape = bed('bandpass', 2600, 1.5);
     // tyre screech: narrow band noise, wobbling in pitch
-    this.screech = bed('bandpass', 1300, 4); const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 7; wg.gain.value = 140; wob.connect(wg).connect(this.screech.f.frequency); wob.start();
+    this.screech = bed('bandpass', 1300, 2.2); const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 7; wg.gain.value = 140; wob.connect(wg).connect(this.screech.f.frequency); wob.start();
     const sq = ctx.createBiquadFilter(); sq.type = 'peaking'; sq.frequency.value = 2200; sq.Q.value = 1.5; sq.gain.value = 2; this.screech.g.disconnect(); this.screech.g.connect(sq).connect(this.sfxGain);
     // drift: a lower, steadier howl than a lock-up screech, its pitch and level following the slip angle
-    this.slide = bed('bandpass', 800, 3); { const w2 = ctx.createOscillator(), g2 = ctx.createGain(); w2.frequency.value = 4.3; g2.gain.value = 60; w2.connect(g2).connect(this.slide.f.frequency); w2.start(); }
+    this.slide = bed('bandpass', 800, 1.8); { const w2 = ctx.createOscillator(), g2 = ctx.createGain(); w2.frequency.value = 4.3; g2.gain.value = 60; w2.connect(g2).connect(this.slide.f.frequency); w2.start(); }
     { const hum = ctx.createBiquadFilter(); hum.type = 'peaking'; hum.frequency.value = 1500; hum.Q.value = 1.5; hum.gain.value = 3; this.slide.g.disconnect(); this.slide.g.connect(hum).connect(this.sfxGain); }
     // town centres: a crowd's babble (two voice bands, chopped at a syllable rhythm) and distant traffic rumble
     this.city = ctx.createGain(); this.city.gain.value = 0; this.city.connect(this.sfxGain);
@@ -69,6 +80,19 @@ export class GameAudio {
 
     this.radio = new Radio(ctx, this.musicGain);
     this.ready = true; this.applyVolumes();
+  }
+  // a guard had to step in. Once is a blip; if it keeps happening something is stuck holding bad values (a filter,
+  // the echo loop): reset every filter and flush the echo, so the sound comes back by itself within a second
+  _guardHit(name, n) {
+    const now = performance.now(); console.warn('audio guard stepped in:', name, n);
+    if (this._lastHit && now - this._lastHit < 1600 && !(now - (this._healAt || 0) < 2500)) this.heal();
+    this._lastHit = now;
+  }
+  heal() {
+    this._healAt = performance.now();
+    this._filters = this._filters.filter((r) => { const f = r.deref(); if (!f) return false; const t = f.type; f.type = t === 'lowpass' ? 'highpass' : 'lowpass'; f.type = t; return true; });
+    const fb = this._echoFb; if (fb) { const g = fb.gain.value; fb.gain.cancelScheduledValues(0); fb.gain.value = 0; setTimeout(() => { fb.gain.value = g; }, 400); }
+    console.warn('audio healed');
   }
   resume() { if (this.ctx && this.ctx.state !== 'running' && !this._hidden) this.ctx.resume(); }
   /** tab or app in the background: silence everything (engine, radio, your own files); back in front: carry on */
@@ -99,10 +123,10 @@ export class GameAudio {
     this.road.g.gain.setTargetAtTime(k * Math.min(0.5, v / 90 * 0.4) * (1 + st.wet * 0.5), t, 0.1); this.road.f.frequency.setTargetAtTime(140 + v * 3 + st.wet * 500, t, 0.1);
     this.rain.g.gain.setTargetAtTime(st.rain * 0.3 * (st.bedsOn ? 1 : 0.5), t, 0.3);
     this.scrape.g.gain.setTargetAtTime(k * st.scrape * 0.55, t, 0.03);
-    this.screech.g.gain.setTargetAtTime(k * (st.skid || 0) * 0.32, t, 0.04); this.screech.f.frequency.setTargetAtTime(1200 + v * 9, t, 0.1);
+    this.screech.g.gain.setTargetAtTime(k * (st.skid || 0) * 0.32, t, 0.04); this.screech.f.frequency.setTargetAtTime(Math.min(1700, 1100 + v * 6), t, 0.1);   // capped: higher up a narrow squeal turns into a whistle
     this.heli.g.gain.setTargetAtTime((st.heli || 0) * 0.9, t, 0.3);
     const sl = clamp01(((st.slip || 0) - 7) / 28) * clamp01((v - 4) / 10);
-    this.slide.g.gain.setTargetAtTime(k * sl * (0.22 + 0.12 * (st.throttle || 0)), t, 0.05); this.slide.f.frequency.setTargetAtTime(650 + (st.slip || 0) * 9 + v * 6, t, 0.08);
+    this.slide.g.gain.setTargetAtTime(k * sl * (0.22 + 0.12 * (st.throttle || 0)), t, 0.05); this.slide.f.frequency.setTargetAtTime(Math.min(1500, 650 + (st.slip || 0) * 6 + v * 4), t, 0.08);
     const cy = k * (st.city || 0), busy = 1 - 0.6 * (st.night || 0);
     this.city.gain.setTargetAtTime(cy * 0.16 * busy * (1 - clamp01(v / 40) * 0.4), t, 0.6); this.rumble.g.gain.setTargetAtTime(cy * 0.12 * busy, t, 0.6);
     if (cy > 0.3 && Math.random() < 0.0018 * busy) this._honk();   // somebody in the next street leans on the horn

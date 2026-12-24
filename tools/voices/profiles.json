@@ -11,13 +11,10 @@
   "personality": "gruff, warm underneath, been burned before",
   "emotion": "understated; worry shows as quiet",
   "mix": {
-   "bf_emma": 0.55,
-   "af_kore": 0.25,
-   "af_nicole": 0.2
+   "bf_emma": 0.55
   },
   "lang": "en-gb",
-  "speed_x": 0.94,
-  "london": "light"
+  "speed_x": 0.86
  },
  "funke": {
   "age": 20,
@@ -31,12 +28,10 @@
   "emotion": "flares up fast, sulks",
   "mix": {
    "am_eric": 0.7,
-   "am_echo": 0.3,
-   "bm_fable": 0.3
+   "am_echo": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 1.1,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.97
  },
  "krahe": {
   "age": 30,
@@ -50,12 +45,10 @@
   "emotion": "controlled, dry",
   "mix": {
    "af_nicole": 0.5,
-   "af_aoede": 0.5,
-   "bf_isabella": 0.3
+   "af_aoede": 0.5
   },
-  "lang": "en-gb",
-  "speed_x": 0.95,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.87
  },
  "viper": {
   "age": 38,
@@ -71,9 +64,8 @@
    "am_fenrir": 0.6,
    "am_onyx": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.9,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.85
  },
  "adler": {
   "age": 55,
@@ -90,7 +82,7 @@
    "bm_daniel": 0.3
   },
   "lang": "en-gb",
-  "speed_x": 0.93
+  "speed_x": 0.86
  },
  "nadel": {
   "age": 28,
@@ -104,12 +96,10 @@
   "emotion": "edgy, hurried",
   "mix": {
    "am_liam": 0.6,
-   "am_puck": 0.4,
-   "bm_daniel": 0.3
+   "am_puck": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 1.1,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.97
  },
  "mika": {
   "age": 25,
@@ -123,12 +113,10 @@
   "emotion": "big reactions, laughs into lines",
   "mix": {
    "af_bella": 0.7,
-   "af_heart": 0.3,
-   "bf_alice": 0.3
+   "af_heart": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 1.06,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.97
  },
  "blende": {
   "age": 40,
@@ -144,8 +132,8 @@
    "af_alloy": 0.6,
    "af_kore": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.92
+  "lang": "en-us",
+  "speed_x": 0.85
  },
  "schatten": {
   "age": 50,
@@ -158,11 +146,10 @@
   "personality": "legend who has not lost in eight years",
   "emotion": "almost none, until the end",
   "mix": {
-   "am_onyx": 0.5,
-   "bm_lewis": 0.5
+   "am_onyx": 0.5
   },
-  "lang": "en-gb",
-  "speed_x": 0.86
+  "lang": "en-us",
+  "speed_x": 0.85
  },
  "heike": {
   "age": 45,
@@ -175,12 +162,10 @@
   "personality": "haulage dispatcher, motherly, stressed",
   "emotion": "fond worry",
   "mix": {
-   "af_sarah": 0.6,
-   "bf_lily": 0.4
+   "af_sarah": 0.6
   },
-  "lang": "en-gb",
-  "speed_x": 1.04,
-  "london": "light"
+  "lang": "en-us",
+  "speed_x": 0.96
  },
  "ole": {
   "age": 35,
@@ -193,12 +178,10 @@
   "personality": "race engineer, unflappable",
   "emotion": "level; one burst of joy at a win",
   "mix": {
-   "bm_daniel": 0.5,
-   "am_michael": 0.5
+   "bm_daniel": 0.5
   },
   "lang": "en-gb",
-  "speed_x": 1.03,
-  "london": "light"
+  "speed_x": 0.95
  },
  "you0": {
   "age": 25,
@@ -212,12 +195,10 @@
   "emotion": "determined",
   "mix": {
    "am_michael": 0.6,
-   "am_adam": 0.4,
-   "bm_daniel": 0.3
+   "am_adam": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 1.0,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.92
  },
  "you1": {
   "age": 22,
@@ -230,12 +211,10 @@
   "personality": "the player",
   "emotion": "determined",
   "mix": {
-   "bm_fable": 0.7,
-   "am_puck": 0.3
+   "bm_fable": 0.7
   },
   "lang": "en-gb",
-  "speed_x": 1.0,
-  "london": "mle"
+  "speed_x": 0.92
  },
  "you2": {
   "age": 22,
@@ -248,12 +227,10 @@
   "personality": "the player",
   "emotion": "determined",
   "mix": {
-   "af_heart": 1.0,
-   "bf_alice": 0.3
+   "af_heart": 1.0
   },
-  "lang": "en-gb",
-  "speed_x": 1.0,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.92
  },
  "r_loud": {
   "age": 22,
@@ -267,12 +244,10 @@
   "emotion": "big",
   "mix": {
    "am_liam": 0.5,
-   "am_puck": 0.5,
-   "bm_fable": 0.25
+   "am_puck": 0.5
   },
-  "lang": "en-gb",
-  "speed_x": 1.1,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.97
  },
  "r_quiet": {
   "age": 35,
@@ -285,12 +260,10 @@
   "personality": "quiet, unsettling",
   "emotion": "flat",
   "mix": {
-   "am_fenrir": 0.5,
-   "bm_lewis": 0.5
+   "am_fenrir": 0.5
   },
-  "lang": "en-gb",
-  "speed_x": 0.88,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.85
  },
  "r_easy": {
   "age": 30,
@@ -307,8 +280,7 @@
    "bm_george": 0.4
   },
   "lang": "en-gb",
-  "speed_x": 1.0,
-  "london": "mle"
+  "speed_x": 0.92
  },
  "r_sharp": {
   "age": 28,
@@ -322,12 +294,10 @@
   "emotion": "cool contempt",
   "mix": {
    "af_nova": 0.6,
-   "af_jessica": 0.4,
-   "bf_isabella": 0.25
+   "af_jessica": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 1.02,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.94
  },
  "r_nervy": {
   "age": 21,
@@ -341,12 +311,10 @@
   "emotion": "panics, then delighted",
   "mix": {
    "af_sky": 0.6,
-   "af_river": 0.4,
-   "bf_alice": 0.25
+   "af_river": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 1.12,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.97
  },
  "r_old": {
   "age": 60,
@@ -359,11 +327,10 @@
   "personality": "gruff veteran",
   "emotion": "grudging respect",
   "mix": {
-   "bm_lewis": 0.7,
-   "am_adam": 0.3
+   "bm_lewis": 0.7
   },
   "lang": "en-gb",
-  "speed_x": 0.9
+  "speed_x": 0.85
  },
  "dj_kaz": {
   "age": 27,
@@ -376,12 +343,11 @@
   "personality": "hype presenter of PULS, loves the music",
   "emotion": "easy, warm, never shouty",
   "mix": {
-   "am_echo": 0.6,
-   "bm_fable": 0.4
+   "am_puck": 0.7,
+   "am_echo": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 1.0,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.92
  },
  "dj_bea": {
   "age": 41,
@@ -394,12 +360,11 @@
   "personality": "rock presenter, dry humour",
   "emotion": "easy, warm, never shouty",
   "mix": {
-   "bf_lily": 0.6,
-   "af_river": 0.4
+   "bf_isabella": 0.6,
+   "bf_lily": 0.4
   },
   "lang": "en-gb",
-  "speed_x": 0.95,
-  "london": "light"
+  "speed_x": 0.89
  },
  "dj_sol": {
   "age": 50,
@@ -413,11 +378,10 @@
   "emotion": "easy, warm, never shouty",
   "mix": {
    "am_onyx": 0.6,
-   "bm_george": 0.4
+   "am_fenrir": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.88,
-  "london": "light"
+  "lang": "en-us",
+  "speed_x": 0.85
  },
  "dj_dee": {
   "age": 24,
@@ -430,11 +394,10 @@
   "personality": "beats presenter, cool, dry",
   "emotion": "easy, warm, never shouty",
   "mix": {
-   "af_jessica": 0.5,
-   "bf_emma": 0.5
+   "af_jessica": 0.6,
+   "af_river": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.96,
-  "london": "mle"
+  "lang": "en-us",
+  "speed_x": 0.89
  }
 }

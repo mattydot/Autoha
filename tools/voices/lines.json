@@ -2437,6 +2437,54 @@
  },
  {
   "vid": "dj_kaz",
+  "raw": "Sing along if you know the words. Nobody can hear you in there.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was California Lullabye, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Airplane Mode, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Swansong, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Show Me, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Princess, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Stickybee, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Morning Blue, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
   "raw": "That was Raving Energy, by Kevin MacLeod.",
   "mood": "neutral",
   "kind": "dj"
@@ -2450,24 +2498,6 @@
  {
   "vid": "dj_kaz",
   "raw": "That was Cipher, by Kevin MacLeod.",
-  "mood": "neutral",
-  "kind": "dj"
- },
- {
-  "vid": "dj_kaz",
-  "raw": "That was Space Dimensions (Techno), by Matthew Pablo.",
-  "mood": "neutral",
-  "kind": "dj"
- },
- {
-  "vid": "dj_kaz",
-  "raw": "That was Thrust Sequence, by Matthew Pablo.",
-  "mood": "neutral",
-  "kind": "dj"
- },
- {
-  "vid": "dj_kaz",
-  "raw": "That was Night Prowler, by section31.",
   "mood": "neutral",
   "kind": "dj"
  },
@@ -2701,37 +2731,61 @@
  },
  {
   "vid": "dj_bea",
-  "raw": "That was Metalmania, by Kevin MacLeod.",
+  "raw": "Josh Woodward on Vollgas Rock. That voice, honestly.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was The Bottom, by Josh Woodward.",
   "mood": "neutral",
   "kind": "dj"
  },
  {
   "vid": "dj_bea",
-  "raw": "That was Ready Aim Fire, by Kevin MacLeod.",
+  "raw": "That was Already There, by Josh Woodward.",
   "mood": "neutral",
   "kind": "dj"
  },
  {
   "vid": "dj_bea",
-  "raw": "That was Hotrock, by Kevin MacLeod.",
+  "raw": "That was Gallows Hill, by Josh Woodward.",
   "mood": "neutral",
   "kind": "dj"
  },
  {
   "vid": "dj_bea",
-  "raw": "That was Exhilarate, by Kevin MacLeod.",
+  "raw": "That was Perfect, by Josh Woodward.",
   "mood": "neutral",
   "kind": "dj"
  },
  {
   "vid": "dj_bea",
-  "raw": "That was Vilified, by Matthew Pablo.",
+  "raw": "That was Release, by Josh Woodward.",
   "mood": "neutral",
   "kind": "dj"
  },
  {
   "vid": "dj_bea",
-  "raw": "That was Heart of Machine, by Alexandr Zhelanov.",
+  "raw": "That was Insomnia, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Sundown, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Once Tomorrow, by Josh Woodward.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was I Want To Destroy Something Beautiful, by Josh Woodward.",
   "mood": "neutral",
   "kind": "dj"
  },

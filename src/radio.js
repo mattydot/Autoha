@@ -20,8 +20,8 @@ const CAROLS = {
 // tracks: [title, artist, file, licence]. WINTER FM still plays carols composed in code (public domain tunes).
 const songs = (id) => SONGS[id].map((x) => [x.t, x.a, x.f, x.l]);
 export const STATIONS = [
-  { id: 'puls', name: 'PULS', freq: '98.6', genre: 'Electronic · dance, house, drum & bass', dj: 'dj_kaz', tracks: songs('puls') },
-  { id: 'rock', name: 'VOLLGAS ROCK', freq: '95.5', genre: 'Rock · loud guitars', dj: 'dj_bea', tracks: songs('rock') },
+  { id: 'puls', name: 'PULS', freq: '98.6', genre: 'Pop & electro · songs with vocals', dj: 'dj_kaz', tracks: songs('puls') },
+  { id: 'rock', name: 'VOLLGAS ROCK', freq: '95.5', genre: 'Rock · vocals and loud guitars', dj: 'dj_bea', tracks: songs('rock') },
   { id: 'nacht', name: 'NACHT FM', freq: '88.4', genre: 'Synthwave · neon night drives', dj: 'dj_sol', tracks: songs('nacht') },
   { id: 'drift', name: 'DRIFT FM', freq: '107.1', genre: 'Beats · trap, phonk, bass', dj: 'dj_dee', tracks: songs('drift') },
   { id: 'user', name: 'MEINE MUSIK', freq: 'AUX', genre: 'Your own tracks', user: true, tracks: [] },

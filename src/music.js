@@ -3,6 +3,48 @@
 export const SONGS = {
  "puls": [
   {
+   "t": "California Lullabye",
+   "a": "Josh Woodward",
+   "f": "california-lullabye.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Airplane Mode",
+   "a": "Josh Woodward",
+   "f": "airplane-mode.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Swansong",
+   "a": "Josh Woodward",
+   "f": "swansong.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
+   "t": "Show Me",
+   "a": "Josh Woodward",
+   "f": "show-me.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Princess",
+   "a": "Josh Woodward",
+   "f": "princess.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Stickybee",
+   "a": "Josh Woodward",
+   "f": "stickybee.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
+   "t": "Morning Blue",
+   "a": "Josh Woodward",
+   "f": "morning-blue.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
    "t": "Raving Energy",
    "a": "Kevin MacLeod",
    "f": "raving-energy.ogg",
@@ -19,61 +61,61 @@ export const SONGS = {
    "a": "Kevin MacLeod",
    "f": "cipher.ogg",
    "l": "CC-BY 4.0"
-  },
-  {
-   "t": "Space Dimensions (Techno)",
-   "a": "Matthew Pablo",
-   "f": "space-dimensions-techno.ogg",
-   "l": "CC-BY 3.0"
-  },
-  {
-   "t": "Thrust Sequence",
-   "a": "Matthew Pablo",
-   "f": "thrust-sequence.ogg",
-   "l": "CC-BY 3.0"
-  },
-  {
-   "t": "Night Prowler",
-   "a": "section31",
-   "f": "night-prowler.ogg",
-   "l": "CC0"
   }
  ],
  "rock": [
   {
-   "t": "Metalmania",
-   "a": "Kevin MacLeod",
-   "f": "metalmania.ogg",
-   "l": "CC-BY 4.0"
-  },
-  {
-   "t": "Ready Aim Fire",
-   "a": "Kevin MacLeod",
-   "f": "ready-aim-fire.ogg",
-   "l": "CC-BY 4.0"
-  },
-  {
-   "t": "Hotrock",
-   "a": "Kevin MacLeod",
-   "f": "hotrock.ogg",
-   "l": "CC-BY 4.0"
-  },
-  {
-   "t": "Exhilarate",
-   "a": "Kevin MacLeod",
-   "f": "exhilarate.ogg",
-   "l": "CC-BY 4.0"
-  },
-  {
-   "t": "Vilified",
-   "a": "Matthew Pablo",
-   "f": "vilified.ogg",
+   "t": "The Bottom",
+   "a": "Josh Woodward",
+   "f": "the-bottom.ogg",
    "l": "CC-BY 3.0"
   },
   {
-   "t": "Heart of Machine",
-   "a": "Alexandr Zhelanov",
-   "f": "heart-of-machine.ogg",
+   "t": "Already There",
+   "a": "Josh Woodward",
+   "f": "already-there.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
+   "t": "Gallows Hill",
+   "a": "Josh Woodward",
+   "f": "gallows-hill.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
+   "t": "Perfect",
+   "a": "Josh Woodward",
+   "f": "perfect.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Release",
+   "a": "Josh Woodward",
+   "f": "release.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Insomnia",
+   "a": "Josh Woodward",
+   "f": "insomnia.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
+   "t": "Sundown",
+   "a": "Josh Woodward",
+   "f": "sundown.ogg",
+   "l": "CC-BY 4.0"
+  },
+  {
+   "t": "Once Tomorrow",
+   "a": "Josh Woodward",
+   "f": "once-tomorrow.ogg",
+   "l": "CC-BY 3.0"
+  },
+  {
+   "t": "I Want To Destroy Something Beautiful",
+   "a": "Josh Woodward",
+   "f": "i-want-to-destroy-something-beautiful.ogg",
    "l": "CC-BY 3.0"
   }
  ],

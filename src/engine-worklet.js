@@ -82,7 +82,27 @@ class EngineProcessor extends AudioWorkletProcessor {
         (ch ? R : L)[i] = x;
       }
     }
+    // self-heal: if the filter states ever go bad, start them again instead of staying broken
+    if (!(Math.abs(this.lp[0] + this.lp2[0] + this.hp[0] + this.lp[1] + this.lp2[1] + this.hp[1]) < 1e4)) { this.lp = [0, 0]; this.lp2 = [0, 0]; this.hp = [0, 0]; this.hpx = [0, 0]; this.sp = 0; this.nz = 0; this.popA = 0; this.bov = 0; for (const cy of this.cyls) { cy.e = 0; cy.s1 = cy.s2 = 0; cy.c1 = cy.c2 = 1; } }
     return true;
   }
 }
 registerProcessor('engine', EngineProcessor);
+
+// Safety guard in front of the speakers: a broken sample (NaN / infinity, from any glitch anywhere upstream) is
+// replaced by silence and the level is hard-limited, so one bad moment can never lock the whole sound up or blast
+// a whine. It tells the game when it had to step in.
+class GuardProcessor extends AudioWorkletProcessor {
+  constructor() { super(); this.bad = 0; this.told = 0; }
+  process(inputs, outputs) {
+    const inp = inputs[0], out = outputs[0]; let bad = 0;
+    for (let ch = 0; ch < out.length; ch++) {
+      const o = out[ch], x = inp[ch] || inp[0];
+      if (!x) { o.fill(0); continue; }
+      for (let i = 0; i < o.length; i++) { const v = x[i]; if (v !== v || v > 1e4 || v < -1e4) { o[i] = 0; bad++; } else o[i] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; }
+    }
+    if (bad) { this.bad += bad; if (currentTime - this.told > 1) { this.told = currentTime; this.port.postMessage(this.bad); } }
+    return true;
+  }
+}
+registerProcessor('guard', GuardProcessor);

@@ -1,5 +1,15 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.30.0**
+
+- **Sound no longer dies**: the whine followed by silence until a restart is fixed. Every sound channel now goes through a safety guard that silences broken samples instead of letting them lock everything up, and anything left stuck resets itself within about a second. If the phone takes the audio away (a call, a notification, Bluetooth), the game asks for it back straight away, and again on your next touch.
+- **No more crackling ("pixelated") music and engine on phones**: the engine sound now needs about a third of the processing it did, and phones get a slightly bigger audio buffer, so a busy moment can't break up the sound.
+- **The whistle is gone**: it came from one of the radio songs, which has been removed. Music now gets a gentle treble cut, and the tyre squeal can't climb into whistle territory.
+- **Songs with real singing**: VOLLGAS ROCK and PULS now play vocal songs by Josh Woodward, one of the most-used free artists online, whose songs have been played millions of times. All of his music is Creative Commons Attribution, which explicitly allows use in games, including commercial ones, with a credit (it's in the music menu). NACHT FM and DRIFT FM stay instrumental.
+- **Natural voices again**: the London accent experiment made voices slur and rush, so it's gone. Each character speaks in its own natural accent, slower and calmer (never above 0.97x), recorded at higher quality. The London slang stays in the script.
+- **Low graphics look much better**: Low now draws at 1.6x pixel density on phones (was 1.15x), straight to the screen. It gives up the glow effect and draw distance instead of sharpness, and never lets the picture go blurry.
+- **Every menu fits every screen, automatically**: menus measure themselves whenever the screen size or content changes and shrink just enough to fit.
+
 **New in 1.29.0**
 
 - **A real radio**: four stations now play real songs (electronic, rock, synthwave, beats): 24 full-length tracks by Kevin MacLeod, Matthew Pablo, Alexandr Zhelanov and others. All are licensed for use in games (CC0 or CC-BY with credit), so there's nothing to get sued over. Songs play on rotation.
