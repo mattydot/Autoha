@@ -44,12 +44,12 @@ export const CHAPTERS = [
       ] }] },
     { id: 'n2', street: 'drag', rival: { name: 'Funke', crew: 'NACHTFALKEN' }, pay: 1500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'funke', right: 'you', lines: [
-        L('funke', "So you're the new one, huh? Nice car. Your grandma lend it to you?", 'smirk'),
+        L('funke', "So you're the new one, yeah? Nice car. Your nan lend it you?", 'smirk'),
         L('you', 'Quarter mile. Right now.', 'angry'),
         L('funke', "Ha! The Nachtfalken don't lose to tourists. Watch the lights... if you can.", 'angry'),
       ] }],
       outro: [{ bg: 'meet', mood: 'night', left: 'funke', right: 'you', lines: [
-        L('funke', "You jumped the light. You must've!", 'angry'),
+        L('funke', "You jumped the light, bruv. You must've!", 'angry'),
         L('you', 'Check the timer.', 'smirk'),
         L('funke', "Fine. Fine! Tomorrow. And I'm bringing Krähe.", 'sad'),
       ] }] },

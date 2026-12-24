@@ -90,11 +90,11 @@ const LINES = {
 //  sharp: confident woman, cutting · nervy: talks fast, half sure of herself · old: gruff veteran, seen it all
 export const RIVAL_LINES = {
   loud: {
-    intro: ["You brought that to a race? Seriously?", "Hope you said goodbye to your rep, man.", "Try and keep my tail lights in sight, yeah?"],
-    lead: ["Bye bye!", "See you at the finish. Much later!"], lost: ["Lucky gap! Won't happen again!", "Hey! That's my line!"],
+    intro: ["You brought that to a race? Nah, bruv. Seriously?", "Hope you said bye to your rep, fam.", "Try and keep my tail lights in sight, yeah?"],
+    lead: ["Bye bye!", "See you at the finish. Much later!"], lost: ["Lucky gap, that! Won't happen again!", "Hey! That's my line!"],
     near: ["Watch it! You nearly took my mirror!"], final: ["This is my finish line!"],
-    win: ["Too easy. Way too easy.", "Go home and practise, man."], lose: ["Whatever. Rematch. Right now.", "My tyres were cold, okay?"],
-    red: ["Jumped the light? Ha! Amateur!"],
+    win: ["Too easy, innit. Way too easy.", "Go home and practise, bruv."], lose: ["Whatever, fam. Rematch. Right now.", "My tyres were cold, innit."],
+    red: ["Jumped the light? Allow it, man. Amateur!"],
   },
   quiet: {
     intro: ["...You sure about this?", "Don't take it personally.", "Let's just get it done."],
@@ -104,11 +104,11 @@ export const RIVAL_LINES = {
     red: ["Patience. You don't have any."],
   },
   easy: {
-    intro: ["Alright, alright. Let's have some fun, yeah?", "No hard feelings either way, mate.", "Nice night for it, eh?"],
+    intro: ["Alright, alright. Let's have some fun, yeah?", "No hard feelings either way, you know.", "Nice night for it, still."],
     lead: ["Ha, see you up there!", "Oh, this is fun."], lost: ["Oi! Nicely done.", "Okay, okay, I see you."],
     near: ["Whoa, easy, easy!"], final: ["Here we go, here we go!"],
-    win: ["Good race, mate. Honestly.", "Ha! Next round's on me."], lose: ["Fair play. You earned that.", "Ha, you got me. Good one."],
-    red: ["Bit keen there, weren't you?"],
+    win: ["Good race, bro. Real talk.", "Ha! Next round's on me."], lose: ["Fair play. You earned that.", "Ha, you got me. Good one."],
+    red: ["Bit keen there, innit?"],
   },
   sharp: {
     intro: ["Cute car. Shame about the driver.", "I've beaten better than you with the handbrake on.", "Don't cry when you lose. It's embarrassing."],

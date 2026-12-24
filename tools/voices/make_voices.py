@@ -5,6 +5,7 @@ and ffmpeg with libopus.  python make_voices.py <model dir> [--only vid,vid] [--
 import json, re, subprocess, sys, os, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
+from accent import london
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'voice')
@@ -18,7 +19,9 @@ DE_FIX = {'München': 'mˈʏnçən'}
 SPOKEN = {"I'm {name}. They said the real racing starts here.": "I'm new in town. They said the real racing starts here.",
           "Hi, I'm {name}.": "Hi. That's me."}
 # how a mood bends the pace (the delivery itself comes from the words and punctuation)
-MOOD_SPEED = {'angry': 1.05, 'sad': 0.92, 'smile': 1.02, 'smirk': 0.98, 'urgent': 1.08, 'neutral': 1.0}
+MOOD_SPEED = {'angry': 1.03, 'sad': 0.93, 'smile': 1.0, 'smirk': 0.97, 'urgent': 1.05, 'neutral': 1.0}
+# everyone a little slower and more relaxed than the model's default pace
+CALM = 0.9
 
 def key(vid, raw):
     h = 5381
@@ -53,12 +56,12 @@ def main():
         p = p.replace('ʏ', 'y').replace('ɐ̯', 'ɐ').replace('ts', 'ʦ').replace('ɾ', 'ʁ')
         p = re.sub(r'ɜ(?=\s|$)', 'ɐ', p)
         return ''.join(c for c in p if c in vocab)
-    def phon(text, lang):
+    def phon(text, lang, acc=None):
         parts, last = [], 0
         for m in GERMAN_RE.finditer(text):
-            if m.start() > last: parts.append(k.tokenizer.phonemize(text[last:m.start()], lang))
+            if m.start() > last: parts.append(london(k.tokenizer.phonemize(text[last:m.start()], lang), acc))
             parts.append(de(m.group(1))); last = m.end()
-        if last < len(text): parts.append(k.tokenizer.phonemize(text[last:], lang))
+        if last < len(text): parts.append(london(k.tokenizer.phonemize(text[last:], lang), acc))
         return re.sub(r'\s+', ' ', ' '.join(p.strip() for p in parts if p.strip()))
     os.makedirs(OUT, exist_ok=True)
     keys, made = [], 0
@@ -68,8 +71,8 @@ def main():
         dst = os.path.join(OUT, kk + '.ogg')
         if os.path.exists(dst) and not force: continue
         pr = profiles[vid]; text = spoken(raw)
-        ph = phon(text, pr['lang'])
-        speed = pr['speed_x'] * MOOD_SPEED.get(ln.get('mood') or 'neutral', 1.0)
+        ph = phon(text, pr['lang'], pr.get('london'))
+        speed = pr['speed_x'] * CALM * MOOD_SPEED.get(ln.get('mood') or 'neutral', 1.0)
         audio, sr = k.create(ph, voice=style(vid), speed=speed, lang=pr['lang'], is_phonemes=True)
         audio = np.asarray(audio, dtype=np.float32)
         # same loudness for every line: RMS to -20 dBFS, peaks kept under -1 dBFS; 60 ms lead-in, 120 ms tail

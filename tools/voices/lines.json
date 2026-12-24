@@ -67,7 +67,7 @@
  },
  {
   "vid": "funke",
-  "raw": "So you're the new one, huh? Nice car. Your grandma lend it to you?",
+  "raw": "So you're the new one, yeah? Nice car. Your nan lend it you?",
   "mood": "smirk",
   "kind": "story"
  },
@@ -97,7 +97,7 @@
  },
  {
   "vid": "funke",
-  "raw": "You jumped the light. You must've!",
+  "raw": "You jumped the light, bruv. You must've!",
   "mood": "angry",
   "kind": "story"
  },
@@ -1393,13 +1393,13 @@
  },
  {
   "vid": "r_loud",
-  "raw": "You brought that to a race? Seriously?",
+  "raw": "You brought that to a race? Nah, bruv. Seriously?",
   "mood": "smirk",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Hope you said goodbye to your rep, man.",
+  "raw": "Hope you said bye to your rep, fam.",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1423,7 +1423,7 @@
  },
  {
   "vid": "r_loud",
-  "raw": "Lucky gap! Won't happen again!",
+  "raw": "Lucky gap, that! Won't happen again!",
   "mood": "angry",
   "kind": "rival"
  },
@@ -1447,31 +1447,31 @@
  },
  {
   "vid": "r_loud",
-  "raw": "Too easy. Way too easy.",
+  "raw": "Too easy, innit. Way too easy.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Go home and practise, man.",
+  "raw": "Go home and practise, bruv.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Whatever. Rematch. Right now.",
+  "raw": "Whatever, fam. Rematch. Right now.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "My tyres were cold, okay?",
+  "raw": "My tyres were cold, innit.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Jumped the light? Ha! Amateur!",
+  "raw": "Jumped the light? Allow it, man. Amateur!",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1567,13 +1567,13 @@
  },
  {
   "vid": "r_easy",
-  "raw": "No hard feelings either way, mate.",
+  "raw": "No hard feelings either way, you know.",
   "mood": "smirk",
   "kind": "rival"
  },
  {
   "vid": "r_easy",
-  "raw": "Nice night for it, eh?",
+  "raw": "Nice night for it, still.",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1615,7 +1615,7 @@
  },
  {
   "vid": "r_easy",
-  "raw": "Good race, mate. Honestly.",
+  "raw": "Good race, bro. Real talk.",
   "mood": "smile",
   "kind": "rival"
  },
@@ -1639,7 +1639,7 @@
  },
  {
   "vid": "r_easy",
-  "raw": "Bit keen there, weren't you?",
+  "raw": "Bit keen there, innit?",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1897,13 +1897,13 @@
  },
  {
   "vid": "funke",
-  "raw": "You brought that to a race? Seriously?",
+  "raw": "You brought that to a race? Nah, bruv. Seriously?",
   "mood": "smirk",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Hope you said goodbye to your rep, man.",
+  "raw": "Hope you said bye to your rep, fam.",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1927,7 +1927,7 @@
  },
  {
   "vid": "funke",
-  "raw": "Lucky gap! Won't happen again!",
+  "raw": "Lucky gap, that! Won't happen again!",
   "mood": "angry",
   "kind": "rival"
  },
@@ -1951,31 +1951,31 @@
  },
  {
   "vid": "funke",
-  "raw": "Too easy. Way too easy.",
+  "raw": "Too easy, innit. Way too easy.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Go home and practise, man.",
+  "raw": "Go home and practise, bruv.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Whatever. Rematch. Right now.",
+  "raw": "Whatever, fam. Rematch. Right now.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "My tyres were cold, okay?",
+  "raw": "My tyres were cold, innit.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Jumped the light? Ha! Amateur!",
+  "raw": "Jumped the light? Allow it, man. Amateur!",
   "mood": "smirk",
   "kind": "rival"
  },

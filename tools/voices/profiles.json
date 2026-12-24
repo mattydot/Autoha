@@ -1,9 +1,9 @@
 {
- "_about": "One permanent voice profile per character (see the voice brief). 'mix' blends the model's built-in voices into a new voice so no two characters share one; 'lang' is the English accent; 'speed' the natural pace. German words are always spoken with German pronunciation (make_voices.py, GERMAN).",
+ "_about": "One permanent voice profile per character (see the voice brief). 'mix' blends the model's built-in voices into a new voice so no two characters share one; 'lang' is the English accent; 'speed' the natural pace. German words are always spoken with German pronunciation (make_voices.py, GERMAN). london: \"mle\" applies London street speech sounds (tools/voices/accent.py), \"light\" only the relaxed dropped t's. All lines are spoken at 0.9x pace (CALM) for a calmer delivery.",
  "jo": {
   "age": 55,
   "lang_primary": "German (speaks English with the crew)",
-  "accent": "British-leaning English, a northern German port-city bluntness",
+  "accent": "British-leaning English, a northern German port-city bluntness; relaxed, nothing posh: dropped t's, -in for -ing",
   "pitch": "low-mid female",
   "texture": "slightly husky, worn",
   "speed": "unhurried, dry pauses",
@@ -16,12 +16,13 @@
    "af_nicole": 0.2
   },
   "lang": "en-gb",
-  "speed_x": 0.94
+  "speed_x": 0.94,
+  "london": "light"
  },
  "funke": {
   "age": 20,
   "lang_primary": "German",
-  "accent": "American-tinged street English picked up online",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid-high male",
   "texture": "bright, a bit nasal",
   "speed": "fast, talks over himself",
@@ -30,15 +31,17 @@
   "emotion": "flares up fast, sulks",
   "mix": {
    "am_eric": 0.7,
-   "am_echo": 0.3
+   "am_echo": 0.3,
+   "bm_fable": 0.3
   },
-  "lang": "en-us",
-  "speed_x": 1.1
+  "lang": "en-gb",
+  "speed_x": 1.1,
+  "london": "mle"
  },
  "krahe": {
   "age": 30,
   "lang_primary": "German",
-  "accent": "neutral American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "low female",
   "texture": "breathy, close",
   "speed": "measured",
@@ -47,15 +50,17 @@
   "emotion": "controlled, dry",
   "mix": {
    "af_nicole": 0.5,
-   "af_aoede": 0.5
+   "af_aoede": 0.5,
+   "bf_isabella": 0.3
   },
-  "lang": "en-us",
-  "speed_x": 0.95
+  "lang": "en-gb",
+  "speed_x": 0.95,
+  "london": "mle"
  },
  "viper": {
   "age": 38,
   "lang_primary": "German",
-  "accent": "flat American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "low male",
   "texture": "gravelly, quiet",
   "speed": "slow, few words",
@@ -66,8 +71,9 @@
    "am_fenrir": 0.6,
    "am_onyx": 0.4
   },
-  "lang": "en-us",
-  "speed_x": 0.9
+  "lang": "en-gb",
+  "speed_x": 0.9,
+  "london": "mle"
  },
  "adler": {
   "age": 55,
@@ -89,7 +95,7 @@
  "nadel": {
   "age": 28,
   "lang_primary": "German",
-  "accent": "American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid male",
   "texture": "thin, tense",
   "speed": "quick, clipped",
@@ -98,15 +104,17 @@
   "emotion": "edgy, hurried",
   "mix": {
    "am_liam": 0.6,
-   "am_puck": 0.4
+   "am_puck": 0.4,
+   "bm_daniel": 0.3
   },
-  "lang": "en-us",
-  "speed_x": 1.1
+  "lang": "en-gb",
+  "speed_x": 1.1,
+  "london": "mle"
  },
  "mika": {
   "age": 25,
   "lang_primary": "German",
-  "accent": "American English, Black Forest drift scene",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid-high female",
   "texture": "bright, smiling",
   "speed": "quick, bouncy",
@@ -115,10 +123,12 @@
   "emotion": "big reactions, laughs into lines",
   "mix": {
    "af_bella": 0.7,
-   "af_heart": 0.3
+   "af_heart": 0.3,
+   "bf_alice": 0.3
   },
-  "lang": "en-us",
-  "speed_x": 1.06
+  "lang": "en-gb",
+  "speed_x": 1.06,
+  "london": "mle"
  },
  "blende": {
   "age": 40,
@@ -157,7 +167,7 @@
  "heike": {
   "age": 45,
   "lang_primary": "German",
-  "accent": "British English, northern German Moin",
+  "accent": "British English, northern German Moin; relaxed, nothing posh: dropped t's, -in for -ing",
   "pitch": "mid female",
   "texture": "warm, a bit brisk",
   "speed": "brisk",
@@ -169,12 +179,13 @@
    "bf_lily": 0.4
   },
   "lang": "en-gb",
-  "speed_x": 1.04
+  "speed_x": 1.04,
+  "london": "light"
  },
  "ole": {
   "age": 35,
   "lang_primary": "German",
-  "accent": "British English",
+  "accent": "British English; relaxed, nothing posh: dropped t's, -in for -ing",
   "pitch": "mid male",
   "texture": "clear, calm",
   "speed": "even",
@@ -186,12 +197,13 @@
    "am_michael": 0.5
   },
   "lang": "en-gb",
-  "speed_x": 1.03
+  "speed_x": 1.03,
+  "london": "light"
  },
  "you0": {
   "age": 25,
   "lang_primary": "English",
-  "accent": "American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "low",
   "texture": "warm",
   "speed": "normal",
@@ -200,15 +212,17 @@
   "emotion": "determined",
   "mix": {
    "am_michael": 0.6,
-   "am_adam": 0.4
+   "am_adam": 0.4,
+   "bm_daniel": 0.3
   },
-  "lang": "en-us",
-  "speed_x": 1.0
+  "lang": "en-gb",
+  "speed_x": 1.0,
+  "london": "mle"
  },
  "you1": {
   "age": 22,
   "lang_primary": "English",
-  "accent": "British English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid",
   "texture": "light",
   "speed": "normal",
@@ -220,12 +234,13 @@
    "am_puck": 0.3
   },
   "lang": "en-gb",
-  "speed_x": 1.0
+  "speed_x": 1.0,
+  "london": "mle"
  },
  "you2": {
   "age": 22,
   "lang_primary": "English",
-  "accent": "American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "high",
   "texture": "clear",
   "speed": "normal",
@@ -233,15 +248,17 @@
   "personality": "the player",
   "emotion": "determined",
   "mix": {
-   "af_heart": 1.0
+   "af_heart": 1.0,
+   "bf_alice": 0.3
   },
-  "lang": "en-us",
-  "speed_x": 1.0
+  "lang": "en-gb",
+  "speed_x": 1.0,
+  "london": "mle"
  },
  "r_loud": {
   "age": 22,
   "lang_primary": "German",
-  "accent": "American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid male",
   "texture": "bright",
   "speed": "fast",
@@ -250,15 +267,17 @@
   "emotion": "big",
   "mix": {
    "am_liam": 0.5,
-   "am_puck": 0.5
+   "am_puck": 0.5,
+   "bm_fable": 0.25
   },
-  "lang": "en-us",
-  "speed_x": 1.1
+  "lang": "en-gb",
+  "speed_x": 1.1,
+  "london": "mle"
  },
  "r_quiet": {
   "age": 35,
   "lang_primary": "German",
-  "accent": "British English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "low male",
   "texture": "soft, dark",
   "speed": "slow",
@@ -270,12 +289,13 @@
    "bm_lewis": 0.5
   },
   "lang": "en-gb",
-  "speed_x": 0.88
+  "speed_x": 0.88,
+  "london": "mle"
  },
  "r_easy": {
   "age": 30,
   "lang_primary": "German",
-  "accent": "relaxed British English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid male",
   "texture": "easy, smiling",
   "speed": "relaxed",
@@ -287,12 +307,13 @@
    "bm_george": 0.4
   },
   "lang": "en-gb",
-  "speed_x": 1.0
+  "speed_x": 1.0,
+  "london": "mle"
  },
  "r_sharp": {
   "age": 28,
   "lang_primary": "German",
-  "accent": "American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "mid female",
   "texture": "crisp",
   "speed": "brisk",
@@ -301,15 +322,17 @@
   "emotion": "cool contempt",
   "mix": {
    "af_nova": 0.6,
-   "af_jessica": 0.4
+   "af_jessica": 0.4,
+   "bf_isabella": 0.25
   },
-  "lang": "en-us",
-  "speed_x": 1.02
+  "lang": "en-gb",
+  "speed_x": 1.02,
+  "london": "mle"
  },
  "r_nervy": {
   "age": 21,
   "lang_primary": "German",
-  "accent": "American English",
+  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
   "pitch": "high female",
   "texture": "light, wobbly",
   "speed": "fast",
@@ -318,10 +341,12 @@
   "emotion": "panics, then delighted",
   "mix": {
    "af_sky": 0.6,
-   "af_river": 0.4
+   "af_river": 0.4,
+   "bf_alice": 0.25
   },
-  "lang": "en-us",
-  "speed_x": 1.12
+  "lang": "en-gb",
+  "speed_x": 1.12,
+  "london": "mle"
  },
  "r_old": {
   "age": 60,
