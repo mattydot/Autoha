@@ -42,6 +42,7 @@ import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
 import { Track, TRACKS } from './track.js';
 import { setSceneryDetail } from './scenery.js';
+import { initFit } from './fit.js';
 import { VIEW, setView, scaleView, pullIn } from './view.js';
 import { Country } from './country.js';
 import { MiniMap } from './minimap.js';
@@ -90,6 +91,7 @@ let composer = null, bloom = null, blurPass = null;
 // dynamic resolution: when frames come too slowly the picture is drawn a little smaller (never below 60 %)
 // and scaled up, which keeps every model and effect; it climbs back once there is headroom
 const dyn = { s: 1, base: 1, t: 0, n: 0 };
+let lowQ = false;   // Low draws straight to the screen and never lets the picture go soft
 // Settings → TEST PERFORMANCE: the car drives itself down the Autobahn while each graphics level is timed
 const BENCH_Q = ['high', 'medium', 'low'], bench = { on: false, phase: 0, t: 0, n: 0, res: [] };
 function dynRes(real) {
@@ -100,8 +102,9 @@ function dynRes(real) {
   // only then draw smaller. When there is headroom again: full size first, then the distance back out
   if (fps < 50) {
     if (!VIEW.base && !course) { setView(1600); VIEW.auto = true; return; }
-    if (VIEW.base && VIEW.scale > 0.61 && !course) { scaleView(Math.max(0.6, VIEW.scale * 0.85)); return; }
-    ns = Math.max(up ? 0.75 : 0.6, dyn.s * Math.max(0.8, fps / 56));
+    const vmin = lowQ ? 0.5 : 0.6;   // Low gives up more distance so the picture can stay sharp
+    if (VIEW.base && VIEW.scale > vmin + 0.01 && !course) { scaleView(Math.max(vmin, VIEW.scale * 0.85)); return; }
+    ns = Math.max(up ? 0.75 : lowQ ? 0.85 : 0.6, dyn.s * Math.max(0.8, fps / 56));
   } else if (fps > 57) {
     if (dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
     else if (VIEW.scale < 1) { scaleView(Math.min(1, VIEW.scale + 0.1)); return; }
@@ -127,8 +130,10 @@ function viewTick() {
 }
 function setupQuality() {
   const saver = settings.quality === 'saver' && !bench.on, q = bench.on ? BENCH_Q[bench.phase] : settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
-  // Low keeps a sharp picture (just under Medium): the shorter draw distance and simpler far objects pay for it
-  const dpr = saver ? 0.8 * Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1.15) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.25));
+  // Low keeps a sharp picture: it draws straight to the screen (no glow, no effect passes) and the shorter draw
+  // distance and simpler far objects pay for the pixels
+  const dpr = saver ? 0.8 * Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1.6) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.5));
+  lowQ = q === 'low';
   dyn.base = dpr;
   if (up) { up.rt.dispose(); up.pass.dispose(); up = null; }
   const screen = Math.min(window.devicePixelRatio || 1, 2);
@@ -143,14 +148,14 @@ function setupQuality() {
   LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (composer) { composer.dispose(); composer = null; blurPass = null; }
-  if (!saver) {
+  bloom = null;
+  if (!saver && q !== 'low') {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q === 'high' ? 4 : 2 });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new ShaderPass(SanitizeShader));   // no NaN / overflow pixels into the bloom (they turn into black boxes)
-    const bd = q === 'low' ? 4 : 2;   // Low: the glow worked out at a quarter of the size (it is a blur, it looks the same)
-    bloom = new UnrealBloomPass(new THREE.Vector2(size.x / bd, size.y / bd), 0.55, 0.7, 0.9); composer.addPass(bloom);
+    bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.55, 0.7, 0.9); composer.addPass(bloom);
     blurPass = new ShaderPass(RadialBlurShader); blurPass.enabled = false; composer.addPass(blurPass);
     composer.addPass(new OutputPass());
   }
@@ -2467,6 +2472,7 @@ function render() {
 
 await bootStep(0.7, 'Your car');
 setupQuality(); applyWorldSettings(); applyControls(); checkOrientation(); setCar(settings.car); updateMainUI(); updateMusicUI();
+initFit();   // every menu panel scales itself to fit the screen
 await bootStep(0.8, 'Preparing the graphics');
 police._build(world.frame);   // its search light exists from the start, so the light count never changes in play
 await warmShaders();

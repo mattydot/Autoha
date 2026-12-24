@@ -7,7 +7,7 @@ export class GameAudio {
 
   async init() {
     if (this.ready || this._starting) return; this._starting = true;
-    const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: matchMedia('(pointer: coarse)').matches ? 0.06 : 'interactive' });   // phones get a ~60 ms buffer: a busy frame can't make the sound crackle, and the engine still answers the throttle quickly
     this.master = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.15;
     this.master.connect(limiter).connect(ctx.destination);
@@ -16,7 +16,8 @@ export class GameAudio {
     this.tame = ctx.createBiquadFilter(); this.tame.type = 'highshelf'; this.tame.frequency.value = 5000; this.tame.gain.value = -6; this.tame.connect(this.master);
     for (const g of [this.engineGain, this.sfxGain]) g.connect(this.tame);
     // the radio through a filter that a tunnel closes down, plus the crackle of a weak signal
-    this.radioLp = ctx.createBiquadFilter(); this.radioLp.type = 'lowpass'; this.radioLp.frequency.value = 20000; this.musicGain.connect(this.radioLp).connect(this.master);
+    this.radioLp = ctx.createBiquadFilter(); this.radioLp.type = 'lowpass'; this.radioLp.frequency.value = 20000; this.musicSoft = ctx.createBiquadFilter(); this.musicSoft.type = 'highshelf'; this.musicSoft.frequency.value = 6000; this.musicSoft.gain.value = -5;   // takes the whistle out of bright synth leads on phone speakers
+    this.musicGain.connect(this.musicSoft).connect(this.radioLp).connect(this.master);
     // tunnel and bridge echo: two short delays feeding back, dull and wide
     this.echo = ctx.createGain(); this.echo.gain.value = 0; const eLp = ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 2400;
     const dA = ctx.createDelay(1), dB = ctx.createDelay(1), fb = ctx.createGain(); dA.delayTime.value = 0.083; dB.delayTime.value = 0.137; fb.gain.value = 0.42;
