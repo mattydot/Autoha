@@ -3,6 +3,7 @@
 // milk on the road, and overhead LED gantries (Verkehrsbeeinflussungsanlage)
 // that warn about what is ahead and set variable limits.
 import * as THREE from 'three';
+import { VIEW, pullIn } from './view.js';
 import * as P from './props.js';
 import { Land } from './land.js';
 
@@ -186,12 +187,15 @@ export class World {
     this.grassTex = grassTexture(); this.grassTex.repeat.set(1600 / 40, LEN / 40);
     this.grassMat = this._snowy(new THREE.MeshLambertMaterial({ map: this.grassTex }), 0.94);
     for (const x0 of [8.15, -23.55 - 1600]) { const gr = new THREE.Mesh(new THREE.PlaneGeometry(1600, LEN, 8, 32), this.grassMat); gr.rotation.x = -Math.PI / 2; gr.position.set(x0 + 800, -0.02, -(AHEAD - LEN / 2)); this.scene.add(gr); }
-    const far = new THREE.Mesh(new THREE.RingGeometry(640, 4500, 40, 1), this._snowy(new THREE.MeshLambertMaterial({ color: 0x4a6534 }), 0.94)); far.rotation.x = -Math.PI / 2; far.position.y = -0.3; this.scene.add(far);
+    const far = this.farLand = new THREE.Mesh(new THREE.RingGeometry(640, 4500, 40, 1), this._snowy(new THREE.MeshLambertMaterial({ color: 0x4a6534 }), 0.94)); far.rotation.x = -Math.PI / 2; far.position.y = -0.3; this.scene.add(far);
+    // backdrop: with a draw distance set it is pulled in to fit inside it (same size on screen), drawn first and behind everything
+    far.material.defines = { NO_VIEW_HAZE: '' }; far.renderOrder = -8; far.material.depthWrite = false; far.frustumCulled = false;
     const hillTex = canvasTex(2048, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, h);
       for (let x = 0; x <= w; x += 8) { const a = x / w * Math.PI * 2; g.lineTo(x, h - 38 - 30 * Math.sin(a * 3 + 1) - 18 * Math.sin(a * 7 + 2) - 9 * Math.sin(a * 17) - 5 * Math.sin(a * 41)); }
       g.lineTo(w, h); g.fill(); });
     this.hillMat = new THREE.MeshBasicMaterial({ map: hillTex, color: 0x30462f, transparent: true, alphaTest: 0.5, side: THREE.BackSide });
     this.hills = new THREE.Mesh(new THREE.CylinderGeometry(2600, 2600, 220, 48, 1, true), this.hillMat); this.hills.position.y = 105; this.scene.add(this.hills);
+    this.hillMat.defines = { NO_VIEW_HAZE: '' }; this.hillMat.depthWrite = false; this.hills.renderOrder = -7; this.hills.frustumCulled = false;
   }
 
   _rails() {
@@ -204,9 +208,12 @@ export class World {
     this.railR = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.3, 4.02), this.m.steel, LEN / 4); this.railR.frustumCulled = false; this.scene.add(this.railR);
     for (let i = 0; i < LEN / 4; i++) this.railR.setMatrixAt(i, new THREE.Matrix4().makeTranslation(this.railX[2], 0.62, -AHEAD + i * 4 + 2));
     const n = LEN / 4, posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.7, 0.09), this.m.steel, n * 4), M = new THREE.Matrix4();
-    let k = 0; for (const x of this.railX) for (let i = 0; i < n; i++) posts.setMatrixAt(k++, M.makeTranslation(x + (x > 0 || x < -20 ? 0.07 : (x > -8 ? -0.07 : 0.07)), 0.35, -AHEAD + i * 4));
+    // posts are stored nearest first (all four rails side by side), so the draw distance only has to shorten the count
+    const order = [...Array(n).keys()].sort((a, b) => Math.abs(a * 4 - AHEAD) - Math.abs(b * 4 - AHEAD)); this._pRank = new Int32Array(n); order.forEach((i, r) => { this._pRank[i] = r; });
+    this._pAt = (xi, i) => this._pRank[i] * 4 + xi;
+    for (const [xi, x] of this.railX.entries()) for (let i = 0; i < n; i++) posts.setMatrixAt(this._pAt(xi, i), M.makeTranslation(x + (x > 0 || x < -20 ? 0.07 : (x > -8 ? -0.07 : 0.07)), 0.35, -AHEAD + i * 4));
     posts.frustumCulled = false; this.scene.add(posts); this.posts = posts;
-    const pg = new THREE.BoxGeometry(0.12, 1.0, 0.08), n2 = LEN / 50;
+    const pg = new THREE.BoxGeometry(0.12, 1.0, 0.08), n2 = LEN / 50; let k = 0;
     const lp = new THREE.InstancedMesh(pg, this.m.white, n2 * 2), band = new THREE.InstancedMesh(new THREE.BoxGeometry(0.125, 0.22, 0.085), this.m.dark, n2 * 2);
     this.reflMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0 });
     const refl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.16, 0.09), this.reflMat, n2 * 2);
@@ -224,11 +231,14 @@ export class World {
     const coneG = new THREE.ConeGeometry(1, 1, 7); coneG.translate(0, 0.5, 0);
     const blobG = new THREE.IcosahedronGeometry(1, 1);
     this.leafMat = this._snowy(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 0.6);
-    this.trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x4a3a2a }), N);
-    this.cones = new THREE.InstancedMesh(coneG, this.leafMat, N); this.blobs = new THREE.InstancedMesh(blobG, this.leafMat, N);
-    const Z0 = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (const m of [this.trunks, this.cones, this.blobs]) { m.frustumCulled = false; this.frame.add(m); for (let i = 0; i < N; i++) { m.setMatrixAt(i, Z0); m.setColorAt(i, new THREE.Color(0.2, 0.3, 0.15)); } }
-    for (let i = 0; i < N; i++) this.trees.push({ s: 0 });
+    const trunkM = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
+    // near trees in full shape; past TREE_NEAR the same trees in a simpler shape (too small to tell), past the
+    // draw distance none. The lists are rebuilt every few metres, packed, so no hidden tree costs anything.
+    const farTrunk = new THREE.CylinderGeometry(0.18, 0.28, 1, 3).translate(0, 0.5, 0), farCone = new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0), farBlob = new THREE.IcosahedronGeometry(1, 0);
+    const inst = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.frustumCulled = false; im.count = 0; im.setColorAt(0, new THREE.Color(0.2, 0.3, 0.15)); this.frame.add(im); return im; };
+    this.treeSets = [[inst(trunkG, trunkM), inst(coneG, this.leafMat), inst(blobG, this.leafMat)], [inst(farTrunk, trunkM), inst(farCone, this.leafMat), inst(farBlob, this.leafMat)]];
+    [this.trunks, this.cones, this.blobs] = this.treeSets[0];
+    for (let i = 0; i < N; i++) this.trees.push({ s: -1e9, dead: true });
     this.turbines = [];
     const tm = this.m.white;
     for (let i = 0; i < 7; i++) {
@@ -280,7 +290,9 @@ export class World {
       g.userData.panels = panels; g.userData.text = text; g.userData.key = ''; return g; });
     this.boards = pool(2, () => { const g = new THREE.Group(); for (const x of [-1.6, 1.6]) g.add(B(0.16, 3.2, 0.16, m.steel, x, 1.6, -0.1));
       const s = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.45), new THREE.MeshStandardMaterial({ map: distanceBoard(), roughness: 0.6 })); s.position.y = 3.6; g.add(s); g.position.x = ROAD.right + 5.5; return g; });
-    this.signs = pool(28, () => { const g = new THREE.Group(); g.add(B(0.1, 3.4, 0.1, m.steel, 0, 1.7, -0.06));
+    // sign posts are drawn together as one instanced mesh (see _signPosts), the discs stay separate (each has its own picture)
+    this.signPostM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 3.4, 0.1).translate(0, 1.7, -0.06), m.steel, 28); this.signPostM.count = 0; this.signPostM.frustumCulled = false; F.add(this.signPostM);
+    this.signs = pool(28, () => { const g = new THREE.Group();
       const d = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.23), new THREE.MeshStandardMaterial({ map: signTex('limit', 120), roughness: 0.55, transparent: true, alphaTest: 0.5 })); d.position.y = 2.95; g.add(d); g.userData.disc = d; return g; });
     this.blitzerPool = pool(2, () => { const g = new THREE.Group(); g.add(B(0.22, 2.1, 0.22, m.steel, 0, 1.05, 0)); g.add(B(0.6, 0.85, 0.5, new THREE.MeshStandardMaterial({ color: 0x55605a, roughness: 0.6 }), 0, 2.5, 0));
       g.add(B(0.4, 0.3, 0.06, m.dark, 0, 2.62, 0.25)); const fm = new THREE.MeshBasicMaterial({ color: 0xff2200, transparent: true, opacity: 0 });
@@ -305,7 +317,7 @@ export class World {
     for (const p of [this.bridges, this.tunnels, this.gantries, this.vbas, this.boards, this.signs, this.blitzerPool]) for (const o of p) { o.userData.s = -1e9; o.visible = false; }
     for (const g of this.vbas) g.userData.key = '';
     for (const t of this.turbines) { t.userData.s = -1e9; t.position.z = 1e6; }
-    for (let i = 0; i < this.treeN; i++) { this.trees[i].s = -1e9; }
+    for (let i = 0; i < this.treeN; i++) { this.trees[i].s = -1e9; this.trees[i].dead = true; } this._treeAt = null;
     this.land?.reset(); this._railKey = null;
     this._treeCursor = -200; this._fillTrees(-200, AHEAD);
   }
@@ -320,17 +332,27 @@ export class World {
       const right = Math.random() < 0.5, near = Math.random() < d;
       const off = near ? 6 + Math.pow(Math.random(), 1.6) * 90 : 110 + Math.random() * 420;
       let x = right ? ROAD.right + off : ROAD.mirror * 2 - ROAD.right - off;
-      if (right && this.land && !this.land.clear(x, s, 6)) { this.trunks.setMatrixAt(i, Z); this.cones.setMatrixAt(i, Z); this.blobs.setMatrixAt(i, Z); i = (i + 1) % this.treeN; changed = true; continue; }
-      const h = 7 + Math.random() * 9, conifer = Math.random() < 0.55;
-      p.set(x, 0, -s);
-      this.trunks.setMatrixAt(i, M.compose(p, q, sc.set(1, h * 0.45, 1)));
-      const tone = 0.75 + Math.random() * 0.5;
-      if (conifer) { this.cones.setMatrixAt(i, M.compose(p.set(x, h * 0.2, -s), q, sc.set(h * 0.22, h * 0.85, h * 0.22))); this.blobs.setMatrixAt(i, Z); this.cones.setColorAt(i, col.setRGB(0.10 * tone, 0.24 * tone, 0.12 * tone)); }
-      else { this.blobs.setMatrixAt(i, M.compose(p.set(x, h * 0.62, -s), q, sc.set(h * 0.34, h * 0.4, h * 0.34))); this.cones.setMatrixAt(i, Z); this.blobs.setColorAt(i, col.setRGB(0.20 * tone, 0.36 * tone, 0.12 * tone)); }
+      if (right && this.land && !this.land.clear(x, s, 6)) { t.dead = true; i = (i + 1) % this.treeN; changed = true; continue; }
+      const h = 7 + Math.random() * 9, conifer = Math.random() < 0.55, tone = 0.75 + Math.random() * 0.5;
+      Object.assign(t, { dead: false, x, h, conifer, c: conifer ? [0.10 * tone, 0.24 * tone, 0.12 * tone] : [0.20 * tone, 0.36 * tone, 0.12 * tone] });
       i = (i + 1) % this.treeN; changed = true;
     }
     this._treeI = i;
-    if (changed) for (const m of [this.trunks, this.cones, this.blobs]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    if (changed) this._treeAt = null;
+  }
+  // pack the trees in reach into the near (full) and far (simple) instance lists
+  _drawTrees(s) {
+    const view = VIEW.d || 1e9, near = VIEW.d ? TREE_NEAR.low : TREE_NEAR.high, M = _tm, p = _tp, sc = _ts, q = _tq, col = _tc, n = [[0, 0, 0], [0, 0, 0]];
+    for (const t of this.trees) {
+      if (t.dead || t.s < s - 120) continue;
+      const d = Math.hypot(t.s - s, t.x); if (d > view) continue;
+      const set = d > near ? 1 : 0, [tr, co, bl] = this.treeSets[set], c = n[set], h = t.h;
+      tr.setMatrixAt(c[0], M.compose(p.set(t.x, 0, -t.s), q, sc.set(1, h * 0.45, 1))); tr.setColorAt(c[0]++, col.setRGB(1, 1, 1));
+      if (t.conifer) { co.setMatrixAt(c[1], M.compose(p.set(t.x, h * 0.2, -t.s), q, sc.set(h * 0.22, h * 0.85, h * 0.22))); co.setColorAt(c[1]++, col.fromArray(t.c)); }
+      else { bl.setMatrixAt(c[2], M.compose(p.set(t.x, h * 0.62, -t.s), q, sc.set(h * 0.34, h * 0.4, h * 0.34))); bl.setColorAt(c[2]++, col.fromArray(t.c)); }
+    }
+    this.treeSets.forEach((set, k) => set.forEach((m, j) => { m.count = n[k][j]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }));
+    this._treeAt = { s, view: VIEW.d };
   }
 
   /* ------------------------------ queries ------------------------------ */
@@ -534,7 +556,7 @@ export class World {
     for (let i = 0; i < n; i++) {
       const sr = s + AHEAD - i * 4 - off, gap = anyGap && this.land.railGap(sr - 2) && this.land.railGap(sr + 2);
       this.railR.setMatrixAt(i, gap ? M.makeScale(0, 0, 0) : M.makeTranslation(xr, 0.62, -AHEAD + i * 4 + 2));
-      this.posts.setMatrixAt(2 * n + i, gap ? M.makeScale(0, 0, 0) : M.makeTranslation(xr + 0.07, 0.35, -AHEAD + i * 4));
+      this.posts.setMatrixAt(this._pAt(2, i), gap ? M.makeScale(0, 0, 0) : M.makeTranslation(xr + 0.07, 0.35, -AHEAD + i * 4));
     }
     this.railR.instanceMatrix.needsUpdate = true; this.posts.instanceMatrix.needsUpdate = true;
     const n2 = this.leitR.n, o2 = s % 50;
@@ -550,6 +572,10 @@ export class World {
     this.posts.position.z = s % 4; this.railR.position.z = s % 4; for (const m of this.leit) m.position.z = s % 50;
     this.land.update(dt, s, sky);
     this._generate(); this._fillTrees(0, s + AHEAD);
+    if (!this._treeAt || Math.abs(s - this._treeAt.s) > 6 || this._treeAt.view !== VIEW.d) this._drawTrees(s);
+    { let k = 0; for (const o of this.signs) if (o.visible && (!VIEW.d || Math.abs(o.userData.s - s) < VIEW.d)) { o.updateMatrix(); this.signPostM.setMatrixAt(k++, o.matrix); }
+      this.signPostM.count = k; this.signPostM.instanceMatrix.needsUpdate = true; }
+    this.posts.count = VIEW.d ? Math.min(this.postN, Math.ceil((VIEW.d + 8) / 4)) * 4 : this.postN * 4;
     this._rightRail(s);
     for (const t of this.turbines) t.userData.rotor.rotation.z += dt * t.userData.speed;
     for (const b of this.blitzerPool) b.userData.flash.opacity = Math.max(0, b.userData.flash.opacity - dt * 5);
@@ -571,8 +597,11 @@ export class World {
     const wet = sky.wet, snow = sky.snowCover;
     this.roadMat.roughness = 0.92 - wet * 0.62; this.roadMat.metalness = wet * 0.25;
     this.roadMat.color.setScalar(1 - wet * 0.35); this.uSnow.value = Math.max(snow, this.decorSnow || 0);
-    this.hillMat.color.setHex(0x30462f).lerp(_snowFar, snow * 0.6).lerp(this.scene.fog.color, 0.55 + Math.min(0.45, this.scene.fog.density * 150));
+    const fd = sky.fogD ?? 0.0003, vh = VIEW.d ? 0.08 : 0;   // with a draw distance the far land and hills sit further into the haze
+    this.hillMat.color.setHex(0x30462f).lerp(_snowFar, snow * 0.6).lerp(this.scene.fog.color, Math.min(0.97, 0.55 + vh + Math.min(0.45, fd * 150)));
+    this.farLand.material.color.setHex(0x4a6534).lerp(this.scene.fog.color, VIEW.d ? Math.min(0.92, 0.6 + fd * 120) : 0);
     this.reflMat.emissiveIntensity = sky.night * 2.5;
   }
 }
 const _snowFar = new THREE.Color(0xd8dde2);
+const TREE_NEAR = { high: 260, low: 150 }, _tm = new THREE.Matrix4(), _tp = new THREE.Vector3(), _ts = new THREE.Vector3(), _tq = new THREE.Quaternion(), _tc = new THREE.Color();

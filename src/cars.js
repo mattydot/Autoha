@@ -1,6 +1,7 @@
 // Procedural car models + specs. All cars are original low-poly designs
 // "in the spirit of" famous German/Italian/French performance cars.
 import * as THREE from 'three';
+import { VIEW } from './view.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CARS } from './specs.js';
 
@@ -1131,20 +1132,24 @@ function cluster(geo, cell) {
   if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
-function lodGeometry(t, paint, roof) {
+function lodGeometry(t, paint, roof, exact = false, tailM = null) {
   t.updateMatrixWorld(true);
-  const by = { paint: [], rest: [], lamps: [] }, c = new THREE.Color();
+  const by = { paint: [], rest: [], lamps: [], tail: [] }, c = new THREE.Color();
   t.traverse((o) => {
     if (!o.isMesh || !o.visible || o.material.transparent && o.material.map) return;          // the blob shadow stays separate
     const m = o.material; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const keepUv = exact && m === tailM && m.map;
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(keepUv && k === 'uv')) g.deleteAttribute(k);
     if (m === paint || m === roof) { by.paint.push(g); return; }
+    if (exact && m === tailM) { by.tail.push(g); return; }
     const lamp = m.emissive && m.emissiveIntensity > 0.3 && m.emissive.getHex() !== 0;
     if (lamp) c.copy(m.emissive).multiplyScalar(m === MATS.head ? 1.1 : 0.9); else c.copy(m.color || c.setHex(0x222222));
     if (m.name === 'tail' || m === MATS.tailHouse) c.setHex(0x8a0a0a);
     const n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); (lamp ? by.lamps : by.rest).push(g);
   });
+  // exact: the full car merged as it is (middle distance: same look, a few draw calls instead of ~40)
+  if (exact) { const j = (l) => (l.length ? mergeGeometries(l) : null); return { paint: j(by.paint), rest: j(by.rest), lamps: j(by.lamps), tail: j(by.tail) }; }
   const m = (l, cell) => l.length ? cluster(mergeGeometries(l), cell) : null;
   return { paint: m(by.paint, 0.08), rest: m(by.rest, 0.12), lamps: m(by.lamps, 0.03), paint2: m(by.paint, 0.22), rest2: m(by.rest, 0.3) };
 }
@@ -1180,17 +1185,8 @@ export class TrafficFactory {
       if (b) { COARSE = true; try { src = assemble(b, { paint: u.paint, roof: u.paint, tail: u.tail, plate: MATS.plate }, false, false); } finally { COARSE = false; } }
       u.lod = lodGeometry(src, u.paint, u.roof || u.paint);
     }
-    // middle distance: the wheels merged per material, standing still (too far to see them turn)
-    if (u.lod && u.wheels && u.wheels.length) {
-      t.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(t.matrixWorld).invert(), by = new Map(), tops = new Set();
-      for (const w of u.wheels) { let top = w; while (top.parent && top.parent !== t) top = top.parent; tops.add(top); }
-      for (const top of tops) top.traverse((o) => { if (!o.isMesh || !o.visible || Array.isArray(o.material)) return;
-        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-        if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-        if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(g); });
-      u.mid = [...by].map(([m, l]) => [m, mergeGeometries(l, false)]); u.wheelTops = [...tops];
-    }
+    // middle distance: the whole car merged exactly as it is, wheels standing still (too far to see them turn)
+    if (u.lod) u.mid = lodGeometry(t, u.paint, u.roof || u.paint, true, u.tail);
     return (this.templates[kind] = t);
   }
   create(kind, rng = Math.random) {
@@ -1219,36 +1215,48 @@ export class TrafficFactory {
     car.userData = { ...u, paint, tail, boxM, blue, wheels, ind, front: [] };
     if (u.lod) {
       const lo = new THREE.Group(), hi = [...car.children]; lo.name = 'lod';
-      if (u.lod.paint) lo.add(new THREE.Mesh(u.lod.paint, paint));
-      if (u.lod.rest) lo.add(new THREE.Mesh(u.lod.rest, LOD_MATS.rest));
-      if (u.lod.lamps) lo.add(new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps));
+      // far away the paint is baked into the vertex colours: body, glass and wheels are one mesh (one draw call);
+      // the lamps are a second one, shown only after dark (LOD.night)
+      const one = (pg, rg) => { const g = bakePaint(pg, rg, paint.color); return g ? new THREE.Mesh(g, LOD_MATS.rest) : null; };
+      const lamp = () => { const m = new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps); m.userData.lamp = true; return m; };
+      { const m = one(u.lod.paint, u.lod.rest); if (m) lo.add(m); }
+      if (u.lod.lamps) lo.add(lamp());
       lo.visible = false; car.add(lo);
       // very far: a coarser shell of the same car (a few pixels wide), lamps kept for the night
       const lo2 = new THREE.Group(); lo2.name = 'lod2'; lo2.visible = false;
-      if (u.lod.paint2) lo2.add(new THREE.Mesh(u.lod.paint2, paint));
-      if (u.lod.rest2) lo2.add(new THREE.Mesh(u.lod.rest2, LOD_MATS.rest));
-      if (u.lod.lamps) lo2.add(new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps));
+      { const m = one(u.lod.paint2, u.lod.rest2); if (m) lo2.add(m); }
+      if (u.lod.lamps) lo2.add(lamp());
       car.add(lo2);
       const shadow = hi.filter((o) => o.isMesh && o.material.transparent && o.material.map);
       car.userData.lo = lo; car.userData.lo2 = lo2; car.userData.shadowM = shadow; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false; car.userData.lv = 0;
       if (u.mid) { const mid = new THREE.Group(); mid.name = 'mid'; mid.visible = false;
-        for (const [m, g] of u.mid) mid.add(new THREE.Mesh(g, m === u.paint ? paint : m));
-        car.add(mid); car.userData.midG = mid; car.userData.wheelTops = u.wheelTops.map((w) => find(t, car, w)); }
+        if (u.mid.paint) mid.add(new THREE.Mesh(u.mid.paint, paint));
+        if (u.mid.rest) mid.add(new THREE.Mesh(u.mid.rest, LOD_MATS.rest));
+        if (u.mid.lamps) mid.add(new THREE.Mesh(u.mid.lamps, LOD_MATS.lamps));
+        if (u.mid.tail) mid.add(new THREE.Mesh(u.mid.tail, tail));
+        car.add(mid); car.userData.midG = mid; }
     }
     return car;
   }
 }
+// one geometry from the stand-in's paint part (coloured with the car's paint) and its vertex-coloured rest
+function bakePaint(pg, rg, color) {
+  if (!pg && !rg) return null; const parts = [];
+  if (pg) { const g = pg.clone(), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = color.r; c[i * 3 + 1] = color.g; c[i * 3 + 2] = color.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); parts.push(g); }
+  if (rg) parts.push(rg);
+  return parts.length > 1 ? mergeGeometries(parts) : parts[0].clone();
+}
 /** how far away (m) traffic switches to its stand-in; set by the graphics quality */
-export const LOD = { d: 115, mid: 30, xfar: 260 };
+export const LOD = { d: 115, mid: 35, xfar: 260, night: 0 };
 /** show the far-away stand-in (true) or the full car (false) */
-export function setFar(car, far, mid = false, xfar = false) {
-  const u = car.userData; if (!u.lo) return; const lv = far ? (xfar && u.lo2 ? 3 : 2) : mid && u.midG ? 1 : 0; if (u.lv === lv) return;
-  u.lv = lv; u.far = far; u.lo.visible = lv === 2; for (const o of u.hi) o.visible = !far;
-  if (u.lo2) { u.lo2.visible = lv === 3; for (const o of u.shadowM) o.visible = lv !== 3; }
-  if (u.midG) { u.midG.visible = lv === 1; if (lv === 1) for (const w of u.wheelTops) w.visible = false; }
+export function setFar(car, far, mid = false, xfar = false, gone = false) {
+  const u = car.userData; if (!u.lo) return; const lv = gone ? 4 : far ? (xfar && u.lo2 ? 3 : 2) : mid && u.midG ? 1 : 0; if (u.lv === lv) return;
+  u.lv = lv; u.far = far; u.lo.visible = lv === 2; if (lv >= 2) for (const m of (lv === 2 ? u.lo : u.lo2).children) if (m.userData.lamp) m.visible = LOD.night > 0.15; for (const o of u.hi) o.visible = lv === 0 || (lv === 1 && !u.midG);
+  if (u.lo2) { u.lo2.visible = lv === 3; for (const o of u.shadowM) o.visible = lv < 3; }
+  if (u.midG) u.midG.visible = lv === 1;
 }
 /** level of detail by distance: full car, still wheels (middle), stand-in (far) */
-export function lodFor(car, d) { setFar(car, d > LOD.d, d > LOD.mid, d > LOD.xfar); }
+export function lodFor(car, d) { setFar(car, d > LOD.d, d > LOD.mid, d > LOD.xfar, VIEW.d > 0 && d > VIEW.d); }   // past the draw distance: nothing
 export const TRAFFIC_KINDS = ['compact', 'sedan', 'wagon', 'suv', 'van', 'city', 'hatch', 'mpv', 'crossover', 'bus', 'coupe'];
 // how common each everyday car is (vans and trucks are picked separately)
 export const EVERYDAY = [['hatch', 4], ['sedan', 3], ['wagon', 3], ['compact', 2], ['suv', 2], ['crossover', 3], ['city', 1.5], ['mpv', 1.2], ['coupe', 0.8], ['bus', 0.7]];

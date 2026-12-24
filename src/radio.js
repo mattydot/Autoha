@@ -335,7 +335,11 @@ export class Radio {
 
   /* =================================== voices =================================== */
   _env(g, t, a, peak, dur, rel = 0.05) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel); }
-  _osc(type, f, t, dur, detune = 0) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.start(t); o.stop(t + dur + 0.3); return o; }
+  // no pure tone above 1.6 kHz: high sines (piano partials, glockenspiel) rang as a shrill whine through phone speakers.
+  // A sine up there is silenced (0 Hz is silence), a triangle drops by octaves
+  _osc(type, f, t, dur, detune = 0) { const o = this.ctx.createOscillator(); o.type = type;
+    if (type === 'sine' && f > 1600 && f > 20) f = 0; else if (type === 'triangle') while (f > 1600) f /= 2;
+    o.frequency.value = f; o.detune.value = detune; o.start(t); o.stop(t + dur + 0.3); return o; }
   _noise(t, dur) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.start(t, Math.random() * 0.5, dur + 0.1); return s; }
   _filter(type, f, q = 0.7) { const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
   _gain(v = 1) { const g = this.ctx.createGain(); g.gain.value = v; return g; }

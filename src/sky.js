@@ -1,5 +1,6 @@
 // Sky dome, day/night cycle, weather state machine, precipitation.
 import * as THREE from 'three';
+import { packFog } from './view.js';
 
 export const WEATHERS = {
   clear:    { label: 'Clear',    icon: '☀', cloud: 0.12, fog: 0.00030, rain: 0, snow: 0, storm: 0 },
@@ -186,7 +187,7 @@ export class Sky {
     const dawnBank = this.time > 4.5 && this.time < 9 && this.cur.rain < 0.2 ? Math.max(0, n - 0.62) / 0.38 * 0.0055 : 0;
     const density = this.cur.fog * (1 - mistW + mistW * (0.4 + 1.25 * n * n)) + dawnBank;
     this.fogLevel = clamp01((density - 0.0025) / 0.008);
-    this.scene.fog.density = density;
+    this.fogD = density; this.scene.fog.density = packFog(density);
     this.scene.environmentIntensity = 0.12 + 0.75 * this.daylight * (1 - cl * 0.4);
     this.dome.position.copy(camera.position);
 

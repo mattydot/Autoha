@@ -134,15 +134,15 @@ export class GameAudio {
   impact(strength) { this._burst({ dur: 0.35 + strength * 0.4, f0: 1800, f1: 90, gain: 0.3 + strength * 0.5 }); this._tone(70 + Math.random() * 30, 0.3, 'sine', 0.4 * strength, 30);
     this._burst({ dur: 0.25, type: 'bandpass', f0: 3800, f1: 2500, q: 3, gain: 0.15 * strength, delay: 0.02 }); }
   glass() { for (let i = 0; i < 6; i++) this._burst({ dur: 0.12, type: 'highpass', f0: 5000 + Math.random() * 3000, f1: 7000, gain: 0.08, delay: i * 0.025 + Math.random() * 0.02, pan: Math.random() - 0.5 }); }
-  busted() { this._tone(440, 0.6, 'square', 0.08); setTimeout(() => this._tone(585, 0.6, 'square', 0.08), 650); }
+  busted() { this._tone(330, 0.6, 'triangle', 0.12); setTimeout(() => this._tone(440, 0.6, 'triangle', 0.12), 650); }
   thunder(delay) { this._burst({ dur: 3.8, f0: 500, f1: 45, gain: 0.85, delay, attack: 0.05, pan: Math.random() - 0.5 }); this._burst({ dur: 1.2, f0: 2200, f1: 300, gain: 0.3, delay, attack: 0.01 }); }
-  blitz() { this._tone(1400, 0.06, 'sine', 0.1); this._burst({ dur: 0.12, type: 'highpass', f0: 5000, f1: 3000, gain: 0.3 }); }
+  blitz() { this._tone(700, 0.06, 'sine', 0.08); this._burst({ dur: 0.12, type: 'highpass', f0: 5000, f1: 3000, gain: 0.3 }); }
   _honk() { const ctx = this.ctx, t = ctx.currentTime, g = ctx.createGain(), p = ctx.createStereoPanner(), lp = ctx.createBiquadFilter(); lp.frequency.value = 900; p.pan.value = Math.random() * 1.6 - 0.8;
     const d = 0.18 + Math.random() * 0.35, n = Math.random() < 0.4 ? 2 : 1; g.gain.value = 0; for (let k = 0; k < n; k++) { const t0 = t + k * (d + 0.12); g.gain.setTargetAtTime(0.035, t0, 0.01); g.gain.setTargetAtTime(0, t0 + d, 0.02); }
     for (const f of [380 + Math.random() * 60, 470 + Math.random() * 60]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + n * (d + 0.12) + 0.2); }
     g.connect(lp).connect(p).connect(this.sfxGain); }
-  click() { this._tone(880, 0.05, 'triangle', 0.1); }
-  bonus() { this._tone(988, 0.09, 'triangle', 0.14); setTimeout(() => this._tone(1319, 0.14, 'triangle', 0.14), 70); }
+  click() { this._tone(520, 0.045, 'sine', 0.1); }   // soft and low: a high triangle blip was shrill on phones
+  bonus() { this._tone(494, 0.1, 'sine', 0.16); setTimeout(() => this._tone(659, 0.16, 'sine', 0.16), 70); }
   tuning() { this._burst({ dur: 0.18, type: 'bandpass', f0: 3000, f1: 800, q: 4, gain: 0.12 }); }
   horn(on) {
     if (!this.ready) return; const ctx = this.ctx, t = ctx.currentTime;

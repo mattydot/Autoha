@@ -190,7 +190,7 @@ export class Comms {
   // the little radio squelch when someone keys the mic
   _chirp() {
     const A = this.audio; if (!A?.ready) return; const c = A.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-    o.type = 'triangle'; o.frequency.setValueAtTime(1100, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.06); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 3;
+    o.type = 'sine'; o.frequency.setValueAtTime(720, t); o.frequency.exponentialRampToValueAtTime(480, t + 0.06); f.type = 'lowpass'; f.frequency.value = 1200; f.Q.value = 0.7;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(f).connect(g).connect(A.sfxGain); o.start(t); o.stop(t + 0.1);
   }
   update(dt) {

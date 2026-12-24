@@ -42,6 +42,7 @@ import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
 import { Track, TRACKS } from './track.js';
 import { setSceneryDetail } from './scenery.js';
+import { VIEW, setView, scaleView, pullIn } from './view.js';
 import { Country } from './country.js';
 import { MiniMap } from './minimap.js';
 import { Ghost } from './ghost.js';
@@ -95,7 +96,17 @@ function dynRes(real) {
   if (mode !== 'play' || settings.quality === 'saver' || bench.on || document.hidden) { dyn.t = dyn.n = 0; return; }
   dyn.t += real; dyn.n++; if (dyn.t < 2) return;
   const fps = dyn.n / dyn.t; let ns = dyn.s; dyn.t = dyn.n = 0;
-  if (fps < 50) ns = Math.max(up ? 0.75 : 0.6, dyn.s * Math.max(0.8, fps / 56)); else if (fps > 57 && dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
+  // when frames come too slowly: first pull the draw distance in (down to 60 %; High gets one if it had none),
+  // only then draw smaller. When there is headroom again: full size first, then the distance back out
+  if (fps < 50) {
+    if (!VIEW.base && !course) { setView(1600); VIEW.auto = true; return; }
+    if (VIEW.base && VIEW.scale > 0.61 && !course) { scaleView(Math.max(0.6, VIEW.scale * 0.85)); return; }
+    ns = Math.max(up ? 0.75 : 0.6, dyn.s * Math.max(0.8, fps / 56));
+  } else if (fps > 57) {
+    if (dyn.s < 1) ns = Math.min(1, dyn.s + 0.05);
+    else if (VIEW.scale < 1) { scaleView(Math.min(1, VIEW.scale + 0.1)); return; }
+    else if (VIEW.auto) { VIEW.auto = false; setView(0); return; }
+  }
   if (Math.abs(ns - dyn.s) < 0.02) return;
   dyn.s = ns; applyRes();
 }
@@ -107,29 +118,39 @@ function applyRes() {
   if (composer) composer.setPixelRatio(renderer.getPixelRatio());
 }
 let autoQ = isTouch ? 'medium' : 'high';
+// draw distance (see view.js): circuits keep their full view, they are much lighter than the open road
+function viewTick() {
+  const d = course || !VIEW.base ? 0 : Math.round(VIEW.base * VIEW.scale);
+  if (d !== VIEW.d) VIEW.d = d;
+  const far = d ? d + 60 : 6000; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+  LOD.night = sky.night;
+}
 function setupQuality() {
   const saver = settings.quality === 'saver' && !bench.on, q = bench.on ? BENCH_Q[bench.phase] : settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
-  const dpr = (saver ? 0.8 : 1) * Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1));
+  // Low keeps a sharp picture (just under Medium): the shorter draw distance and simpler far objects pay for it
+  const dpr = saver ? 0.8 * Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1.15) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.25));
   dyn.base = dpr;
   if (up) { up.rt.dispose(); up.pass.dispose(); up = null; }
   const screen = Math.min(window.devicePixelRatio || 1, 2);
-  if (q === 'low') {   // drawn small, then scaled up to the screen with sharpening and the same tone mapping as the other levels
+  if (saver) {   // battery saver: drawn small, then scaled up to the screen with sharpening and the same tone mapping as the other levels
     renderer.setPixelRatio(Math.max(screen, dpr)); renderer.setSize(innerWidth, innerHeight, false);
     up = { rt: new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 }), pass: new SharpOutput() };
     applyRes();
   } else { renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false); }
   setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
+  VIEW.auto = false; VIEW.scale = 1; setView(q === 'low' ? 750 : q === 'medium' ? 1100 : 0);
   // far-away stand-ins: traffic and village houses switch sooner on the lower settings (too small to tell apart)
   LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (composer) { composer.dispose(); composer = null; blurPass = null; }
-  if (q !== 'low') {
+  if (!saver) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q === 'high' ? 4 : 2 });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new ShaderPass(SanitizeShader));   // no NaN / overflow pixels into the bloom (they turn into black boxes)
-    bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.55, 0.7, 0.9); composer.addPass(bloom);
+    const bd = q === 'low' ? 4 : 2;   // Low: the glow worked out at a quarter of the size (it is a blur, it looks the same)
+    bloom = new UnrealBloomPass(new THREE.Vector2(size.x / bd, size.y / bd), 0.55, 0.7, 0.9); composer.addPass(bloom);
     blurPass = new ShaderPass(RadialBlurShader); blurPass.enabled = false; composer.addPass(blurPass);
     composer.addPass(new OutputPass());
   }
@@ -2410,6 +2431,7 @@ function simulate(dt) {
     if (mode === 'garage') { const target = revHeld ? spec.redline * 0.97 : spec.idle; veh.rpm += (target - veh.rpm) * Math.min(1, dt * (revHeld ? 2.6 : 2.0)); thr = revHeld ? 1 : 0; }
     else { veh.rpm += (spec.redline * 0.3 - veh.rpm) * dt * 2; thr = 0.2; engineOn = false; }
   }
+  viewTick();
   if (!course) { world.update(dt, veh.s, sky); traffic.update(dt, veh, sky, mode === 'play' || mode === 'over'); }
   else if (mode === 'over') course.update(dt, veh, input);
   fx.update(dt);
@@ -2435,6 +2457,7 @@ function simulate(dt) {
 }
 function render() {
   if (cockpit.group?.visible) cockpit.renderMirror(renderer, scene, carMesh);
+  if (!course) { pullIn(world.hills, 2600, camera.position); pullIn(world.farLand, 4500, camera.position); }
   if (composer) composer.render();
   else if (up) { renderer.setRenderTarget(up.rt); renderer.render(scene, camera); up.pass.render(renderer, null, up.rt); }
   else renderer.render(scene, camera);

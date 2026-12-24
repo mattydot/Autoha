@@ -99,7 +99,7 @@ const ENV = {
 function thinFog(m) {
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
   #ifdef FOG_EXP2
-    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth * 0.3 );
+    float fogD = fract( fogDensity ); float fogFactor = 1.0 - exp( - fogD * fogD * vFogDepth * vFogDepth * 0.3 );
   #else
     float fogFactor = smoothstep( fogNear, fogFar * 2.0, vFogDepth );
   #endif
