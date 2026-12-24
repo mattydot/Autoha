@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.28.0**
+
+- **Real voices**: every line in the story and on the radio is now a recording made with a neural voice model, instead of your phone's robot voice. Every character has their own voice, accent, pace and way of talking (Jo is dry and gruff, Funke loud and cocky, Viper calm and quiet, Mika bubbly, Adler formal and tired...). German words like Polizei, Krähe and München are said the German way. Street rivals are now six kinds of people (loud, quiet, laid-back, sharp, nervous, old-school), each with their own voice and lines.
+- **New character portraits**: properly shaded faces with realistic proportions, light and shadow, eyes with lids and lashes, full lips, hair with strands and shine, and faces that show age. In the driver creator you can also pick your face shape and face lines.
+- **Age is picked with − and +** instead of typing it.
+- **Fixed the high-pitched whine**: the turbo whistle was a pure high tone that rang through phone speakers; it's now a soft rush of air. Tyre squeal and other sharp sounds are softer too.
+- Sound now starts the moment you first tap the screen, so the first cutscene isn't silent.
+
 **New in 1.27.0**
 
 - **Someone on the radio in every mode**: a character talks to you during the run, with a portrait in the corner and a voice. Jo on the open road, Kommissar Adler on police patrols and bounty hunts, Viper leading the convoy, Mika judging your drifts, Heike at the haulage desk and Ole on the pit wall at the circuits. They react to what you do: near-miss chains, crashes, the police, speed cameras, deliveries, records, wins and losses.
