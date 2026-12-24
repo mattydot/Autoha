@@ -8,8 +8,8 @@ import { avatarSVG, HAIRS } from './avatar.js';
 
 // extra people who only talk on the radio
 export const RADIO_CAST = {
-  heike: { name: 'Heike', role: 'Dispatch · Spedition Nord', col: '#ff6a1a', look: { skin: 1, hair: 6, hairCol: 5, eyes: 2, top: 1, topCol: 7, glasses: 2 }, voice: { g: 'f', pitch: 1.05, rate: 1.02, k: 4 } },
-  ole: { name: 'Ole', role: 'Race engineer', col: '#33c4ff', look: { skin: 0, hair: 0, hairCol: 4, eyes: 1, top: 2, topCol: 3, hat: 1, facial: 1 }, opts: { accent: '#33c4ff' }, voice: { g: 'm', pitch: 1.0, rate: 1.08, k: 5 } },
+  heike: { name: 'Heike', role: 'Dispatch · Spedition Nord', col: '#ff6a1a', look: { skin: 1, hair: 6, hairCol: 5, eyes: 2, top: 1, topCol: 7, glasses: 2 , shape: 2, lines: 1}, voice: { g: 'f', pitch: 1.05, rate: 1.02, k: 4 } },
+  ole: { name: 'Ole', role: 'Race engineer', col: '#33c4ff', look: { skin: 0, hair: 0, hairCol: 4, eyes: 1, top: 2, topCol: 3, hat: 1, facial: 1 , shape: 2, lines: 1}, opts: { accent: '#33c4ff' }, voice: { g: 'm', pitch: 1.0, rate: 1.08, k: 5 } },
 };
 
 // What each host says. Written to be spoken: contractions, half sentences, each person's own words.
@@ -150,7 +150,7 @@ export function rivalPerson(r, cast = {}) {
   const h = hash(r.name || 'x'), pk = (n, k) => Math.floor(h / k) % n, fem = FEM[kind];
   // hair: 0 short, 1 buzz, 2 long, 3 ponytail, 4 curly, 5 mohawk, 6 bun, 7 bald
   const hair = fem ? [2, 3, 4, 6][pk(4, 7)] : [0, 1, 4, 5, 7, 0][pk(6, 7)];
-  return { name: r.name, role: r.crew, col: '#ff3b52', kind, look: { skin: pk(6, 1), hair, hairCol: pk(7, 11), eyes: pk(5, 13), facial: fem ? 0 : pk(4, 17), glasses: pk(3, 19) === 1 ? 1 : 0, hat: !fem && pk(5, 23) === 0 ? 2 : 0, top: [0, 1, 3][pk(3, 29)], topCol: pk(9, 31), fem: !!fem },
+  return { name: r.name, role: r.crew, col: '#ff3b52', kind, look: { skin: pk(6, 1), hair, hairCol: pk(7, 11), eyes: pk(5, 13), facial: fem ? 0 : pk(4, 17), glasses: pk(3, 19) === 1 ? 1 : 0, hat: !fem && pk(5, 23) === 0 ? 2 : 0, top: [0, 1, 3][pk(3, 29)], topCol: pk(9, 31), fem: !!fem, shape: fem ? 1 : pk(3, 37) === 1 ? 2 : 0, lines: kind === 'old' ? 2 : pk(4, 41) === 0 ? 1 : 0 },
     opts: { accent: '#ff3b52' }, voice: { g: fem ? 'f' : 'm', pitch: 0.85 + (h % 30) / 100, rate: 1.0 + (h % 13) / 100, k: h % 7, vid: RIVAL_VOICE[kind] } };
 }
 

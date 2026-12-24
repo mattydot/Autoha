@@ -9,6 +9,14 @@ export const LANG_NAMES = { en: 'English', de: 'Deutsch', fr: 'Français', es: '
 // [en, de, fr, es, it, pl, tr, nl, pt]
 const D = [
   // ---- 1.28 ----
+  ["FACE SHAPE", "FACE SHAPE", "GESICHTSFORM", "FORME DU VISAGE", "FORMA DE CARA", "FORMA DEL VISO", "KSZTAŁT TWARZY", "YÜZ ŞEKLİ", "GEZICHTSVORM", "FORMATO DO ROSTO"],
+  ["FACE LINES", "FACE LINES", "FALTEN", "RIDES", "ARRUGAS", "RUGHE", "ZMARSZCZKI", "KIRIŞIKLIK", "RIMPELS", "RUGAS"],
+  ["Angular", "Angular", "Kantig", "Anguleux", "Angulosa", "Spigoloso", "Kanciasta", "Köşeli", "Hoekig", "Angular"],
+  ["Soft", "Soft", "Weich", "Doux", "Suave", "Morbido", "Łagodna", "Yumuşak", "Zacht", "Suave"],
+  ["Round", "Round", "Rund", "Rond", "Redonda", "Rotondo", "Okrągła", "Yuvarlak", "Rond", "Redondo"],
+  ["Smooth", "Smooth", "Glatt", "Lisse", "Lisa", "Liscio", "Gładka", "Pürüzsüz", "Glad", "Lisa"],
+  ["Some lines", "Some lines", "Ein paar Falten", "Quelques rides", "Algunas arrugas", "Qualche ruga", "Trochę zmarszczek", "Biraz kırışık", "Wat rimpels", "Algumas rugas"],
+  ["Weathered", "Weathered", "Wettergegerbt", "Buriné", "Curtida", "Segnato", "Ogorzała", "Yıpranmış", "Doorleefd", "Marcada"],
   ["SELECT", "SELECT", "WÄHLEN", "CHOISIR", "ELEGIR", "SCEGLI", "WYBIERZ", "SEÇ", "KIES", "ESCOLHER"],
   ["Choose your age with − and +", "Choose your age with − and +", "Wähle dein Alter mit − und +", "Choisis ton âge avec − et +", "Elige tu edad con − y +", "Scegli la tua età con − e +", "Wybierz wiek za pomocą − i +", "Yaşını − ve + ile seç", "Kies je leeftijd met − en +", "Escolhe a tua idade com − e +"],
   // ---- 1.27: radio, race intros ----

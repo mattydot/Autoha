@@ -36,7 +36,7 @@ import { isTouch, TouchControls, enterGameMode, releaseWake, haptic, setHaptics 
 import { Story, CHAPTERS, STEPS, CHAPTER_PAY, CAST, chapterCard } from './story.js';
 import { Cutscene } from './cutscene.js';
 import { Comms, RADIO_CAST, rivalPerson } from './comms.js';
-import { avatarSVG, randomAvatar, SKINS, HAIR_COLS, EYE_COLS, TOP_COLS, HAIRS, FACIALS, GLASSES, HATS, TOPS, VOICES, OPTION_NAMES } from './avatar.js';
+import { avatarSVG, randomAvatar, SKINS, HAIR_COLS, EYE_COLS, TOP_COLS, HAIRS, FACIALS, GLASSES, HATS, TOPS, VOICES, SHAPES, LINES, OPTION_NAMES } from './avatar.js';
 import { Campaign, EVENTS, CLUBS, CLUB_RANKS, GERMANY, project, clubRank } from './campaign.js';
 import { shapeSteer } from './steering.js';
 import { setPace } from './pace.js';
@@ -1716,7 +1716,7 @@ function storyResult() {
 // name, age (for the ads: children get child-safe ads only) and the driver's look
 let pfTab = 'you', pfDraft = null;
 const PF_ROWS = {
-  you: [['voice', 'VOICE', VOICES.length]],
+  you: [['voice', 'VOICE', VOICES.length], ['shape', 'FACE SHAPE', SHAPES.length], ['lines', 'FACE LINES', LINES.length]],
   look: [['skin', 'SKIN', SKINS.length, SKINS], ['hair', 'HAIR', HAIRS.length], ['hairCol', 'HAIR COLOUR', HAIR_COLS.length, HAIR_COLS], ['eyes', 'EYES', EYE_COLS.length, EYE_COLS]],
   style: [['facial', 'FACIAL HAIR', FACIALS.length], ['glasses', 'GLASSES', GLASSES.length], ['hat', 'HEADWEAR', HATS.length], ['top', 'JACKET', TOPS.length], ['topCol', 'COLOUR', TOP_COLS.length, TOP_COLS]],
 };

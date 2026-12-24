@@ -12,14 +12,14 @@ import { EVENTS } from './campaign.js';
 
 // the characters: how they look (see avatar.js), their colour, and their voice
 export const CAST = {
-  jo: { name: 'Jo', role: 'Mechanic · Hamburg', col: '#ffb81c', look: { skin: 1, hair: 3, hairCol: 6, eyes: 3, top: 4, topCol: 0, hat: 1 }, opts: { patch: 'JO' }, voice: { g: 'f', pitch: 0.92, rate: 0.98, k: 0 } },
-  funke: { name: 'Funke', role: 'Nachtfalken', col: '#ff3b52', look: { skin: 0, hair: 5, hairCol: 5, eyes: 1, top: 0, topCol: 1 }, voice: { g: 'm', pitch: 1.25, rate: 1.12, k: 1 } },
-  krahe: { name: 'Krähe', role: 'Nachtfalken · leader', col: '#a06bff', look: { skin: 4, hair: 2, hairCol: 0, eyes: 0, top: 3, topCol: 8, glasses: 1 }, opts: { accent: '#a06bff', earring: true }, voice: { g: 'f', pitch: 0.95, rate: 0.95, k: 1 } },
-  viper: { name: 'Viper', role: 'Asphaltwölfe', col: '#33e29a', look: { skin: 2, hair: 1, hairCol: 1, eyes: 0, top: 3, topCol: 4, facial: 3 }, voice: { g: 'm', pitch: 0.72, rate: 0.92, k: 0 } },
-  adler: { name: 'Kommissar Adler', role: 'Autobahnpolizei', col: '#33c4ff', look: { skin: 1, hair: 0, hairCol: 1, eyes: 1, top: 5, topCol: 4, facial: 2 }, opts: { accent: '#e8e8ea' }, voice: { g: 'm', pitch: 0.85, rate: 0.95, k: 2 } },
-  nadel: { name: 'Nadel', role: 'Kolonne 9', col: '#ff6a1a', look: { skin: 0, hair: 0, hairCol: 4, eyes: 3, top: 5, topCol: 8, glasses: 2 }, opts: { accent: '#ff6a1a' }, voice: { g: 'm', pitch: 1.1, rate: 1.05, k: 3 } },
-  mika: { name: 'Mika', role: 'Black Forest', col: '#ff3fa4', look: { skin: 3, hair: 4, hairCol: 8, eyes: 2, top: 1, topCol: 6, hat: 2 }, opts: { accent: '#ff3fa4' }, voice: { g: 'f', pitch: 1.18, rate: 1.05, k: 2 } },
-  blende: { name: 'Blende', role: 'Der Schatten', col: '#cfd3da', look: { skin: 1, hair: 6, hairCol: 6, eyes: 3, top: 3, topCol: 8, glasses: 1 }, opts: { accent: '#cfd3da' }, voice: { g: 'f', pitch: 0.82, rate: 0.9, k: 3 } },
+  jo: { name: 'Jo', role: 'Mechanic · Hamburg', col: '#ffb81c', look: { skin: 1, hair: 3, hairCol: 6, eyes: 3, top: 4, topCol: 0, hat: 1 , shape: 1, lines: 2}, opts: { patch: 'JO' }, voice: { g: 'f', pitch: 0.92, rate: 0.98, k: 0 } },
+  funke: { name: 'Funke', role: 'Nachtfalken', col: '#ff3b52', look: { skin: 0, hair: 5, hairCol: 5, eyes: 1, top: 0, topCol: 1 , shape: 0, lines: 0}, voice: { g: 'm', pitch: 1.25, rate: 1.12, k: 1 } },
+  krahe: { name: 'Krähe', role: 'Nachtfalken · leader', col: '#a06bff', look: { skin: 4, hair: 2, hairCol: 0, eyes: 0, top: 3, topCol: 8, glasses: 1 , shape: 1, lines: 0}, opts: { accent: '#a06bff', earring: true }, voice: { g: 'f', pitch: 0.95, rate: 0.95, k: 1 } },
+  viper: { name: 'Viper', role: 'Asphaltwölfe', col: '#33e29a', look: { skin: 2, hair: 1, hairCol: 1, eyes: 0, top: 3, topCol: 4, facial: 3 , shape: 0, lines: 1}, voice: { g: 'm', pitch: 0.72, rate: 0.92, k: 0 } },
+  adler: { name: 'Kommissar Adler', role: 'Autobahnpolizei', col: '#33c4ff', look: { skin: 1, hair: 0, hairCol: 1, eyes: 1, top: 5, topCol: 4, facial: 2 , shape: 0, lines: 2}, opts: { accent: '#e8e8ea' }, voice: { g: 'm', pitch: 0.85, rate: 0.95, k: 2 } },
+  nadel: { name: 'Nadel', role: 'Kolonne 9', col: '#ff6a1a', look: { skin: 0, hair: 0, hairCol: 4, eyes: 3, top: 5, topCol: 8, glasses: 2 , shape: 0, lines: 0}, opts: { accent: '#ff6a1a' }, voice: { g: 'm', pitch: 1.1, rate: 1.05, k: 3 } },
+  mika: { name: 'Mika', role: 'Black Forest', col: '#ff3fa4', look: { skin: 3, hair: 4, hairCol: 8, eyes: 2, top: 1, topCol: 6, hat: 2 , shape: 2, lines: 0}, opts: { accent: '#ff3fa4' }, voice: { g: 'f', pitch: 1.18, rate: 1.05, k: 2 } },
+  blende: { name: 'Blende', role: 'Der Schatten', col: '#cfd3da', look: { skin: 1, hair: 6, hairCol: 6, eyes: 3, top: 3, topCol: 8, glasses: 1 , shape: 1, lines: 1}, opts: { accent: '#cfd3da' }, voice: { g: 'f', pitch: 0.82, rate: 0.9, k: 3 } },
   schatten: { name: 'Der Schatten', role: '???', col: '#ff3b52', look: { top: 2, topCol: 8 }, opts: { helmet: true, accent: '#ff3b52' }, voice: { g: 'm', pitch: 0.5, rate: 0.82, k: 4 } },
 };
 export const MENTOR = CAST.jo;
