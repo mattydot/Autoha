@@ -1722,7 +1722,7 @@ function renderProfile() {
   if (!pfDraft) pfDraft = settings.profile ? { name: settings.profile.name, age: settings.profile.age, look: { ...settings.profile.look } } : { name: '', age: '', look: randomAvatar() };
   const first = !settings.profile;
   $('pf-kick').textContent = t(first ? 'CREATE YOUR DRIVER' : 'YOUR DRIVER'); $('pf-back').classList.toggle('hidden', first);
-  $('pf-name').value = pfDraft.name; $('pf-age').value = pfDraft.age;
+  $('pf-name').value = pfDraft.name; ageShow();
   for (const b of $('pf-tabs').children) b.classList.toggle('on', b.dataset.t === pfTab);
   document.querySelectorAll('.pf-tab').forEach((e) => e.classList.toggle('hidden', e.dataset.t !== pfTab));
   for (const [tab, rows] of Object.entries(PF_ROWS)) {
@@ -1742,14 +1742,27 @@ function renderProfile() {
 function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') cut.voice.say(`Hi, I'm ${pfDraft.name || 'the new driver'}.`, { pitch: [0.8, 1, 1.2][pfDraft.look.voice ?? 1], rate: 1, k: 5 }, true); }
 const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 $('pf-name').addEventListener('input', (e) => { pfDraft.name = cleanName(e.target.value); });
-$('pf-age').addEventListener('input', (e) => { pfDraft.age = e.target.value; });
+// the age: a − / + selector (hold to run, swipe across the number for big steps); unset until you pick, starting from 16
+function ageShow() { const a = pfDraft?.age; $('pf-age').textContent = a ? String(a) : t('SELECT'); $('pf-age').classList.toggle('unset', !a); }
+function ageStep(d) { pfDraft.age = pfDraft.age ? clamp(+pfDraft.age + d, 4, 99) : 16; ageShow(); audio.click?.(); }
+{
+  let hold = null; const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
+  for (const b of $('pf-agepick').querySelectorAll('button')) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); const d = +b.dataset.d; ageStep(d); stop(); hold = setTimeout(() => { hold = setInterval(() => ageStep(d), 70); }, 380); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+  }
+  let sx = null; const num = $('pf-age');
+  num.addEventListener('pointerdown', (e) => { sx = e.clientX; num.setPointerCapture(e.pointerId); if (!pfDraft.age) ageStep(0); });
+  num.addEventListener('pointermove', (e) => { if (sx === null) return; const k = Math.trunc((e.clientX - sx) / 14); if (k) { sx += k * 14; ageStep(k); } });
+  num.addEventListener('pointerup', () => { sx = null; });
+}
 $('pf-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pfTab = b.dataset.t; audio.click(); renderProfile(); });
 $('pf-rand').addEventListener('click', () => { const v = pfDraft.look.voice; pfDraft.look = { ...randomAvatar(), voice: v ?? 1 }; audio.click(); renderProfile(); });
 $('pf-back').addEventListener('click', () => { pfDraft = null; go('main'); });
 $('pf-done').addEventListener('click', () => {
-  const name = cleanName($('pf-name').value), age = Math.round(+$('pf-age').value);
+  const name = cleanName($('pf-name').value), age = Math.round(+pfDraft.age || 0);
   if (!name) { pfTab = 'you'; renderProfile(); toast(t('Your name'), t('Type the name your rivals will know you by'), 'bad'); $('pf-name').focus(); return; }
-  if (!(age >= 4 && age <= 99)) { pfTab = 'you'; renderProfile(); toast(t('Your age'), t('Enter your age (4 to 99)'), 'bad'); $('pf-age').focus(); return; }
+  if (!(age >= 4 && age <= 99)) { pfTab = 'you'; renderProfile(); toast(t('Your age'), t('Choose your age with − and +'), 'bad'); return; }
   const first = !settings.profile; settings.profile = { name, age, look: pfDraft.look }; save(); pfDraft = null;
   ads.init(age); updateMe(); audio.click();
   if (first) toast(`${t('Welcome')}, ${name}`, t('Your story starts on the main menu'), 'good');

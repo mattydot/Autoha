@@ -10,7 +10,7 @@ class EngineProcessor extends AudioWorkletProcessor {
     ];
   }
   constructor() {
-    super();
+    super(); this.sp = 0;
     this.phase = 0; this.rpm = 900; this.thr = 0; this.boost = 0; this.bov = 0; this.prevThr = 0;
     this.lp = [0, 0]; this.lp2 = [0, 0]; this.hp = [0, 0]; this.hpx = [0, 0]; this.nz = 0; this.wph = 0; this.popT = 1; this.popA = 0;
     this.setCfg({ cyl: 6, f1: 150, f2: 520, bright: 0.7, decay: 90, rasp: 0.3, turbo: 0.4, pops: 0.5, uneven: 0.08, gain: 1, redline: 7000 });
@@ -59,8 +59,9 @@ class EngineProcessor extends AudioWorkletProcessor {
       this.popT += dt; const pop = this.popA * Math.exp(-this.popT * 130) * (Math.random() * 2 - 1) * 1.6 * c.pops;
       // turbo whistle + blow-off
       this.boost += ((thr * Math.min(1, rn * 1.9)) - this.boost) * 0.00006;
-      this.wph += (3200 + this.boost * 6800) * dt; if (this.wph > 1) this.wph -= 1;
-      const whistle = Math.sin(TAU * this.wph) * this.boost * this.boost * c.turbo * 0.05;
+      // spool: a soft breath of air that rises with boost (no pure tone: a sine up at 3-10 kHz whined through phone speakers)
+      this.sp += (white - this.sp) * (0.05 + this.boost * 0.1);
+      const whistle = this.sp * this.boost * this.boost * c.turbo * 0.06;
       this.bov *= 0.99985; const bov = this.bov > 0.02 ? white * this.bov * c.turbo * 0.22 * (0.6 + 0.4 * Math.sin(TAU * 38 * this.popT)) : 0; if (this.bov > 0.02) this.bov -= dt * 2.2;
       const amp = this.norm * load * (0.55 + 0.6 * rn) * c.gain;
       // tone: off-throttle is duller, full throttle opens up

@@ -126,7 +126,7 @@
       <nav class="mtabs" id="pf-tabs"><button data-t="you" class="on">YOU</button><button data-t="look">FACE</button><button data-t="style">STYLE</button></nav>
       <div class="pf-tab" data-t="you">
         <label class="pf-in"><span>NAME</span><input id="pf-name" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="next" data-noi18n></label>
-        <label class="pf-in"><span>AGE</span><input id="pf-age" type="number" inputmode="numeric" min="4" max="99" enterkeyhint="done" data-noi18n></label>
+        <div class="pf-in"><span>AGE</span><div class="agepick" id="pf-agepick"><button class="sq" data-d="-1" aria-label="younger">−</button><b id="pf-age" data-noi18n>—</b><button class="sq" data-d="1" aria-label="older">+</button></div></div>
         <div id="pf-rows-you"></div>
         <small class="pf-note">Your name and age stay on this device. Your age only decides which ads the game may show.</small>
       </div>

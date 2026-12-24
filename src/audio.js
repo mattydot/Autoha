@@ -12,7 +12,9 @@ export class GameAudio {
     const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.15;
     this.master.connect(limiter).connect(ctx.destination);
     this.musicGain = ctx.createGain(); this.engineGain = ctx.createGain(); this.sfxGain = ctx.createGain();
-    for (const g of [this.engineGain, this.sfxGain]) g.connect(this.master);
+    // a gentle shelf takes the edge off everything above 5 kHz, where small speakers get shrill
+    this.tame = ctx.createBiquadFilter(); this.tame.type = 'highshelf'; this.tame.frequency.value = 5000; this.tame.gain.value = -6; this.tame.connect(this.master);
+    for (const g of [this.engineGain, this.sfxGain]) g.connect(this.tame);
     // the radio through a filter that a tunnel closes down, plus the crackle of a weak signal
     this.radioLp = ctx.createBiquadFilter(); this.radioLp.type = 'lowpass'; this.radioLp.frequency.value = 20000; this.musicGain.connect(this.radioLp).connect(this.master);
     // tunnel and bridge echo: two short delays feeding back, dull and wide
@@ -40,11 +42,11 @@ export class GameAudio {
       const g = ctx.createGain(); g.gain.value = 0; src.connect(f).connect(g).connect(this.sfxGain); src.start(0, Math.random() * 2); return { f, g }; };
     this.wind = bed('bandpass', 500, 0.5); this.road = bed('lowpass', 220, 0.7); this.rain = bed('highpass', 2400, 0.3); this.scrape = bed('bandpass', 2600, 1.5);
     // tyre screech: narrow band noise, wobbling in pitch
-    this.screech = bed('bandpass', 1500, 9); const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 7; wg.gain.value = 140; wob.connect(wg).connect(this.screech.f.frequency); wob.start();
-    const sq = ctx.createBiquadFilter(); sq.type = 'peaking'; sq.frequency.value = 2900; sq.Q.value = 6; sq.gain.value = 9; this.screech.g.disconnect(); this.screech.g.connect(sq).connect(this.sfxGain);
+    this.screech = bed('bandpass', 1300, 4); const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 7; wg.gain.value = 140; wob.connect(wg).connect(this.screech.f.frequency); wob.start();
+    const sq = ctx.createBiquadFilter(); sq.type = 'peaking'; sq.frequency.value = 2200; sq.Q.value = 1.5; sq.gain.value = 2; this.screech.g.disconnect(); this.screech.g.connect(sq).connect(this.sfxGain);
     // drift: a lower, steadier howl than a lock-up screech, its pitch and level following the slip angle
-    this.slide = bed('bandpass', 900, 6); { const w2 = ctx.createOscillator(), g2 = ctx.createGain(); w2.frequency.value = 4.3; g2.gain.value = 60; w2.connect(g2).connect(this.slide.f.frequency); w2.start(); }
-    { const hum = ctx.createBiquadFilter(); hum.type = 'peaking'; hum.frequency.value = 1900; hum.Q.value = 4; hum.gain.value = 8; this.slide.g.disconnect(); this.slide.g.connect(hum).connect(this.sfxGain); }
+    this.slide = bed('bandpass', 800, 3); { const w2 = ctx.createOscillator(), g2 = ctx.createGain(); w2.frequency.value = 4.3; g2.gain.value = 60; w2.connect(g2).connect(this.slide.f.frequency); w2.start(); }
+    { const hum = ctx.createBiquadFilter(); hum.type = 'peaking'; hum.frequency.value = 1500; hum.Q.value = 1.5; hum.gain.value = 3; this.slide.g.disconnect(); this.slide.g.connect(hum).connect(this.sfxGain); }
     // town centres: a crowd's babble (two voice bands, chopped at a syllable rhythm) and distant traffic rumble
     this.city = ctx.createGain(); this.city.gain.value = 0; this.city.connect(this.sfxGain);
     for (const [f, q, rate, depth] of [[650, 2.2, 3.1, 0.55], [1500, 3, 4.7, 0.6], [2600, 4, 6.3, 0.5]]) {
@@ -134,7 +136,7 @@ export class GameAudio {
   glass() { for (let i = 0; i < 6; i++) this._burst({ dur: 0.12, type: 'highpass', f0: 5000 + Math.random() * 3000, f1: 7000, gain: 0.08, delay: i * 0.025 + Math.random() * 0.02, pan: Math.random() - 0.5 }); }
   busted() { this._tone(440, 0.6, 'square', 0.08); setTimeout(() => this._tone(585, 0.6, 'square', 0.08), 650); }
   thunder(delay) { this._burst({ dur: 3.8, f0: 500, f1: 45, gain: 0.85, delay, attack: 0.05, pan: Math.random() - 0.5 }); this._burst({ dur: 1.2, f0: 2200, f1: 300, gain: 0.3, delay, attack: 0.01 }); }
-  blitz() { this._tone(2400, 0.06, 'square', 0.12); this._burst({ dur: 0.12, type: 'highpass', f0: 5000, f1: 3000, gain: 0.3 }); }
+  blitz() { this._tone(1400, 0.06, 'sine', 0.1); this._burst({ dur: 0.12, type: 'highpass', f0: 5000, f1: 3000, gain: 0.3 }); }
   _honk() { const ctx = this.ctx, t = ctx.currentTime, g = ctx.createGain(), p = ctx.createStereoPanner(), lp = ctx.createBiquadFilter(); lp.frequency.value = 900; p.pan.value = Math.random() * 1.6 - 0.8;
     const d = 0.18 + Math.random() * 0.35, n = Math.random() < 0.4 ? 2 : 1; g.gain.value = 0; for (let k = 0; k < n; k++) { const t0 = t + k * (d + 0.12); g.gain.setTargetAtTime(0.035, t0, 0.01); g.gain.setTargetAtTime(0, t0 + d, 0.02); }
     for (const f of [380 + Math.random() * 60, 470 + Math.random() * 60]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + n * (d + 0.12) + 0.2); }

@@ -8,6 +8,9 @@ export const LANG_NAMES = { en: 'English', de: 'Deutsch', fr: 'Français', es: '
 
 // [en, de, fr, es, it, pl, tr, nl, pt]
 const D = [
+  // ---- 1.28 ----
+  ["SELECT", "SELECT", "WÄHLEN", "CHOISIR", "ELEGIR", "SCEGLI", "WYBIERZ", "SEÇ", "KIES", "ESCOLHER"],
+  ["Choose your age with − and +", "Choose your age with − and +", "Wähle dein Alter mit − und +", "Choisis ton âge avec − et +", "Elige tu edad con − y +", "Scegli la tua età con − e +", "Wybierz wiek za pomocą − i +", "Yaşını − ve + ile seç", "Kies je leeftijd met − en +", "Escolhe a tua idade com − e +"],
   // ---- 1.27: radio, race intros ----
   ["FINAL STRETCH", "FINAL STRETCH", "ZIELGERADE", "DERNIÈRE LIGNE DROITE", "RECTA FINAL", "RETTILINEO FINALE", "OSTATNIA PROSTA", "SON DÜZLÜK", "LAATSTE RECHTE STUK", "RETA FINAL"],
   ["PHOTO FINISH", "PHOTO FINISH", "FOTOFINISH", "PHOTO-FINISH", "FOTO FINISH", "FOTOFINISH", "FOTOFINISZ", "FOTO FİNİŞ", "FOTOFINISH", "PHOTO FINISH"],
