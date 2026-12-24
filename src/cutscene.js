@@ -8,13 +8,14 @@
 // {name} in a line is the player's name. Tap: finish the line, then the next one. SKIP ends the scene.
 import { avatarSVG } from './avatar.js';
 import { sceneSVG } from './scenes.js';
+import { VoiceBank } from './voicebank.js';
 
 const native = () => (window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.TextToSpeech : null);
 const FEMALE = /female|zira|susan|hazel|samantha|karen|moira|tessa|serena|victoria|fiona|kate|libby|sonia|aria|jenny|emma|amy|joanna|salli/i;
 const MALE = /\bmale|david|george|daniel|alex|fred|ryan|guy|thomas|oliver|arthur|mark|james|brian|matthew/i;
 
 export class Voice {
-  constructor() { this.web = !native() && 'speechSynthesis' in window; this.nativeVoices = null; this.cur = null; }
+  constructor(audio) { this.bank = audio ? new VoiceBank(audio) : null; this.web = !native() && 'speechSynthesis' in window; this.nativeVoices = null; this.cur = null; }
   async init() {
     const T = native();
     if (T && !this.nativeVoices) { try { const r = await T.getSupportedVoices(); this.nativeVoices = (r.voices || []).map((v, i) => ({ ...v, i })).filter((v) => /^en/i.test(v.lang)); } catch { this.nativeVoices = []; } }
@@ -28,6 +29,11 @@ export class Voice {
   /** speak a line; resolves when it ends (or straight away if speech is off or missing) */
   say(text, v, on) {
     this.stop(); if (!on) return Promise.resolve(false);
+    // a recorded clip when there is one; resolves like speech does
+    if (this.bank && v.vid && v.raw) return this.bank.play(v.vid, v.raw).then((ok) => ok || this._tts(text, v));
+    return this._tts(text, v);
+  }
+  _tts(text, v) {
     const T = native();
     if (T) {
       const opts = { text, lang: 'en-GB', rate: v.rate || 1, pitch: v.pitch || 1, volume: 1, category: 'playback' };
@@ -44,7 +50,7 @@ export class Voice {
       } catch { res(false); }
     });
   }
-  stop() { const T = native(); if (T) T.stop().catch(() => {}); else if (this.web) speechSynthesis.cancel(); }
+  stop() { this.bank?.stop(); const T = native(); if (T) T.stop().catch(() => {}); else if (this.web) speechSynthesis.cancel(); }
 }
 
 // the music bed under a scene: a pad chord through a slowly moving filter, an ambience, and a pulse for tense moods
@@ -87,7 +93,7 @@ export class Cutscene {
   /** cast: id → { name, look, opts, voice: { g, pitch, rate, k }, col }; you() returns the player's entry */
   constructor({ audio, cast, you, voiceOn, duck }) {
     this.cast = cast; this.you = you; this.voiceOn = voiceOn; this.duck = duck || (() => {});
-    this.voice = new Voice(); this.bed = new Bed(audio); this.on = false;
+    this.voice = new Voice(audio); this.bed = new Bed(audio); this.on = false;
     const el = this.el = document.createElement('div'); el.id = 'cut'; el.className = 'cut hidden'; el.setAttribute('data-noi18n', '');
     el.innerHTML = `<div class="cut-bg"></div><div class="cut-vig"></div><div class="cut-actor l"></div><div class="cut-actor r"></div>
       <div class="cut-bar top"><span class="cut-ch"></span></div><div class="cut-bar bot"></div>
@@ -161,7 +167,9 @@ export class Cutscene {
     let k = 0; this.typing = true; this.full = text; clearInterval(this._typeT);
     this._typeT = setInterval(() => { k += 2; p.textContent = text.slice(0, k); if (k >= text.length) this._finishType(); }, 50);
     const token = {}; this.tok = token; const t0 = performance.now();
-    this.voice.say(text, c.voice || {}, this.voiceOn()).then((spoke) => {
+    const vid = c.voice?.vid || id;
+    { const nx = s.lines[this.li + 1], nc = nx && this.who(nx[0]); if (nx) this.voice.bank?.preload(nc?.voice?.vid || nx[0], nx[1]); }   // fetch the next line now
+    this.voice.say(text, { ...c.voice, vid, raw }, this.voiceOn()).then((spoke) => {
       if (this.tok !== token || !this.on) return;
       this.talkBox?.classList.remove('talk');
       const read = spoke ? 700 : Math.max(0, 1400 + text.length * 55 - (performance.now() - t0));

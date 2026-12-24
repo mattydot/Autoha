@@ -803,6 +803,8 @@ function revive() {
 }
 
 let booted = false;
+// any first tap or key starts the sound (browsers only allow audio after the player has touched the page)
+addEventListener('pointerdown', () => { if (!booted) boot(); }, { capture: true });
 async function boot() {
   if (booted) { audio.resume(); return; } booted = true; if (settings.profile) ads.init(settings.profile.age);
   await audio.init(); applyAudioSettings(); audio.setEngine(veh.spec);
@@ -1622,7 +1624,7 @@ function updateMainUI() {
 }
 /* ------------------------------ story ------------------------------ */
 // the player's driver: name, age and look (made on the profile screen at the first start)
-const me = () => ({ name: settings.profile?.name || 'Driver', role: 'You', col: '#33c4ff', look: settings.profile?.look || {}, opts: {}, voice: { g: '', pitch: [0.8, 1, 1.2][settings.profile?.look?.voice ?? 1], rate: 1, k: 5 } });
+const me = () => ({ name: settings.profile?.name || 'Driver', role: 'You', col: '#33c4ff', look: settings.profile?.look || {}, opts: {}, voice: { g: '', pitch: [0.8, 1, 1.2][settings.profile?.look?.voice ?? 1], rate: 1, k: 5, vid: 'you' + (settings.profile?.look?.voice ?? 1) } });
 const cut = new Cutscene({ audio, cast: CAST, you: me, voiceOn: () => settings.storyVoice !== '0',
   duck: (on) => { if (!audio.ready) return; if (on) audio.musicGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.25); else applyAudioSettings(); } });
 const chapLabel = (ci) => `${t('CHAPTER')} ${ci + 1} · ${t(CHAPTERS[ci].title)}`;
@@ -1739,7 +1741,7 @@ function renderProfile() {
   }
   $('pf-face').innerHTML = avatarSVG(pfDraft.look, { mood: 'smile' });
 }
-function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') cut.voice.say(`Hi, I'm ${pfDraft.name || 'the new driver'}.`, { pitch: [0.8, 1, 1.2][pfDraft.look.voice ?? 1], rate: 1, k: 5 }, true); }
+function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') { boot(); const vi = pfDraft.look.voice ?? 1; cut.voice.say(`Hi, I'm ${pfDraft.name || 'the new driver'}.`, { pitch: [0.8, 1, 1.2][vi], rate: 1, k: 5, vid: 'you' + vi, raw: "Hi, I'm {name}." }, true); } }
 const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 $('pf-name').addEventListener('input', (e) => { pfDraft.name = cleanName(e.target.value); });
 // the age: a − / + selector (hold to run, swipe across the number for big steps); unset until you pick, starting from 16

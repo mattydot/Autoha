@@ -44,31 +44,31 @@ export const CHAPTERS = [
       ] }] },
     { id: 'n2', street: 'drag', rival: { name: 'Funke', crew: 'NACHTFALKEN' }, pay: 1500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'funke', right: 'you', lines: [
-        L('funke', 'So you are the new one. Nice car. Did your grandma lend it to you?', 'smirk'),
+        L('funke', "So you're the new one, huh? Nice car. Your grandma lend it to you?", 'smirk'),
         L('you', 'Quarter mile. Right now.', 'angry'),
-        L('funke', 'Ha! The Nachtfalken do not lose to tourists. Watch the lights, if you can.', 'angry'),
+        L('funke', "Ha! The Nachtfalken don't lose to tourists. Watch the lights... if you can.", 'angry'),
       ] }],
       outro: [{ bg: 'meet', mood: 'night', left: 'funke', right: 'you', lines: [
-        L('funke', 'You jumped the light. You must have.', 'angry'),
+        L('funke', "You jumped the light. You must've!", 'angry'),
         L('you', 'Check the timer.', 'smirk'),
-        L('funke', 'Fine. Tomorrow. And I am bringing Krähe.', 'sad'),
+        L('funke', "Fine. Fine! Tomorrow. And I'm bringing Krähe.", 'sad'),
       ] }] },
     { id: 'n3', street: 'sprint', rival: { name: 'Krähe', crew: 'NACHTFALKEN' }, pay: 2000,
       intro: [{ bg: 'meet', mood: 'tense', left: 'krahe', right: 'you', lines: [
-        L('krahe', 'Funke says you are fast. Funke says a lot of things.', 'smirk'),
-        L('krahe', 'The Landstraße south of the city. Four kilometres, traffic, no rules. First to the bridge.', 'neutral'),
+        L('krahe', "Funke says you're fast. Funke says a lot of things.", 'smirk'),
+        L('krahe', 'Landstraße, south of the city. Four kilometres, traffic, no rules. First one to the bridge.', 'neutral'),
         L('you', "Let's go.", 'smile'),
       ] }],
       outro: [
         { bg: 'meet', mood: 'night', left: 'krahe', right: 'you', lines: [
           L('krahe', 'Okay, {name}. The Nachtfalken owe you one.', 'smile'),
-          L('krahe', 'But be careful. When you win round here, he notices.', 'neutral'),
+          L('krahe', "But be careful. You win round here... he notices.", 'neutral'),
         ] },
         { bg: 'docks', mood: 'tense', left: 'jo', right: 'you', lines: [
           L('you', 'Jo, who is "he"?', 'neutral'),
-          L('jo', 'Der Schatten. A black car, no plates, nobody has seen his face. He has not lost a race in eight years.', 'sad'),
-          L('jo', 'I raced him once. Kasseler Berge. He clipped my rear at two hundred and sixty.', 'sad'),
-          L('jo', 'I lost my car that night. Almost more than that.', 'sad'),
+          L('jo', "Der Schatten. Black car, no plates, nobody's ever seen his face. Hasn't lost a race in eight years.", 'sad'),
+          L('jo', 'I raced him once. Kasseler Berge. He clipped my rear at two-sixty.', 'sad'),
+          L('jo', 'Lost my car that night. Nearly lost more than that.', 'sad'),
         ] },
       ] },
   ] },
@@ -76,17 +76,17 @@ export const CHAPTERS = [
     { id: 'n4', ev: 'hb', goal: 3000, pay: 1500,
       intro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
         L('you', "I want to race him, Jo. I'm serious.", 'angry'),
-        L('jo', 'Then you need a better engine, and friends. Engines first.', 'neutral'),
-        L('jo', 'A dealer in Bremen owes me a crate of parts. Take the truck and bring them home in one piece.', 'smirk'),
+        L('jo', 'Then you need a better engine. And friends. Engine first.', 'neutral'),
+        L('jo', "Dealer in Bremen owes me a crate of parts. Take the truck, bring 'em home in one piece.", 'smirk'),
       ] }],
       outro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
-        L('jo', 'Every box is here. Nobody has ever brought that truck back without a dent.', 'smile'),
-        L('jo', 'Now for the friends part. The Asphaltwölfe are the biggest crew in the west. Their boss is called Viper.', 'neutral'),
+        L('jo', "Every box. Nobody's ever brought that truck back without a dent.", 'smile'),
+        L('jo', 'Right, the friends part. The Asphaltwölfe. Biggest crew in the west. Their boss goes by Viper.', 'neutral'),
       ] }] },
     { id: 'n5', ev: 'ms', goal: 4000, pay: 1500,
       intro: [{ bg: 'autobahn', mood: 'tense', left: 'viper', right: 'you', lines: [
         L('viper', "So you're Jo's new kid. The Wölfe want a look at you.", 'neutral'),
-        L('viper', 'The meet is somewhere on the A1. I lead, you follow. Lose me and you never find it.', 'smirk'),
+        L('viper', "The meet's somewhere on the A1. I lead, you follow. Lose me, you'll never find it.", 'smirk'),
       ] }],
       outro: [{ bg: 'meet', mood: 'night', left: 'viper', right: 'you', lines: [
         L('viper', 'You kept up. Most people lose me at the first junction.', 'smile'),
@@ -94,12 +94,12 @@ export const CHAPTERS = [
       ] }] },
     { id: 'n6', street: 'battle', rival: { name: 'Viper', crew: 'ASPHALTWÖLFE' }, pay: 2500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'viper', right: 'you', lines: [
-        L('viper', 'Highway battle. Rolling start. Get four hundred metres on me and the Wölfe ride with you.', 'neutral'),
+        L('viper', 'Highway battle. Rolling start. Get four hundred metres on me, and the Wölfe ride with you.', 'neutral'),
         L('you', 'And if I lose?', 'neutral'),
         L('viper', 'Then you go home to Jo, and you stay there.', 'angry'),
       ] }],
       outro: [{ bg: 'meet', mood: 'warm', left: 'viper', right: 'you', lines: [
-        L('viper', 'A deal is a deal. When you go after the Schatten, the Wölfe will be on that road.', 'smile'),
+        L('viper', "Deal's a deal. When you go after the Schatten, the Wölfe will be on that road.", 'smile'),
         L('you', 'Thanks, Viper.', 'smile'),
         L('viper', "Don't thank me. Just don't lose.", 'smirk'),
       ] }] },
@@ -119,16 +119,16 @@ export const CHAPTERS = [
       ] }] },
     { id: 'n8', street: 'battle', rival: { name: 'Nadel', crew: 'KOLONNE 9' }, pay: 2500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'nadel', right: 'you', lines: [
-        L('nadel', 'Well, well. The one who works for the police now.', 'smirk'),
-        L('nadel', 'Kolonne 9 drives for the Schatten. And he does not like people who talk to Adler.', 'angry'),
-        L('nadel', 'Highway battle. When I win, you leave Hamburg.', 'angry'),
+        L('nadel', 'Well, well, well. The one who works for the police now.', 'smirk'),
+        L('nadel', "Kolonne 9 drives for the Schatten. And he doesn't like people who talk to Adler. At all.", 'angry'),
+        L('nadel', 'Highway battle. I win, you leave Hamburg. Got it?', 'angry'),
       ] }],
       outro: [
-        { bg: 'meet', mood: 'night', left: 'nadel', right: 'you', lines: [L('nadel', 'This is not over. He will hear about this.', 'angry')] },
+        { bg: 'meet', mood: 'night', left: 'nadel', right: 'you', lines: [L('nadel', "This isn't over. He's gonna hear about this.", 'angry')] },
         { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
           L('jo', 'Somebody smashed my window last night. Left a black glove on the bench.', 'sad'),
           L('you', "That's his message.", 'angry'),
-          L('jo', 'Then we answer it. But not on the Autobahn. He races on mountain roads, and you cannot drift.', 'neutral'),
+          L('jo', "Then we answer it. Just not on the Autobahn. He races mountain roads, and you can't drift.", 'neutral'),
           L('jo', 'I know someone in the Black Forest.', 'smirk'),
         ] },
       ] },
@@ -136,12 +136,12 @@ export const CHAPTERS = [
   { title: 'Sideways', sub: 'Car control, then more car control', bg: 'pass', steps: [
     { id: 'n9', ev: 'dd', goal: 6000, pay: 2000,
       intro: [{ bg: 'pass', mood: 'night', left: 'mika', right: 'you', lines: [
-        L('mika', "Jo's student! She said you were fast. She did not say you were tidy.", 'smile'),
+        L('mika', "Jo's student! She said you were fast. She didn't say you were tidy.", 'smile'),
         L('mika', "The Schatten's races finish on a mountain pass. Straight-line speed won't save you there.", 'neutral'),
         L('mika', 'Show me some slides. Brake, turn in, and keep your foot on it.', 'smirk'),
       ] }],
       outro: [{ bg: 'pass', mood: 'warm', left: 'mika', right: 'you', lines: [
-        L('mika', 'Messy. But you have the feel. You cannot teach the feel.', 'smile'),
+        L('mika', "Messy. But you've got the feel. You can't teach the feel.", 'smile'),
         L('mika', 'Tomorrow you follow me. Close. Really close.', 'smirk'),
       ] }] },
     { id: 'n10', ev: 's', goal: 6000, pay: 2000,
@@ -172,7 +172,7 @@ export const CHAPTERS = [
         { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
           L('jo', 'The Cannonball. Hamburg to Munich, against the clock, through the traffic.', 'neutral'),
           L('jo', 'Viper and the Wölfe will be on the A7. Adler has the police looking the other way. For one night.', 'smile'),
-          L('jo', 'Get to Munich in one piece, {name}. That is all I ask.', 'sad'),
+          L('jo', "Get to Munich in one piece, {name}. That's all I ask.", 'sad'),
         ] },
         { bg: 'autobahn', mood: 'boss', left: 'you', lines: [L('you', 'Eight years, Jo. Tonight it ends.', 'angry')] },
       ],

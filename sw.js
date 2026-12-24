@@ -1,7 +1,7 @@
 // Offline support: everything the game needs is cached on first load, then
 // served from the cache while a fresh copy is fetched in the background
 // (so an update shows up on the next launch). Bump VERSION to force a refresh.
-const VERSION = 'autobahn-rush-47';
+const VERSION = 'autobahn-rush-48';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   "css/style.css",
@@ -51,6 +51,8 @@ const FILES = [
   "src/scenes.js",
   "src/cutscene.js",
   "src/comms.js",
+  "src/voicebank.js",
+  "src/voice-index.js",
   "src/specs.js",
   "src/traffic.js",
   "src/vehicle.js",

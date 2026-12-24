@@ -1,0 +1,343 @@
+{
+ "_about": "One permanent voice profile per character (see the voice brief). 'mix' blends the model's built-in voices into a new voice so no two characters share one; 'lang' is the English accent; 'speed' the natural pace. German words are always spoken with German pronunciation (make_voices.py, GERMAN).",
+ "jo": {
+  "age": 55,
+  "lang_primary": "German (speaks English with the crew)",
+  "accent": "British-leaning English, a northern German port-city bluntness",
+  "pitch": "low-mid female",
+  "texture": "slightly husky, worn",
+  "speed": "unhurried, dry pauses",
+  "vocab": "kid, right, Mensch, mechanic's shorthand",
+  "personality": "gruff, warm underneath, been burned before",
+  "emotion": "understated; worry shows as quiet",
+  "mix": {
+   "bf_emma": 0.55,
+   "af_kore": 0.25,
+   "af_nicole": 0.2
+  },
+  "lang": "en-gb",
+  "speed_x": 0.94
+ },
+ "funke": {
+  "age": 20,
+  "lang_primary": "German",
+  "accent": "American-tinged street English picked up online",
+  "pitch": "mid-high male",
+  "texture": "bright, a bit nasal",
+  "speed": "fast, talks over himself",
+  "vocab": "huh, man, big talk",
+  "personality": "cocky, loud, insecure",
+  "emotion": "flares up fast, sulks",
+  "mix": {
+   "am_eric": 0.7,
+   "am_echo": 0.3
+  },
+  "lang": "en-us",
+  "speed_x": 1.1
+ },
+ "krahe": {
+  "age": 30,
+  "lang_primary": "German",
+  "accent": "neutral American English",
+  "pitch": "low female",
+  "texture": "breathy, close",
+  "speed": "measured",
+  "vocab": "short sentences, no slang",
+  "personality": "cool crew leader, amused",
+  "emotion": "controlled, dry",
+  "mix": {
+   "af_nicole": 0.5,
+   "af_aoede": 0.5
+  },
+  "lang": "en-us",
+  "speed_x": 0.95
+ },
+ "viper": {
+  "age": 38,
+  "lang_primary": "German",
+  "accent": "flat American English",
+  "pitch": "low male",
+  "texture": "gravelly, quiet",
+  "speed": "slow, few words",
+  "vocab": "minimal",
+  "personality": "calm, intimidating, fair",
+  "emotion": "barely moves; respect shows as one word",
+  "mix": {
+   "am_fenrir": 0.6,
+   "am_onyx": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 0.9
+ },
+ "adler": {
+  "age": 55,
+  "lang_primary": "German",
+  "accent": "careful, formal British English",
+  "pitch": "mid-low male",
+  "texture": "clear, slightly tired",
+  "speed": "measured",
+  "vocab": "formal, Kollege, gut gemacht",
+  "personality": "tired police commissioner, dry irony",
+  "emotion": "deadpan",
+  "mix": {
+   "bm_george": 0.7,
+   "bm_daniel": 0.3
+  },
+  "lang": "en-gb",
+  "speed_x": 0.93
+ },
+ "nadel": {
+  "age": 28,
+  "lang_primary": "German",
+  "accent": "American English",
+  "pitch": "mid male",
+  "texture": "thin, tense",
+  "speed": "quick, clipped",
+  "vocab": "got it?, gonna",
+  "personality": "nervy enforcer, threatening because he is scared",
+  "emotion": "edgy, hurried",
+  "mix": {
+   "am_liam": 0.6,
+   "am_puck": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 1.1
+ },
+ "mika": {
+  "age": 25,
+  "lang_primary": "German",
+  "accent": "American English, Black Forest drift scene",
+  "pitch": "mid-high female",
+  "texture": "bright, smiling",
+  "speed": "quick, bouncy",
+  "vocab": "like, babe, yes yes yes",
+  "personality": "drift MC, generous, never still",
+  "emotion": "big reactions, laughs into lines",
+  "mix": {
+   "af_bella": 0.7,
+   "af_heart": 0.3
+  },
+  "lang": "en-us",
+  "speed_x": 1.06
+ },
+ "blende": {
+  "age": 40,
+  "lang_primary": "German",
+  "accent": "precise British English, slightly formal",
+  "pitch": "low-mid female",
+  "texture": "smooth, cold",
+  "speed": "slow, exact",
+  "vocab": "no contractions",
+  "personality": "Der Schatten's lieutenant, unreadable",
+  "emotion": "flat; contempt as a pause",
+  "mix": {
+   "af_alloy": 0.6,
+   "af_kore": 0.4
+  },
+  "lang": "en-gb",
+  "speed_x": 0.92
+ },
+ "schatten": {
+  "age": 50,
+  "lang_primary": "German",
+  "accent": "formal British English",
+  "pitch": "low male",
+  "texture": "dark, quiet",
+  "speed": "very slow",
+  "vocab": "formal, no contractions",
+  "personality": "legend who has not lost in eight years",
+  "emotion": "almost none, until the end",
+  "mix": {
+   "am_onyx": 0.5,
+   "bm_lewis": 0.5
+  },
+  "lang": "en-gb",
+  "speed_x": 0.86
+ },
+ "heike": {
+  "age": 45,
+  "lang_primary": "German",
+  "accent": "British English, northern German Moin",
+  "pitch": "mid female",
+  "texture": "warm, a bit brisk",
+  "speed": "brisk",
+  "vocab": "Moin, love, hm?",
+  "personality": "haulage dispatcher, motherly, stressed",
+  "emotion": "fond worry",
+  "mix": {
+   "af_sarah": 0.6,
+   "bf_lily": 0.4
+  },
+  "lang": "en-gb",
+  "speed_x": 1.04
+ },
+ "ole": {
+  "age": 35,
+  "lang_primary": "German",
+  "accent": "British English",
+  "pitch": "mid male",
+  "texture": "clear, calm",
+  "speed": "even",
+  "vocab": "P1, box, copy",
+  "personality": "race engineer, unflappable",
+  "emotion": "level; one burst of joy at a win",
+  "mix": {
+   "bm_daniel": 0.5,
+   "am_michael": 0.5
+  },
+  "lang": "en-gb",
+  "speed_x": 1.03
+ },
+ "you0": {
+  "age": 25,
+  "lang_primary": "English",
+  "accent": "American English",
+  "pitch": "low",
+  "texture": "warm",
+  "speed": "normal",
+  "vocab": "plain",
+  "personality": "the player",
+  "emotion": "determined",
+  "mix": {
+   "am_michael": 0.6,
+   "am_adam": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 1.0
+ },
+ "you1": {
+  "age": 22,
+  "lang_primary": "English",
+  "accent": "British English",
+  "pitch": "mid",
+  "texture": "light",
+  "speed": "normal",
+  "vocab": "plain",
+  "personality": "the player",
+  "emotion": "determined",
+  "mix": {
+   "bm_fable": 0.7,
+   "am_puck": 0.3
+  },
+  "lang": "en-gb",
+  "speed_x": 1.0
+ },
+ "you2": {
+  "age": 22,
+  "lang_primary": "English",
+  "accent": "American English",
+  "pitch": "high",
+  "texture": "clear",
+  "speed": "normal",
+  "vocab": "plain",
+  "personality": "the player",
+  "emotion": "determined",
+  "mix": {
+   "af_heart": 1.0
+  },
+  "lang": "en-us",
+  "speed_x": 1.0
+ },
+ "r_loud": {
+  "age": 22,
+  "lang_primary": "German",
+  "accent": "American English",
+  "pitch": "mid male",
+  "texture": "bright",
+  "speed": "fast",
+  "vocab": "man, yeah?, seriously",
+  "personality": "loudmouth",
+  "emotion": "big",
+  "mix": {
+   "am_liam": 0.5,
+   "am_puck": 0.5
+  },
+  "lang": "en-us",
+  "speed_x": 1.1
+ },
+ "r_quiet": {
+  "age": 35,
+  "lang_primary": "German",
+  "accent": "British English",
+  "pitch": "low male",
+  "texture": "soft, dark",
+  "speed": "slow",
+  "vocab": "very few words",
+  "personality": "quiet, unsettling",
+  "emotion": "flat",
+  "mix": {
+   "am_fenrir": 0.5,
+   "bm_lewis": 0.5
+  },
+  "lang": "en-gb",
+  "speed_x": 0.88
+ },
+ "r_easy": {
+  "age": 30,
+  "lang_primary": "German",
+  "accent": "relaxed British English",
+  "pitch": "mid male",
+  "texture": "easy, smiling",
+  "speed": "relaxed",
+  "vocab": "mate, eh, fair play",
+  "personality": "laid-back, amused",
+  "emotion": "laughs it off",
+  "mix": {
+   "bm_fable": 0.6,
+   "bm_george": 0.4
+  },
+  "lang": "en-gb",
+  "speed_x": 1.0
+ },
+ "r_sharp": {
+  "age": 28,
+  "lang_primary": "German",
+  "accent": "American English",
+  "pitch": "mid female",
+  "texture": "crisp",
+  "speed": "brisk",
+  "vocab": "cutting one-liners",
+  "personality": "confident, cutting",
+  "emotion": "cool contempt",
+  "mix": {
+   "af_nova": 0.6,
+   "af_jessica": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 1.02
+ },
+ "r_nervy": {
+  "age": 21,
+  "lang_primary": "German",
+  "accent": "American English",
+  "pitch": "high female",
+  "texture": "light, wobbly",
+  "speed": "fast",
+  "vocab": "um, okay okay",
+  "personality": "nervous, talks herself up",
+  "emotion": "panics, then delighted",
+  "mix": {
+   "af_sky": 0.6,
+   "af_river": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 1.12
+ },
+ "r_old": {
+  "age": 60,
+  "lang_primary": "German",
+  "accent": "British English",
+  "pitch": "low male",
+  "texture": "rough, slow",
+  "speed": "slow",
+  "vocab": "kid, son",
+  "personality": "gruff veteran",
+  "emotion": "grudging respect",
+  "mix": {
+   "bm_lewis": 0.7,
+   "am_adam": 0.3
+  },
+  "lang": "en-gb",
+  "speed_x": 0.9
+ }
+}

@@ -1,0 +1,2402 @@
+[
+ {
+  "vid": "you0",
+  "raw": "Hamburg. Two in the morning. And my engine just died.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Hamburg. Two in the morning. And my engine just died.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Hamburg. Two in the morning. And my engine just died.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "That engine sounds like a bag of spanners. You lost, kid?",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "I'm {name}. They said the real racing starts here.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "I'm {name}. They said the real racing starts here.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "I'm {name}. They said the real racing starts here.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "The real racing starts on the Autobahn after midnight. For most people it ends there too.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Tell you what. Score five thousand points out there tonight and I'll fix your car for free.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Not bad. Not good either. But not bad.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Your car's fixed. And somebody has been asking about you. Down at the meet.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "funke",
+  "raw": "So you're the new one, huh? Nice car. Your grandma lend it to you?",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Quarter mile. Right now.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Quarter mile. Right now.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Quarter mile. Right now.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "funke",
+  "raw": "Ha! The Nachtfalken don't lose to tourists. Watch the lights... if you can.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "funke",
+  "raw": "You jumped the light. You must've!",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Check the timer.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Check the timer.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Check the timer.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "funke",
+  "raw": "Fine. Fine! Tomorrow. And I'm bringing Krähe.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Funke says you're fast. Funke says a lot of things.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Landstraße, south of the city. Four kilometres, traffic, no rules. First one to the bridge.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Let's go.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Let's go.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Let's go.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Okay, {name}. The Nachtfalken owe you one.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "But be careful. You win round here... he notices.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Jo, who is \"he\"?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Jo, who is \"he\"?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Jo, who is \"he\"?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Der Schatten. Black car, no plates, nobody's ever seen his face. Hasn't lost a race in eight years.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "I raced him once. Kasseler Berge. He clipped my rear at two-sixty.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Lost my car that night. Nearly lost more than that.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "I want to race him, Jo. I'm serious.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "I want to race him, Jo. I'm serious.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "I want to race him, Jo. I'm serious.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Then you need a better engine. And friends. Engine first.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Dealer in Bremen owes me a crate of parts. Take the truck, bring 'em home in one piece.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Every box. Nobody's ever brought that truck back without a dent.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Right, the friends part. The Asphaltwölfe. Biggest crew in the west. Their boss goes by Viper.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "So you're Jo's new kid. The Wölfe want a look at you.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "The meet's somewhere on the A1. I lead, you follow. Lose me, you'll never find it.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "You kept up. Most people lose me at the first junction.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "Now let's see if you can lead.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "Highway battle. Rolling start. Get four hundred metres on me, and the Wölfe ride with you.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "And if I lose?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "And if I lose?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "And if I lose?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "Then you go home to Jo, and you stay there.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "Deal's a deal. When you go after the Schatten, the Wölfe will be on that road.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Thanks, Viper.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Thanks, Viper.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Thanks, Viper.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "viper",
+  "raw": "Don't thank me. Just don't lose.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Evening, {name}. Kommissar Adler, Autobahnpolizei.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "I know your car. I know your garage. And I know Jo.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "The Schatten's people are moving stolen cars down the A9. Help me take them off the road, and I forget your plates.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "And if I say no?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "And if I say no?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "And if I say no?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Then I remember them.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Five fewer. That's more than my whole team did this month.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Don't make me regret this, {name}.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Well, well, well. The one who works for the police now.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Kolonne 9 drives for the Schatten. And he doesn't like people who talk to Adler. At all.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Highway battle. I win, you leave Hamburg. Got it?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "nadel",
+  "raw": "This isn't over. He's gonna hear about this.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Somebody smashed my window last night. Left a black glove on the bench.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "That's his message.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "That's his message.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "That's his message.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Then we answer it. Just not on the Autobahn. He races mountain roads, and you can't drift.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "I know someone in the Black Forest.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Jo's student! She said you were fast. She didn't say you were tidy.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "The Schatten's races finish on a mountain pass. Straight-line speed won't save you there.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Show me some slides. Brake, turn in, and keep your foot on it.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Messy. But you've got the feel. You can't teach the feel.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Tomorrow you follow me. Close. Really close.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Tandem. Stay on my door the whole way. If you drop back, the run is worth nothing.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "How close is close?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "How close is close?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "How close is close?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Close enough to read my number plate in the smoke.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Okay. That was good. Like, actually good.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Someone was watching from the car park at the top. Silver hair. Dark glasses.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "So this is who Jo has been training. I am Blende. I drive for the Schatten.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "He does not race just anyone. Show me you belong on his road.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "The pass, at night. Score eight thousand and I will tell him you are worth his time.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "Hm. Better than Jo was.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Say that again and you will be the next one I beat.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Say that again and you will be the next one I beat.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Say that again and you will be the next one I beat.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "He will see you at the end of the Cannonball. Hamburg to Munich. Then the mountain.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "The Cannonball. Hamburg to Munich, against the clock, through the traffic.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Viper and the Wölfe will be on the A7. Adler has the police looking the other way. For one night.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Get to Munich in one piece, {name}. That's all I ask.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Eight years, Jo. Tonight it ends.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Eight years, Jo. Tonight it ends.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Eight years, Jo. Tonight it ends.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "You made it. He did not think you would.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "blende",
+  "raw": "He is waiting at the top of the pass. Alone.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Jo's student. She sends a child to do what she could not.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "She sent the driver who is going to beat you.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "She sent the driver who is going to beat you.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "She sent the driver who is going to beat you.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "schatten",
+  "raw": "If you win, you get her car back. The silver one. It is in my garage.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "schatten",
+  "raw": "If you lose, you never drive in Germany again.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Deal.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Deal.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Deal.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Eight years. Nobody got past me in eight years.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Tell Jo... tell her I am sorry about the Kasseler Berge.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "You did it. You actually did it.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "My silver car, back in my garage. I never thought I'd see it again.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Hamburg has a new name on the street now, {name}. Don't let it go to your head.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Same time tomorrow?",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Same time tomorrow?",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Same time tomorrow?",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Same time tomorrow.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Hi, I'm {name}.",
+  "mood": "smile",
+  "kind": "preview"
+ },
+ {
+  "vid": "you1",
+  "raw": "Hi, I'm {name}.",
+  "mood": "smile",
+  "kind": "preview"
+ },
+ {
+  "vid": "you2",
+  "raw": "Hi, I'm {name}.",
+  "mood": "smile",
+  "kind": "preview"
+ },
+ {
+  "vid": "jo",
+  "raw": "Right. Road's yours, {name}. Keep it clean.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Engine sounds happy tonight. Go on, use it.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Radio check... yeah, I've got you. Off you go.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Traffic's light. Don't waste it.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Ooh. That was close.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Ha! Through the gap. Again!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "You missed him by a coat of paint, kid.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Look at you go! Keep it going, keep it going!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "That's it. That's it! Don't lift now.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Mensch, the whole garage is watching this.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Ow. That's coming out of your pay.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Eyes up, {name}!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "I literally just fixed that bumper.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Okay... that's a lot of pieces. You alright?",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Right. I'll get the tow truck. Again.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Blue lights behind you. Lose them!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Polizei! Don't you dare stop.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "They've got your plates. Just drive!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "And... gone. Clean getaway.",
+  "mood": "smirk",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "They'll be looking for you tomorrow. Worth it, though.",
+  "mood": "smirk",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "They got you. I'll bring the money for the fine. Again.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Busted. Happens to the best of us, kid.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Smile for the camera.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Ha. That photo's gonna cost you.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "That's the target. Nice work.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "There's your number. Bring it home.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "New best! I knew you had it in you.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Last stretch! Everything you've got!",
+  "mood": "urgent",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Nearly there. Do not lift!",
+  "mood": "urgent",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "You're in front. Stay there.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Leading! Now keep it.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "He got past. Go and get him back!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Come on, you can take him.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Yes! That's how you do it!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Winner! Drinks are on me tonight.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Next time. Learn from it.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "jo",
+  "raw": "Not tonight, kid. We go again.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "All units. Speeders reported on the Autobahn. Go and get them.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Dispatch to {name}. Your sector's quiet. For now.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Patrol is live. Watch for the fast ones.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Careful, Kollege. You're meant to prevent accidents.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "That is not how we teach it at the academy.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "You just hit a civilian. That's a report. A long one.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Was that... strictly necessary?",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Officer down! Officer... no. You're fine. Get up.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Suspect is running. Pursue!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Lights on. Go, go!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "We lost them. Back on patrol.",
+  "mood": "smirk",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Suspect stopped. Good work.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "One more off the road. Gut gemacht.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Good shift. Even the Kommissariat is happy.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Shift complete. Good work.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "adler",
+  "raw": "Hand in the badge. We'll talk tomorrow.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Stay on my tail. Lose me, you lose the meet.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "I don't slow down. Keep up.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Green car. Follow it. Simple.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Hm. Not bad.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Watch the traffic. Not me.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Now you're showing off.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "You hit something. I heard it from here.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Clean lines. Clean.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "...And there goes Jo's kid. Into the barrier.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Where are you? Catch up.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "I can barely see your lights.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "You're losing me.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Meet's close. Stay with me.",
+  "mood": "urgent",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "You kept up. Respect.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Welcome to the meet.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "viper",
+  "raw": "Told you. Nobody keeps up.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Show me some angle. Big angle!",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Smoke on, music up. Let's go!",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Judges are watching. So am I, no pressure.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Yes yes yes! Link it, link it!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Oh, beautiful. That's the line!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Look at all that smoke!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Huge angle! The crowd's losing it!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "That was a ten. Okay... a nine.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "So much smoke, I can't even see you!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Ouch. Barriers aren't part of the line, babe.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Wall tap! There go the points.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Okay, that's not a drift. That's a crash.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "That score's good. Like, really good.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "New personal best! Party at the summit!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "You win! The pass is yours tonight.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "mika",
+  "raw": "Bit messy. Again!",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Moin, Heike here. Load's on, clock's running.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Spedition Nord to driver. Forty tonnes. Drive safe, hm?",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Customer's waiting. No pressure, love.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Was that the load? Please tell me that wasn't the load.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Drive it like it's your own truck!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Oh no. Oh, no no no. The insurance...",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Delivery's signed for. Next one's ready.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Customer's happy. Nice driving.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Speed cameras photograph trucks too, you know.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Why are the police behind my truck?!",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Best shift this week. Coffee's on me.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "Good shift. Go home, get some sleep.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "heike",
+  "raw": "We'll talk about this tomorrow.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Radio check. Tyres are warm. Go when the lights go out.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Box, box... no, kidding. Lights out soon.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Data looks good. Bring it home.",
+  "mood": "neutral",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Contact. Check the car.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Damage on the telemetry. Keep it going.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "P1. P1! Hold position.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "You're leading. Keep it tidy.",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Lost a place. Plenty of race left, stay calm.",
+  "mood": "angry",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Final lap. Give it everything.",
+  "mood": "urgent",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Get in there! Race win!",
+  "mood": "smile",
+  "kind": "radio"
+ },
+ {
+  "vid": "ole",
+  "raw": "Points are points. Good effort.",
+  "mood": "sad",
+  "kind": "radio"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "You brought that to a race? Seriously?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Hope you said goodbye to your rep, man.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Try and keep my tail lights in sight, yeah?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Bye bye!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "See you at the finish. Much later!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Lucky gap! Won't happen again!",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Hey! That's my line!",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Watch it! You nearly took my mirror!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "This is my finish line!",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Too easy. Way too easy.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Go home and practise, man.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Whatever. Rematch. Right now.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "My tyres were cold, okay?",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Jumped the light? Ha! Amateur!",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "...You sure about this?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Don't take it personally.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Let's just get it done.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Hm.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Goodbye.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Enjoy it.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "...Interesting.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Careful.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Not today.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "As expected.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "That's it, then.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "...Fine. You were faster.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Remember this. I will.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Patience. You don't have any.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Alright, alright. Let's have some fun, yeah?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "No hard feelings either way, mate.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Nice night for it, eh?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Ha, see you up there!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Oh, this is fun.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Oi! Nicely done.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Okay, okay, I see you.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Whoa, easy, easy!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Here we go, here we go!",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Good race, mate. Honestly.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Ha! Next round's on me.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Fair play. You earned that.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Ha, you got me. Good one.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Bit keen there, weren't you?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Cute car. Shame about the driver.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "I've beaten better than you with the handbrake on.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Don't cry when you lose. It's embarrassing.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Keep up, if you can.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Is your car even switched on?",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Don't get used to it.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Oh, you want to play? Fine.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Back off my bumper.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Mine. All mine.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Was that your best? Really?",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Told you.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Fine. You're fast. Happy now?",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Lucky. Remember that.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Jumped the light? Seriously?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Okay, okay. I can do this. I can totally do this.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Just, um... a clean race, yeah? No funny stuff.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Right. Deep breath. Let's go.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Wait, I'm winning? I'm winning!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Don't look back, don't look back...",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "No, no, no, no!",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Oh come on, seriously?",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Whoa, whoa, too close!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Almost, almost, almost!",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "I did it?! I actually did it!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Ha! Wow. Okay. Yes!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Ugh. Okay. Next time. Maybe.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "I knew it. I just knew it.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Hey, that's a jump start!",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "I was racing this road before you could walk, kid.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Let's see what the young ones have got.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Plenty of fast cars out here. Not many fast drivers.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Experience, kid.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Still got it.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Not bad, kid. Not bad.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Huh. You've got some legs.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Steady, son!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Now we find out.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Come back in ten years.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Some things you can't buy, kid.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Good. Somebody had to do it.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Well. Times change.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "r_old",
+  "raw": "Easy. The light's still red.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "You brought that to a race? Seriously?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Hope you said goodbye to your rep, man.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Try and keep my tail lights in sight, yeah?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Bye bye!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "See you at the finish. Much later!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Lucky gap! Won't happen again!",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Hey! That's my line!",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Watch it! You nearly took my mirror!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "This is my finish line!",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Too easy. Way too easy.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Go home and practise, man.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Whatever. Rematch. Right now.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "My tyres were cold, okay?",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "funke",
+  "raw": "Jumped the light? Ha! Amateur!",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Cute car. Shame about the driver.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "I've beaten better than you with the handbrake on.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Don't cry when you lose. It's embarrassing.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Keep up, if you can.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Is your car even switched on?",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Don't get used to it.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Oh, you want to play? Fine.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Back off my bumper.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Mine. All mine.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Was that your best? Really?",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Told you.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Fine. You're fast. Happy now?",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Lucky. Remember that.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Jumped the light? Seriously?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "...You sure about this?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Don't take it personally.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Let's just get it done.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Hm.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Goodbye.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Enjoy it.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "...Interesting.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Careful.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Not today.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "As expected.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "That's it, then.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "...Fine. You were faster.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Remember this. I will.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "viper",
+  "raw": "Patience. You don't have any.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Okay, okay. I can do this. I can totally do this.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Just, um... a clean race, yeah? No funny stuff.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Right. Deep breath. Let's go.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Wait, I'm winning? I'm winning!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Don't look back, don't look back...",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "No, no, no, no!",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Oh come on, seriously?",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Whoa, whoa, too close!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Almost, almost, almost!",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "I did it?! I actually did it!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Ha! Wow. Okay. Yes!",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Ugh. Okay. Next time. Maybe.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "I knew it. I just knew it.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "nadel",
+  "raw": "Hey, that's a jump start!",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Cute car. Shame about the driver.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "I've beaten better than you with the handbrake on.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Don't cry when you lose. It's embarrassing.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Keep up, if you can.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Is your car even switched on?",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Don't get used to it.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Oh, you want to play? Fine.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Back off my bumper.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Mine. All mine.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Was that your best? Really?",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Told you.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Fine. You're fast. Happy now?",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Lucky. Remember that.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "blende",
+  "raw": "Jumped the light? Seriously?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "...You sure about this?",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Don't take it personally.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Let's just get it done.",
+  "mood": "smirk",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Hm.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Goodbye.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Enjoy it.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "...Interesting.",
+  "mood": "angry",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Careful.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Not today.",
+  "mood": "urgent",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "As expected.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "That's it, then.",
+  "mood": "smile",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "...Fine. You were faster.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Remember this. I will.",
+  "mood": "sad",
+  "kind": "rival"
+ },
+ {
+  "vid": "schatten",
+  "raw": "Patience. You don't have any.",
+  "mood": "smirk",
+  "kind": "rival"
+ }
+]
