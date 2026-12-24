@@ -830,6 +830,7 @@ async function boot() {
   if (booted) { audio.resume(); return; } booted = true; if (settings.profile) ads.init(settings.profile.age);
   await audio.init(); applyAudioSettings(); audio.setEngine(veh.spec);
   audio.radio.hidden = settings.hidden;
+  audio.radio.env = () => ({ weather: sky.weather, night: sky.night });   // the presenters' weather report follows the sky
   audio.radio.onChange = (info) => { settings.station = audio.radio.station; save(); updateRadioUI(info); showRadioPop(); };
   await audio.radio.user.ready; audio.radio.setStation(Math.min(settings.station, STATIONS.length - 1));
 }

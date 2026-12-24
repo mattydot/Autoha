@@ -364,5 +364,77 @@
   },
   "lang": "en-gb",
   "speed_x": 0.9
+ },
+ "dj_kaz": {
+  "age": 27,
+  "lang_primary": "English",
+  "accent": "London street English (MLE)",
+  "pitch": "mid male",
+  "texture": "bright, smiling",
+  "speed": "bouncy but clear",
+  "vocab": "yeah, innit, big love",
+  "personality": "hype presenter of PULS, loves the music",
+  "emotion": "easy, warm, never shouty",
+  "mix": {
+   "am_echo": 0.6,
+   "bm_fable": 0.4
+  },
+  "lang": "en-gb",
+  "speed_x": 1.0,
+  "london": "mle"
+ },
+ "dj_bea": {
+  "age": 41,
+  "lang_primary": "English",
+  "accent": "relaxed British, nothing posh",
+  "pitch": "low-mid female",
+  "texture": "dry, warm, a bit smoky",
+  "speed": "unhurried",
+  "vocab": "right, then, proper",
+  "personality": "rock presenter, dry humour",
+  "emotion": "easy, warm, never shouty",
+  "mix": {
+   "bf_lily": 0.6,
+   "af_river": 0.4
+  },
+  "lang": "en-gb",
+  "speed_x": 0.95,
+  "london": "light"
+ },
+ "dj_sol": {
+  "age": 50,
+  "lang_primary": "English",
+  "accent": "relaxed British, nothing posh",
+  "pitch": "low male",
+  "texture": "deep, soft, close to the mic",
+  "speed": "slow, lots of air",
+  "vocab": "easy now, tonight",
+  "personality": "late-night presenter, calm, kind",
+  "emotion": "easy, warm, never shouty",
+  "mix": {
+   "am_onyx": 0.6,
+   "bm_george": 0.4
+  },
+  "lang": "en-gb",
+  "speed_x": 0.88,
+  "london": "light"
+ },
+ "dj_dee": {
+  "age": 24,
+  "lang_primary": "English",
+  "accent": "London street English (MLE)",
+  "pitch": "mid female",
+  "texture": "husky, laid-back",
+  "speed": "laid-back, rolling",
+  "vocab": "still, real talk, man's",
+  "personality": "beats presenter, cool, dry",
+  "emotion": "easy, warm, never shouty",
+  "mix": {
+   "af_jessica": 0.5,
+   "bf_emma": 0.5
+  },
+  "lang": "en-gb",
+  "speed_x": 0.96,
+  "london": "mle"
  }
 }

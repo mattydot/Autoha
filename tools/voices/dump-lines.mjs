@@ -2,6 +2,8 @@
 // node tools/voices/dump-lines.mjs > tools/voices/lines.json
 import { CHAPTERS } from '../../src/story.js';
 import { HOST_LINES, RIVAL_LINES, RIVAL_KIND, RIVAL_VOICE } from '../../src/comms.js';
+import { DJS, LINKS, TRAFFIC, WEATHER, songLine } from '../../src/radio-talk.js';
+import { SONGS } from '../../src/music.js';
 
 const out = [], seen = new Set();
 const add = (vid, raw, mood, kind) => { if (!/[a-zA-Z]/.test(raw)) return; const k = vid + '|' + raw; if (seen.has(k)) return; seen.add(k); out.push({ vid, raw, mood, kind }); };
@@ -17,4 +19,10 @@ for (const [host, lib] of Object.entries(HOST_LINES)) for (const [key, list] of 
 const rivalVids = Object.entries(RIVAL_VOICE).map(([kind, vid]) => [vid, kind]);
 for (const [key, kind] of Object.entries(RIVAL_KIND)) if (/^[a-z]+$/.test(key)) rivalVids.push([key, kind]);
 for (const [vid, kind] of rivalVids) for (const [key, list] of Object.entries(RIVAL_LINES[kind])) for (const raw of list) add(vid, raw, moodOf(key), 'rival');
+// radio presenters: links, a line naming each song on their station, traffic and weather sentences
+for (const [dj, d] of Object.entries(DJS)) {
+  for (const raw of LINKS[dj]) add(dj, raw, 'smile', 'dj');
+  for (const song of SONGS[d.station] || []) add(dj, songLine(dj, song), 'neutral', 'dj');
+  for (const raw of [...TRAFFIC.open[dj], ...TRAFFIC.items, ...TRAFFIC.close[dj], ...WEATHER.open[dj], ...Object.values(WEATHER.items).flat(), ...WEATHER.close[dj]]) add(dj, raw, 'neutral', 'dj');
+}
 console.log(JSON.stringify(out, null, 1));

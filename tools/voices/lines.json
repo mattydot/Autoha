@@ -2398,5 +2398,1061 @@
   "raw": "Patience. You don't have any.",
   "mood": "smirk",
   "kind": "rival"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "PULS, ninety-eight point six. Keep it locked, yeah.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That's a proper tune, that. Turn it up.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "If you're on the Autobahn right now, left lane, foot down. Safely, innit.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Big love to everyone driving through the night. Next one's for you.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Shout out to the lorry drivers, the real ones. Here we go.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "No adverts, no talking, just music. Well, a bit of talking.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Raving Energy, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Brain Dance, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Cipher, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Space Dimensions (Techno), by Matthew Pablo.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Thrust Sequence, by Matthew Pablo.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That was Night Prowler, by section31.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Quick one on the traffic.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Traffic now. Listen up.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "On the A7 near Kassel, a lorry has broken down on the hard shoulder. Watch out.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "The A9 towards Munich is slow around Ingolstadt. Roadworks, one lane only.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Speed checks reported on the A3 near Frankfurt. You've been warned.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "On the A1 near Bremen, everything's moving nicely. All clear.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "An accident on the A8 at Stuttgart has been cleared. Traffic's picking up again.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "There's debris on the A2 near Hanover, left lane. Take it easy.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Long queues at the Kassel junction on the A7. Give it twenty minutes extra.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "The A5 past Karlsruhe is clear both ways. Lovely.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Police are on the A9 near Nuremberg. Mind your speed.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "A slow convoy of lorries on the A7, heading north. Patience.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That's your traffic. Drive safe, yeah.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Stay sharp out there.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Weather now.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Clear skies out there. Sunglasses on, visor down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Blue sky and dry roads. Couldn't ask for more.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Clear and cold tonight, with stars all the way. Watch for frost.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "A clear night. Dry roads, good visibility.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Grey and cloudy, but it's staying dry for now.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Cloud cover all day. No rain expected yet.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Heavy cloud coming in. It could turn wet later.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Dull and grey out there. Lights on, maybe.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Rain across most of the country. Spray on the Autobahn, so keep your distance.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "It's wet out there. Braking distances double, remember.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Thunderstorms moving through. Heavy rain, strong winds. Slow down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Storm warning. If you can, take a break at the next services.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Thick fog in places. Fog lights on, and don't follow too close.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Visibility's down to a hundred metres in the fog. Take it slow.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Snow falling, and it's settling. Winter tyres, please.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "Snow on the roads tonight. Gentle on the throttle.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_kaz",
+  "raw": "That's the weather. Back to the tunes.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Vollgas Rock. Ninety-five point five. Guitars, no nonsense.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Right. That's how you open a set. Here's another.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "If your windows aren't down for this one, what are you doing?",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Bit of a slow one coming up. Only joking. It's not.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That one's been stuck in my head all week. Now it's in yours.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Keep your eyes on the road and your volume on eleven.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Metalmania, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Ready Aim Fire, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Hotrock, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Exhilarate, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Vilified, by Matthew Pablo.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That was Heart of Machine, by Alexandr Zhelanov.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Traffic, then.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Here's how the roads are looking.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "On the A7 near Kassel, a lorry has broken down on the hard shoulder. Watch out.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "The A9 towards Munich is slow around Ingolstadt. Roadworks, one lane only.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Speed checks reported on the A3 near Frankfurt. You've been warned.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "On the A1 near Bremen, everything's moving nicely. All clear.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "An accident on the A8 at Stuttgart has been cleared. Traffic's picking up again.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "There's debris on the A2 near Hanover, left lane. Take it easy.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Long queues at the Kassel junction on the A7. Give it twenty minutes extra.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "The A5 past Karlsruhe is clear both ways. Lovely.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Police are on the A9 near Nuremberg. Mind your speed.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "A slow convoy of lorries on the A7, heading north. Patience.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "That's the roads. Back to the music.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Mind how you go.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Quick look at the weather.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Clear skies out there. Sunglasses on, visor down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Blue sky and dry roads. Couldn't ask for more.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Clear and cold tonight, with stars all the way. Watch for frost.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "A clear night. Dry roads, good visibility.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Grey and cloudy, but it's staying dry for now.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Cloud cover all day. No rain expected yet.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Heavy cloud coming in. It could turn wet later.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Dull and grey out there. Lights on, maybe.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Rain across most of the country. Spray on the Autobahn, so keep your distance.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "It's wet out there. Braking distances double, remember.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Thunderstorms moving through. Heavy rain, strong winds. Slow down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Storm warning. If you can, take a break at the next services.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Thick fog in places. Fog lights on, and don't follow too close.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Visibility's down to a hundred metres in the fog. Take it slow.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Snow falling, and it's settling. Winter tyres, please.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Snow on the roads tonight. Gentle on the throttle.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_bea",
+  "raw": "Right. Music.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Nacht FM. Eighty-eight point four. It's late, and the road is yours.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Easy now. No rush tonight.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Lights on, music up, mind somewhere else. Perfect.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "If you're out there on your own, you're not. We're here.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Somewhere between two cities, nowhere to be. Here's the next one.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Breathe. Drive. Listen.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That was Midnight Drive, by congusbongus.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That was Synth Wave, by Pro Sensory.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That was Cold Night, by Kim Lightyear.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That was Maximum Overdrive, by Bogart VGM.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That was Future Travel, by Zodik.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That was Newer Wave, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "The roads, for those still out there.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "A word on the traffic.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "On the A7 near Kassel, a lorry has broken down on the hard shoulder. Watch out.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "The A9 towards Munich is slow around Ingolstadt. Roadworks, one lane only.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Speed checks reported on the A3 near Frankfurt. You've been warned.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "On the A1 near Bremen, everything's moving nicely. All clear.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "An accident on the A8 at Stuttgart has been cleared. Traffic's picking up again.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "There's debris on the A2 near Hanover, left lane. Take it easy.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Long queues at the Kassel junction on the A7. Give it twenty minutes extra.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "The A5 past Karlsruhe is clear both ways. Lovely.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Police are on the A9 near Nuremberg. Mind your speed.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "A slow convoy of lorries on the A7, heading north. Patience.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Go gently.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "That's all. Back to the night.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "The weather, tonight.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Clear skies out there. Sunglasses on, visor down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Blue sky and dry roads. Couldn't ask for more.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Clear and cold tonight, with stars all the way. Watch for frost.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "A clear night. Dry roads, good visibility.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Grey and cloudy, but it's staying dry for now.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Cloud cover all day. No rain expected yet.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Heavy cloud coming in. It could turn wet later.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Dull and grey out there. Lights on, maybe.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Rain across most of the country. Spray on the Autobahn, so keep your distance.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "It's wet out there. Braking distances double, remember.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Thunderstorms moving through. Heavy rain, strong winds. Slow down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Storm warning. If you can, take a break at the next services.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Thick fog in places. Fog lights on, and don't follow too close.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Visibility's down to a hundred metres in the fog. Take it slow.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Snow falling, and it's settling. Winter tyres, please.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Snow on the roads tonight. Gentle on the throttle.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_sol",
+  "raw": "Back to the music.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Drift FM, one-oh-seven point one. Low end, no limits.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Man's back with more. Don't touch that dial.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That bass, though. Your speakers alright?",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Sideways is a lifestyle, still. Next tune.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Big up the late night crews. This one's heavy.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Real talk, this next one slaps.",
+  "mood": "smile",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That was Club Diver, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That was Cut and Run, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That was Cephalopod, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That was Latin Industries, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That was Just Nasty, by Kevin MacLeod.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That was Wasteland Overdrive, by Matthew Pablo.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Traffic check, yeah.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Roads update, quick time.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "On the A7 near Kassel, a lorry has broken down on the hard shoulder. Watch out.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "The A9 towards Munich is slow around Ingolstadt. Roadworks, one lane only.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Speed checks reported on the A3 near Frankfurt. You've been warned.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "On the A1 near Bremen, everything's moving nicely. All clear.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "An accident on the A8 at Stuttgart has been cleared. Traffic's picking up again.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "There's debris on the A2 near Hanover, left lane. Take it easy.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Long queues at the Kassel junction on the A7. Give it twenty minutes extra.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "The A5 past Karlsruhe is clear both ways. Lovely.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Police are on the A9 near Nuremberg. Mind your speed.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "A slow convoy of lorries on the A7, heading north. Patience.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "That's it. Stay safe, still.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Easy on them roads.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Weather, real quick.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Clear skies out there. Sunglasses on, visor down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Blue sky and dry roads. Couldn't ask for more.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Clear and cold tonight, with stars all the way. Watch for frost.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "A clear night. Dry roads, good visibility.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Grey and cloudy, but it's staying dry for now.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Cloud cover all day. No rain expected yet.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Heavy cloud coming in. It could turn wet later.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Dull and grey out there. Lights on, maybe.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Rain across most of the country. Spray on the Autobahn, so keep your distance.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "It's wet out there. Braking distances double, remember.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Thunderstorms moving through. Heavy rain, strong winds. Slow down.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Storm warning. If you can, take a break at the next services.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Thick fog in places. Fog lights on, and don't follow too close.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Visibility's down to a hundred metres in the fog. Take it slow.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Snow falling, and it's settling. Winter tyres, please.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Snow on the roads tonight. Gentle on the throttle.",
+  "mood": "neutral",
+  "kind": "dj"
+ },
+ {
+  "vid": "dj_dee",
+  "raw": "Back to the beats.",
+  "mood": "neutral",
+  "kind": "dj"
  }
 ]

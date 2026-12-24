@@ -16,28 +16,23 @@ const CAROLS = {
     [2,6],[4,2],[5,4],[2,4], [4,6],[5,2],[7,4],[2,4], [4,2],[5,2],[7,4],[9,2],[11,2],[12,4], [11,4],[9,4],[7,8], [7,6],[5,2],[4,4],[2,4], [0,4],[2,4],[4,4],[0,4], [9,2],[9,2],[9,2],[9,2],[7,6],[5,2], [4,4],[2,4],[0,8]],
     ch: [0, 0, 7, 0, 0, 0, 7, 0, 7, 0, 0, 7, 0, 0, 5, 0], bells: true },
 };
+// Music stations play recorded songs (src/music.js), with a presenter between them (src/radio-talk.js).
+// tracks: [title, artist, file, licence]. WINTER FM still plays carols composed in code (public domain tunes).
+const songs = (id) => SONGS[id].map((x) => [x.t, x.a, x.f, x.l]);
 export const STATIONS = [
-  { id: 'sinfonia', name: 'SINFONIA', freq: '89.2', genre: 'Klassik · piano and strings', style: 'classical',
-    tracks: [['Sonate für die linke Spur', 'L. van Tacho', 88, { mode: 'major', acc: 'alberti' }], ['Autobahn-Walzer', 'J. Strauss-Kreuz', 156, { meter: 3, mode: 'major', acc: 'waltz' }],
-      ['Nocturne in a-Moll', 'F. Chopin-Spur', 64, { mode: 'minor', acc: 'arp' }], ['Präludium Kilometer Null', 'J. S. Bachstelze', 96, { mode: 'major', acc: 'arp' }],
-      ['Kleine Nachtfahrt-Musik', 'W. A. Motorzart', 112, { mode: 'major', acc: 'alberti' }], ['Elegie im Nebel', 'E. Grauschleier', 60, { mode: 'minor', acc: 'block' }]] },
-  { id: 'bunker', name: 'BUNKER', freq: '101.3', genre: 'Techno · straight from the cellar', style: 'techno',
-    tracks: [['Betonwelle', 'Schicht 3', 138], ['Stahlträger', 'K. Dröhn', 140], ['Nachtschicht', 'Schicht 3', 136], ['Unterführung', 'Maschinenraum', 142]] },
-  { id: 'rock', name: 'VOLLGAS ROCK', freq: '95.5', genre: 'Rock · guitars, no singer', style: 'rock',
-    tracks: [['Rote Laterne', 'Die Leitplanken', 140], ['Vollgas ins Nichts', 'Kurbelwelle', 152], ['Zündfunke', 'Die Leitplanken', 132], ['Stahl & Asphalt', 'Kolbenfresser', 146]] },
-  { id: 'sommer', name: 'SOMMER HITS', freq: '104.6', genre: 'Pop · summer dance beats', style: 'pop',
-    tracks: [['Sommer auf der A7', 'Lena Spur', 122], ['Cabrio', 'Die Blinker', 124], ['Sonnenbrille', 'Lena Spur', 120], ['Tankstellen-Liebe', 'MAXX Tempo', 126]] },
-  { id: 'nacht', name: 'NACHT FM', freq: '88.4', genre: 'Synth-pop · neon night drives', style: 'synthwave',
-    tracks: [['Leitplanke Lights', 'Autobahnkind', 104], ['Kilometer 303', 'Tachonadel', 110], ['Midnight Raststätte', 'Neon Kreuz', 98], ['Fernlicht', 'Autobahnkind', 108]] },
-  { id: 'kerosin', name: 'KEROSIN', freq: '98.6', genre: 'Electro-pop · crushed synths', style: 'electro',
-    tracks: [['Paraffin', 'Glass Teeth', 130], ['Static Halo', 'VHS Kathedrale', 126], ['Vollgas Violet', 'Glass Teeth', 134], ['Bleifrei', 'Kaltlicht', 128]] },
-  { id: 'drift', name: 'DRIFT FM', freq: '107.1', genre: 'Beats · phonk and 808s', style: 'phonk',
-    tracks: [['Kickdown', 'TÜV FAILED', 122], ['Drehzahlbegrenzer', 'NOKTURN', 128], ['Linke Spur', 'TÜV FAILED', 118], ['Ölwechsel', 'NOKTURN', 125]] },
+  { id: 'puls', name: 'PULS', freq: '98.6', genre: 'Electronic · dance, house, drum & bass', dj: 'dj_kaz', tracks: songs('puls') },
+  { id: 'rock', name: 'VOLLGAS ROCK', freq: '95.5', genre: 'Rock · loud guitars', dj: 'dj_bea', tracks: songs('rock') },
+  { id: 'nacht', name: 'NACHT FM', freq: '88.4', genre: 'Synthwave · neon night drives', dj: 'dj_sol', tracks: songs('nacht') },
+  { id: 'drift', name: 'DRIFT FM', freq: '107.1', genre: 'Beats · trap, phonk, bass', dj: 'dj_dee', tracks: songs('drift') },
   { id: 'user', name: 'MEINE MUSIK', freq: 'AUX', genre: 'Your own tracks', user: true, tracks: [] },
   { id: 'winter', name: 'WINTER FM', freq: '92.4', genre: 'Carols · traditional tunes, public domain', style: 'carols',
     tracks: [['Jingle Bells', 'J. Pierpont, 1857', 132, { song: 'jingle' }], ['Stille Nacht', 'F. X. Gruber, 1818', 84, { song: 'silent', meter: 3 }],
       ['We Wish You a Merry Christmas', 'Traditional', 150, { song: 'wish', meter: 3 }], ['Deck the Halls', 'Traditional (Welsh)', 120, { song: 'deck' }]] },
 ];
+
+import { SONGS } from './music.js';
+import { DJS, LINKS, TRAFFIC, WEATHER, songLine } from './radio-talk.js';
+import { voiceKey, hasClip } from './voicebank.js';
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], HMINOR = [0, 2, 3, 5, 7, 8, 11], PHRYG = [0, 1, 3, 5, 7, 8, 10];
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -84,7 +79,12 @@ export class Radio {
       if (!pan) { const d = ctx.createGain(); d.gain.value = 0.25; post.connect(d).connect(this.delay); }
       return inp;
     });
-    this.el = new Audio(); this.el.addEventListener('ended', () => this.next()); this.elSrc = ctx.createMediaElementSource(this.el); this.elSrc.connect(out);
+    this.el = new Audio(); this.el.preload = 'auto'; this.el.addEventListener('ended', () => this._ended()); this.elSrc = ctx.createMediaElementSource(this.el);
+    this.elGain = ctx.createGain(); this.elSrc.connect(this.elGain).connect(out);
+    // the presenter: a little brighter and more present than the music, a broadcast compressor on top
+    const tc = ctx.createDynamicsCompressor(); tc.threshold.value = -20; tc.ratio.value = 3; tc.attack.value = 0.005; tc.release.value = 0.25;
+    const thp = this._filter('highpass', 110); this.talkOut = ctx.createGain(); this.talkOut.gain.value = 1.15; this.talkOut.connect(thp).connect(tc).connect(out);
+    this.talkCache = new Map(); this.songsSince = 0; this.env = () => ({ weather: 'clear', night: 0 });
     this._timer = setInterval(() => this._tick(), 25);
   }
 
@@ -105,16 +105,55 @@ export class Radio {
   stop() { this.setStation(-1); }
   /** called after the player removes a track; skips it if it is the one playing */
   refresh() { if (this.station >= 0 && !this.playable(this.station).includes(this.track)) this.next(); else if (this.onChange) this.onChange(this.info); }
-  _start() {
-    this.el.pause(); this.song = null;
+  _start(keepTalk = false) {
+    this.el.pause(); this.song = null; if (!keepTalk) this._talkStop();
+    this.elGain.gain.cancelScheduledValues(this.ctx.currentTime); this.elGain.gain.setValueAtTime(this._talking ? 0.32 : 1, this.ctx.currentTime);
     const t = this.ctx.currentTime; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(1, t);
     if (this.station >= 0 && this.track >= 0) { const s = STATIONS[this.station];
       if (s.user) { const tr = this.user.list[this.track]; if (tr) { if (this._url) URL.revokeObjectURL(this._url); this._url = URL.createObjectURL(tr.blob); this.el.src = this._url; this.el.play().catch(() => {}); } }
+      else if (s.dj) { const tr = s.tracks[this.track]; if (tr) { this.el.src = 'assets/music/' + tr[2]; this.el.play().catch(() => {}); } }
       else if (s.tracks[this.track]) { this.song = this._compose(s, this.track); this.step = 0; this.nextTime = t + 0.12;
         // even out loudness between stations (measured)
         this.bus.gain.setTargetAtTime(1.5 * ({ carols: 2.2, classical: 2.6, techno: 0.5, rock: 1.0, pop: 1.4, synthwave: 0.4, electro: 0.7, phonk: 1.2 }[s.style] || 1), t, 0.05); } }
     if (this.onChange) this.onChange(this.info);
   }
+
+  /* ---- the presenter ---- */
+  // a song has finished: on a music station the presenter may talk over the start of the next one
+  _ended() {
+    const s = STATIONS[this.station], prev = s && s.tracks[this.track];
+    if (!s || !s.dj) { this.next(); return; }
+    const dj = s.dj, n = ++this.songsSince, say = [], pick = (a) => a[(Math.random() * a.length) | 0];
+    if (n % 4 === 0) {          // traffic: two items, never the same twice in a row
+      const items = TRAFFIC.items.filter((x) => x !== this._lastItem), a = pick(items), b = pick(items.filter((x) => x !== a)); this._lastItem = b;
+      say.push(pick(TRAFFIC.open[dj]), a, b, pick(TRAFFIC.close[dj]));
+    } else if (n % 4 === 2) {   // weather, from what the sky is actually doing
+      const e = this.env(), w = e.weather === 'clear' ? (e.night > 0.5 ? 'clear_night' : 'clear_day') : e.weather, list = WEATHER.items[w] || WEATHER.items.cloudy;
+      say.push(pick(WEATHER.open[dj]), pick(list), pick(WEATHER.close[dj]));
+    } else if (Math.random() < 0.6) {
+      if (prev && Math.random() < 0.6) say.push(songLine(dj, { t: prev[0], a: prev[1] }));
+      say.push(pick(LINKS[dj]));
+    }
+    const lines = say.filter((r) => hasClip(dj, r));
+    this.next();                                   // the next song starts first (starting a song stops any talk)
+    if (lines.length) this._talk(dj, lines);
+  }
+  async _clip(dj, raw) {
+    const key = voiceKey(dj, raw); if (this.talkCache.has(key)) return this.talkCache.get(key);
+    const p = fetch(`assets/voice/${key}.ogg`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => this.ctx.decodeAudioData(b));
+    this.talkCache.set(key, p); if (this.talkCache.size > 24) this.talkCache.delete(this.talkCache.keys().next().value); p.catch(() => this.talkCache.delete(key)); return p;
+  }
+  // lines one after another, the music ducked under them, then back up over a second
+  async _talk(dj, lines) {
+    const tok = {}; this._tok = tok; this._talking = true; const g = this.elGain.gain, c = this.ctx;
+    g.cancelScheduledValues(c.currentTime); g.setTargetAtTime(0.32, c.currentTime, 0.15);
+    let bufs; try { bufs = await Promise.all(lines.map((r) => this._clip(dj, r))); } catch { bufs = []; }
+    let t = Math.max(c.currentTime + 0.35, c.currentTime);
+    if (this._tok !== tok) return;
+    this._srcs = bufs.map((b) => { const s = c.createBufferSource(); s.buffer = b; s.connect(this.talkOut); s.start(t); t += b.duration + 0.18; return s; });
+    this._talkEnd = setTimeout(() => { if (this._tok !== tok) return; this._talking = false; g.cancelScheduledValues(c.currentTime); g.setTargetAtTime(1, c.currentTime, 0.4); }, (t - c.currentTime) * 1000);
+  }
+  _talkStop() { this._tok = null; this._talking = false; clearTimeout(this._talkEnd); for (const s of this._srcs || []) { try { s.stop(); } catch { /* already over */ } } this._srcs = null; }
 
   /* ---- composition ---- */
   _compose(st, ti) {

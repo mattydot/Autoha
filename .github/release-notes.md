@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.29.0**
+
+- **A real radio**: four stations now play real songs (electronic, rock, synthwave, beats): 24 full-length tracks by Kevin MacLeod, Matthew Pablo, Alexandr Zhelanov and others. All are licensed for use in games (CC0 or CC-BY with credit), so there's nothing to get sued over. Songs play on rotation.
+- **Radio presenters**: every station has its own presenter who talks between songs, names the song that just played, and reads traffic reports (real Autobahn routes) and weather reports that match the weather in your game. The music dips under their voice, like real radio.
+- **Voices with a London accent**: the street racers, your driver and the rivals now talk London street style (MLE), a bit slower and calmer. Police and formal characters stay formal.
+- **Faster on phones and tablets, graphics kept**: Low and Medium now use a shorter draw distance hidden by a soft haze, instead of a blurry picture. Distant cars and trees are simplified, and Low is sharp again with the glow kept. When the game struggles, it shortens the draw distance before it lowers the picture quality. On Low this roughly halves the drawing work on the Autobahn.
+- **The high-pitched tone is gone**: it came from the old built-in music (pure high notes ringing through phone speakers). That music is replaced, and menu and effect sounds are softer and lower.
+
 **New in 1.28.0**
 
 - **Real voices**: every line in the story and on the radio is now a recording made with a neural voice model, instead of your phone's robot voice. Every character has their own voice, accent, pace and way of talking (Jo is dry and gruff, Funke loud and cocky, Viper calm and quiet, Mika bubbly, Adler formal and tired...). German words like Polizei, Krähe and München are said the German way. Street rivals are now six kinds of people (loud, quiet, laid-back, sharp, nervous, old-school), each with their own voice and lines.
