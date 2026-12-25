@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.32.0: brand-new voice engine**
+
+- **Much more natural voices**: every line is re-recorded with Chatterbox, an open-source speech model built for expressive, human-sounding delivery. Timing, breaths and emphasis come from the model itself, not hand-made rules, so the robotic feel is gone.
+- **Acting with feeling**: angry and urgent lines are acted much harder, sad lines are softer.
+- **A little faster** than 1.31, but never rushed: the pace is capped so nobody gabbles.
+- **No whine**: a faint 6 kHz tone from the new engine is filtered out of every clip, and odd takes were automatically re-recorded.
+- **Same cast, same accents**: each character keeps their own voice and German street accent, now consistent across story, radio and race reactions.
+
 **New in 1.31.0: the voices, polished**
 
 - **Slower**: every character speaks about 15% slower than in 1.30, and lines with several sentences now take a real breath between them.

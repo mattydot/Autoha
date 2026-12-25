@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Record every spoken line with Chatterbox (Resemble AI, MIT licence): an expressive open-source speech model.
-Usage: python cb_voices.py [--only vid,vid] [--force] [--refs]
+Usage: python cb_voices.py [--only vid,vid] [--keys k1,k2] [--force] [--refs]
 Each character's voice comes from a short reference clip in refs/<vid>.ogg (made with --refs from that character's
 synthetic Kokoro recordings, so no real person's voice is copied). Same file names as make_voices.py, so the game
 needs no changes. Mood sets how much the model acts: more for angry and urgent lines, less for sad ones."""
@@ -39,7 +39,7 @@ def make_refs(lines, only):
 
 def main():
     only = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
-    force = '--force' in sys.argv; cap = int(sys.argv[sys.argv.index('--max') + 1]) if '--max' in sys.argv else 0; per = {}
+    force = '--force' in sys.argv; keys_only = set(sys.argv[sys.argv.index('--keys') + 1].split(',')) if '--keys' in sys.argv else None; cap = int(sys.argv[sys.argv.index('--max') + 1]) if '--max' in sys.argv else 0; per = {}
     lines = json.load(open(os.path.join(HERE, 'lines.json')))
     if '--refs' in sys.argv: make_refs(lines, only); return
     from chatterbox.tts import ChatterboxTTS
@@ -48,6 +48,7 @@ def main():
     for ln in lines:
         vid, raw = ln['vid'], ln['raw']; kk = key(vid, raw); keys.append(kk)
         if only and vid not in only: continue
+        if keys_only and kk not in keys_only: continue
         if cap and len(raw.split()) < 5: continue
         if cap and per.get(vid, 0) >= cap: continue
         per[vid] = per.get(vid, 0) + 1
@@ -59,17 +60,27 @@ def main():
         ex, cfg = MOOD.get(ln.get('mood') or 'neutral', MOOD['neutral'])
         text = spoken(raw)
         if ln.get('mood') in ('angry', 'urgent'): text = re.sub(r'(?<!\.)\.(?=\s|$)', '!', text)
-        torch.manual_seed(int(kk, 36) % 2**31)
-        with torch.inference_mode(): a = m.generate(text, exaggeration=ex, cfg_weight=cfg).squeeze().numpy().astype(np.float32)
-        nz = np.where(np.abs(a) > 0.01 * (np.max(np.abs(a)) or 1))[0]
-        if len(nz): a = a[max(0, nz[0] - 480):nz[-1] + 1200]
+        # short lines sometimes come out with words skipped (too fast) or stray sounds (too slow): retake with
+        # another seed, up to four takes, and keep the one whose pace is nearest a natural 2.5 words a second
+        words = len(text.split()); best = None
+        for take in range(4):
+            torch.manual_seed((int(kk, 36) + 7919 * take) % 2**31)
+            with torch.inference_mode(): a = m.generate(text, exaggeration=ex, cfg_weight=cfg).squeeze().numpy().astype(np.float32)
+            nz = np.where(np.abs(a) > 0.01 * (np.max(np.abs(a)) or 1))[0]
+            if len(nz): a = a[max(0, nz[0] - 480):nz[-1] + 1200]
+            rate = words / max(0.1, len(a) / m.sr)
+            err = abs(np.log(rate / 2.5))
+            if best is None or err < best[0]: best = (err, a)
+            if words < 3 or 1.4 <= rate <= 3.4: break
+        a = best[1]
         rms = float(np.sqrt(np.mean(a ** 2))) or 1e-6           # same loudness rules as make_voices.py
         a *= min(10 ** (-20 / 20) / rms, 0.89 / (float(np.max(np.abs(a))) or 1e-6))
         a = np.concatenate([np.zeros(1440, np.float32), a, np.zeros(2880, np.float32)])
         with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tf: sf.write(tf.name, a, m.sr)
-        # pace: the model talks quickly; anything over PACE words a second is stretched (pitch kept) by up to 15 %
+        # pace: anything over PACE words a second is slowed (pitch kept) by up to 15 %
         tempo = max(0.85, min(1.0, PACE / (len(text.split()) / (len(a) / m.sr - 0.18))))
-        flt = (f'rubberband=tempo={tempo:.3f}:transients=smooth:formant=preserved,' if tempo < 0.995 else '') + 'lowpass=f=7500:p=2'
+        # the model's vocoder leaves a faint line at 6 kHz (a quarter of its sample rate): notch it out, twice
+        flt = (f'atempo={tempo:.3f},' if tempo < 0.995 else '') + 'bandreject=f=6000:width_type=q:w=6,bandreject=f=6000:width_type=q:w=6,lowpass=f=7500:p=2'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tf.name, '-ac', '1', '-af', flt, '-c:a', 'libopus', '-b:a', '40k', '-application', 'audio', dst], check=True)
         os.unlink(tf.name); made += 1
         print(f'{made:4d} {time.time() - t0:7.0f}s {vid:9s} {kk:8s} {text}', flush=True)
