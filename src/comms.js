@@ -15,14 +15,14 @@ export const RADIO_CAST = {
 // What each host says. Written to be spoken: contractions, half sentences, each person's own words.
 // Jo: Hamburg mechanic in her fifties, dry and gruff, soft underneath. Adler: a tired, formal police
 // commissioner. Viper: calm, few words. Mika: a drift MC who never sits still. Heike: a brisk, motherly
-// dispatcher. Ole: an unflappable race engineer. {name} only at the start or end of a line (the recorded
-// voice leaves it out; the subtitle keeps it).
+// dispatcher. Ole: an unflappable race engineer. No player names in spoken lines:
+// the recordings can't say yours, so the subtitle never shows a name the voice doesn't say.
 const LINES = {
   jo: {
-    start: ["Right. Road's yours, {name}. Keep it clean.", "Engine sounds happy tonight. Go on, use it.", "Radio check... yeah, I've got you. Off you go.", "Traffic's light. Don't waste it."],
+    start: ["Right. Road's yours. Keep it clean.", "Engine sounds happy tonight. Go on, use it.", "Radio check... yeah, I've got you. Off you go.", "Traffic's light. Don't waste it."],
     near: ["Ooh. That was close.", "Ha! Through the gap. Again!", "You missed him by a coat of paint, kid."],
     combo: ["Look at you go! Keep it going, keep it going!", "That's it. That's it! Don't lift now.", "Mensch, the whole garage is watching this."],
-    crash: ["Ow. That's coming out of your pay.", "Eyes up, {name}!", "I literally just fixed that bumper."],
+    crash: ["Ow. That's coming out of your pay.", "Eyes up!", "I literally just fixed that bumper."],
     wreck: ["Okay... that's a lot of pieces. You alright?", "Right. I'll get the tow truck. Again."],
     police: ["Blue lights behind you. Lose them!", "Polizei! Don't you dare stop.", "They've got your plates. Just drive!"],
     escaped: ["And... gone. Clean getaway.", "They'll be looking for you tomorrow. Worth it, though."],
@@ -37,7 +37,7 @@ const LINES = {
     lose: ["Next time. Learn from it.", "Not tonight, kid. We go again."],
   },
   adler: {
-    start: ["All units. Speeders reported on the Autobahn. Go and get them.", "Dispatch to {name}. Your sector's quiet. For now.", "Patrol is live. Watch for the fast ones."],
+    start: ["All units. Speeders reported on the Autobahn. Go and get them.", "Dispatch to patrol. Your sector's quiet. For now.", "Patrol is live. Watch for the fast ones."],
     near: ["Careful, Kollege. You're meant to prevent accidents."],
     combo: ["That is not how we teach it at the academy."],
     crash: ["You just hit a civilian. That's a report. A long one.", "Was that... strictly necessary?"],
@@ -90,11 +90,11 @@ const LINES = {
 //  sharp: confident woman, cutting · nervy: talks fast, half sure of herself · old: gruff veteran, seen it all
 export const RIVAL_LINES = {
   loud: {
-    intro: ["You brought that to a race? Nah, bruv. Seriously?", "Hope you said bye to your rep, fam.", "Try and keep my tail lights in sight, yeah?"],
-    lead: ["Bye bye!", "See you at the finish. Much later!"], lost: ["Lucky gap, that! Won't happen again!", "Hey! That's my line!"],
+    intro: ["You brought that to a race? Alter. Seriously?", "Say goodbye to your Ehre, Digga.", "Try and keep my tail lights in sight, yeah?"],
+    lead: ["Bye bye!", "See you at the finish. Much later!"], lost: ["Lucky gap! Won't happen again, Digga!", "Hey! That's my line!"],
     near: ["Watch it! You nearly took my mirror!"], final: ["This is my finish line!"],
-    win: ["Too easy, innit. Way too easy.", "Go home and practise, bruv."], lose: ["Whatever, fam. Rematch. Right now.", "My tyres were cold, innit."],
-    red: ["Jumped the light? Allow it, man. Amateur!"],
+    win: ["Too easy, Digga. Way too easy.", "Go home and practise, Junge."], lose: ["Whatever, Bruder. Rematch. Right now.", "My tyres were cold, Alter. Ehrlich."],
+    red: ["Jumped the light? Ey, Junge. Amateur!"],
   },
   quiet: {
     intro: ["...You sure about this?", "Don't take it personally.", "Let's just get it done."],
@@ -104,11 +104,11 @@ export const RIVAL_LINES = {
     red: ["Patience. You don't have any."],
   },
   easy: {
-    intro: ["Alright, alright. Let's have some fun, yeah?", "No hard feelings either way, you know.", "Nice night for it, still."],
-    lead: ["Ha, see you up there!", "Oh, this is fun."], lost: ["Oi! Nicely done.", "Okay, okay, I see you."],
+    intro: ["Alright, alright. Let's have some fun, yeah?", "No hard feelings either way, you know.", "Nice night for it, Bruder."],
+    lead: ["Ha, see you up there!", "Oh, this is fun."], lost: ["Ey! Krass. Nicely done.", "Okay, okay, I see you."],
     near: ["Whoa, easy, easy!"], final: ["Here we go, here we go!"],
-    win: ["Good race, bro. Real talk.", "Ha! Next round's on me."], lose: ["Fair play. You earned that.", "Ha, you got me. Good one."],
-    red: ["Bit keen there, innit?"],
+    win: ["Good race, Digga. Real talk.", "Ha! Next round's on me."], lose: ["Fair play. You earned that.", "Ha, you got me. Good one."],
+    red: ["Bit keen there, Alter?"],
   },
   sharp: {
     intro: ["Cute car. Shame about the driver.", "I've beaten better than you with the handbrake on.", "Don't cry when you lose. It's embarrassing."],

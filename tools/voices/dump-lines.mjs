@@ -12,7 +12,7 @@ for (const ch of CHAPTERS) for (const st of ch.steps) for (const sc of [...(st.i
   if (who === 'you') for (const v of [0, 1, 2]) add('you' + v, raw, mood, 'story'); else add(who, raw, mood, 'story');
 }
 // the profile screen's voice preview
-for (const v of [0, 1, 2]) add('you' + v, "Hi, I'm {name}.", 'smile', 'preview');
+for (const v of [0, 1, 2]) add('you' + v, "Yeah, that's me. This is how I sound.", 'smile', 'preview');
 const moodOf = (key) => ({ combo: 'smile', near: 'smile', drift: 'smile', target: 'smile', record: 'smile', win: 'smile', escaped: 'smirk', crash: 'angry', wreck: 'sad', lose: 'sad', far: 'angry', busted: 'sad', police: 'angry', lead: 'smile', lost: 'angry', final: 'urgent', intro: 'smirk', red: 'smirk' }[key] || 'neutral');
 for (const [host, lib] of Object.entries(HOST_LINES)) for (const [key, list] of Object.entries(lib)) for (const raw of list) add(host, raw, moodOf(key), 'radio');
 // generic rivals, and cast members who can turn up as rivals, each with their kind's lines

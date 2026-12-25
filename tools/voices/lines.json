@@ -25,19 +25,19 @@
  },
  {
   "vid": "you0",
-  "raw": "I'm {name}. They said the real racing starts here.",
+  "raw": "I'm the new one. They said the real racing starts here.",
   "mood": "neutral",
   "kind": "story"
  },
  {
   "vid": "you1",
-  "raw": "I'm {name}. They said the real racing starts here.",
+  "raw": "I'm the new one. They said the real racing starts here.",
   "mood": "neutral",
   "kind": "story"
  },
  {
   "vid": "you2",
-  "raw": "I'm {name}. They said the real racing starts here.",
+  "raw": "I'm the new one. They said the real racing starts here.",
   "mood": "neutral",
   "kind": "story"
  },
@@ -67,7 +67,7 @@
  },
  {
   "vid": "funke",
-  "raw": "So you're the new one, yeah? Nice car. Your nan lend it you?",
+  "raw": "So you're the new one, Digga? Nice car. Your mum lend it to you?",
   "mood": "smirk",
   "kind": "story"
  },
@@ -97,7 +97,7 @@
  },
  {
   "vid": "funke",
-  "raw": "You jumped the light, bruv. You must've!",
+  "raw": "You jumped the light, Bruder. You must've!",
   "mood": "angry",
   "kind": "story"
  },
@@ -157,7 +157,7 @@
  },
  {
   "vid": "krahe",
-  "raw": "Okay, {name}. The Nachtfalken owe you one.",
+  "raw": "Okay, new one. The Nachtfalken owe you one.",
   "mood": "smile",
   "kind": "story"
  },
@@ -331,7 +331,7 @@
  },
  {
   "vid": "adler",
-  "raw": "Evening, {name}. Kommissar Adler, Autobahnpolizei.",
+  "raw": "Evening. Kommissar Adler, Autobahnpolizei.",
   "mood": "neutral",
   "kind": "story"
  },
@@ -379,7 +379,7 @@
  },
  {
   "vid": "adler",
-  "raw": "Don't make me regret this, {name}.",
+  "raw": "Don't make me regret this.",
   "mood": "neutral",
   "kind": "story"
  },
@@ -577,7 +577,7 @@
  },
  {
   "vid": "jo",
-  "raw": "Get to Munich in one piece, {name}. That's all I ask.",
+  "raw": "Get to Munich in one piece. That's all I ask.",
   "mood": "sad",
   "kind": "story"
  },
@@ -691,7 +691,7 @@
  },
  {
   "vid": "jo",
-  "raw": "Hamburg has a new name on the street now, {name}. Don't let it go to your head.",
+  "raw": "Hamburg has a new name on the street now. Yours. Don't let it go to your head.",
   "mood": "smirk",
   "kind": "story"
  },
@@ -721,25 +721,25 @@
  },
  {
   "vid": "you0",
-  "raw": "Hi, I'm {name}.",
+  "raw": "Yeah, that's me. This is how I sound.",
   "mood": "smile",
   "kind": "preview"
  },
  {
   "vid": "you1",
-  "raw": "Hi, I'm {name}.",
+  "raw": "Yeah, that's me. This is how I sound.",
   "mood": "smile",
   "kind": "preview"
  },
  {
   "vid": "you2",
-  "raw": "Hi, I'm {name}.",
+  "raw": "Yeah, that's me. This is how I sound.",
   "mood": "smile",
   "kind": "preview"
  },
  {
   "vid": "jo",
-  "raw": "Right. Road's yours, {name}. Keep it clean.",
+  "raw": "Right. Road's yours. Keep it clean.",
   "mood": "neutral",
   "kind": "radio"
  },
@@ -805,7 +805,7 @@
  },
  {
   "vid": "jo",
-  "raw": "Eyes up, {name}!",
+  "raw": "Eyes up!",
   "mood": "angry",
   "kind": "radio"
  },
@@ -967,7 +967,7 @@
  },
  {
   "vid": "adler",
-  "raw": "Dispatch to {name}. Your sector's quiet. For now.",
+  "raw": "Dispatch to patrol. Your sector's quiet. For now.",
   "mood": "neutral",
   "kind": "radio"
  },
@@ -1393,13 +1393,13 @@
  },
  {
   "vid": "r_loud",
-  "raw": "You brought that to a race? Nah, bruv. Seriously?",
+  "raw": "You brought that to a race? Alter. Seriously?",
   "mood": "smirk",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Hope you said bye to your rep, fam.",
+  "raw": "Say goodbye to your Ehre, Digga.",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1423,7 +1423,7 @@
  },
  {
   "vid": "r_loud",
-  "raw": "Lucky gap, that! Won't happen again!",
+  "raw": "Lucky gap! Won't happen again, Digga!",
   "mood": "angry",
   "kind": "rival"
  },
@@ -1447,31 +1447,31 @@
  },
  {
   "vid": "r_loud",
-  "raw": "Too easy, innit. Way too easy.",
+  "raw": "Too easy, Digga. Way too easy.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Go home and practise, bruv.",
+  "raw": "Go home and practise, Junge.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Whatever, fam. Rematch. Right now.",
+  "raw": "Whatever, Bruder. Rematch. Right now.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "My tyres were cold, innit.",
+  "raw": "My tyres were cold, Alter. Ehrlich.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "r_loud",
-  "raw": "Jumped the light? Allow it, man. Amateur!",
+  "raw": "Jumped the light? Ey, Junge. Amateur!",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1573,7 +1573,7 @@
  },
  {
   "vid": "r_easy",
-  "raw": "Nice night for it, still.",
+  "raw": "Nice night for it, Bruder.",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1591,7 +1591,7 @@
  },
  {
   "vid": "r_easy",
-  "raw": "Oi! Nicely done.",
+  "raw": "Ey! Krass. Nicely done.",
   "mood": "angry",
   "kind": "rival"
  },
@@ -1615,7 +1615,7 @@
  },
  {
   "vid": "r_easy",
-  "raw": "Good race, bro. Real talk.",
+  "raw": "Good race, Digga. Real talk.",
   "mood": "smile",
   "kind": "rival"
  },
@@ -1639,7 +1639,7 @@
  },
  {
   "vid": "r_easy",
-  "raw": "Bit keen there, innit?",
+  "raw": "Bit keen there, Alter?",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1897,13 +1897,13 @@
  },
  {
   "vid": "funke",
-  "raw": "You brought that to a race? Nah, bruv. Seriously?",
+  "raw": "You brought that to a race? Alter. Seriously?",
   "mood": "smirk",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Hope you said bye to your rep, fam.",
+  "raw": "Say goodbye to your Ehre, Digga.",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -1927,7 +1927,7 @@
  },
  {
   "vid": "funke",
-  "raw": "Lucky gap, that! Won't happen again!",
+  "raw": "Lucky gap! Won't happen again, Digga!",
   "mood": "angry",
   "kind": "rival"
  },
@@ -1951,31 +1951,31 @@
  },
  {
   "vid": "funke",
-  "raw": "Too easy, innit. Way too easy.",
+  "raw": "Too easy, Digga. Way too easy.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Go home and practise, bruv.",
+  "raw": "Go home and practise, Junge.",
   "mood": "smile",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Whatever, fam. Rematch. Right now.",
+  "raw": "Whatever, Bruder. Rematch. Right now.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "My tyres were cold, innit.",
+  "raw": "My tyres were cold, Alter. Ehrlich.",
   "mood": "sad",
   "kind": "rival"
  },
  {
   "vid": "funke",
-  "raw": "Jumped the light? Allow it, man. Amateur!",
+  "raw": "Jumped the light? Ey, Junge. Amateur!",
   "mood": "smirk",
   "kind": "rival"
  },
@@ -2413,7 +2413,7 @@
  },
  {
   "vid": "dj_kaz",
-  "raw": "If you're on the Autobahn right now, left lane, foot down. Safely, innit.",
+  "raw": "If you're on the Autobahn right now, left lane, foot down. Safely, Digga.",
   "mood": "smile",
   "kind": "dj"
  },

@@ -1,5 +1,12 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.31.0: the voices, polished**
+
+- **Slower**: every character speaks about 15% slower than in 1.30, and lines with several sentences now take a real breath between them.
+- **More intonation**: each sentence is now recorded on its own, so it gets its own natural rise and fall instead of flattening out over a long take. Angry and urgent lines are delivered with more punch. The flattest-sounding voice was dropped, and most characters now move their pitch noticeably more.
+- **German street accent instead of British**: the cast speaks English with a German accent ("ze", "vee", hard endings) on an American base, so nothing sounds British any more. The street racers use German slang like Digga, Bruder, Alter, Junge, Ehre and krass, pronounced the German way. Police and the race engineer have a lighter accent.
+- **No more names the voice doesn't say**: lines no longer show your name in the subtitle when the recording can't say it. Every spoken line now matches its subtitle.
+
 **New in 1.30.0**
 
 - **Sound no longer dies**: the whine followed by silence until a restart is fixed. Every sound channel now goes through a safety guard that silences broken samples instead of letting them lock everything up, and anything left stuck resets itself within about a second. If the phone takes the audio away (a call, a notification, Bluetooth), the game asks for it back straight away, and again on your next touch.

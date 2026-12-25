@@ -1768,7 +1768,7 @@ function renderProfile() {
   }
   $('pf-face').innerHTML = avatarSVG(pfDraft.look, { mood: 'smile' });
 }
-function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') { boot(); const vi = pfDraft.look.voice ?? 1; cut.voice.say(`Hi, I'm ${pfDraft.name || 'the new driver'}.`, { pitch: [0.8, 1, 1.2][vi], rate: 1, k: 5, vid: 'you' + vi, raw: "Hi, I'm {name}." }, true); } }
+function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') { boot(); const vi = pfDraft.look.voice ?? 1; cut.voice.say("Yeah, that's me. This is how I sound.", { pitch: [0.8, 1, 1.2][vi], rate: 1, k: 5, vid: 'you' + vi, raw: "Hi, I'm {name}." }, true); } }
 const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 $('pf-name').addEventListener('input', (e) => { pfDraft.name = cleanName(e.target.value); });
 // the age: a − / + selector (hold to run, swipe across the number for big steps); unset until you pick, starting from 16

@@ -3,7 +3,7 @@
  "jo": {
   "age": 55,
   "lang_primary": "German (speaks English with the crew)",
-  "accent": "British-leaning English, a northern German port-city bluntness; relaxed, nothing posh: dropped t's, -in for -ing",
+  "accent": 1,
   "pitch": "low-mid female",
   "texture": "slightly husky, worn",
   "speed": "unhurried, dry pauses",
@@ -11,15 +11,17 @@
   "personality": "gruff, warm underneath, been burned before",
   "emotion": "understated; worry shows as quiet",
   "mix": {
-   "bf_emma": 0.55
+   "af_sarah": 0.7,
+   "af_heart": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 0.86
+  "lang": "en-us",
+  "speed_x": 0.84,
+  "accent_note": "light German accent"
  },
  "funke": {
   "age": 20,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "mid-high male",
   "texture": "bright, a bit nasal",
   "speed": "fast, talks over himself",
@@ -31,12 +33,13 @@
    "am_echo": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.97
+  "speed_x": 0.84,
+  "accent_note": "German accent"
  },
  "krahe": {
   "age": 30,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "low female",
   "texture": "breathy, close",
   "speed": "measured",
@@ -44,16 +47,17 @@
   "personality": "cool crew leader, amused",
   "emotion": "controlled, dry",
   "mix": {
-   "af_nicole": 0.5,
-   "af_aoede": 0.5
+   "af_kore": 0.6,
+   "af_bella": 0.4
   },
   "lang": "en-us",
-  "speed_x": 0.87
+  "speed_x": 0.78,
+  "accent_note": "German accent"
  },
  "viper": {
   "age": 38,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "low male",
   "texture": "gravelly, quiet",
   "speed": "slow, few words",
@@ -61,16 +65,16 @@
   "personality": "calm, intimidating, fair",
   "emotion": "barely moves; respect shows as one word",
   "mix": {
-   "am_fenrir": 0.6,
-   "am_onyx": 0.4
+   "am_fenrir": 1.0
   },
   "lang": "en-us",
-  "speed_x": 0.85
+  "speed_x": 0.8,
+  "accent_note": "German accent"
  },
  "adler": {
   "age": 55,
   "lang_primary": "German",
-  "accent": "careful, formal British English",
+  "accent": 1,
   "pitch": "mid-low male",
   "texture": "clear, slightly tired",
   "speed": "measured",
@@ -78,16 +82,17 @@
   "personality": "tired police commissioner, dry irony",
   "emotion": "deadpan",
   "mix": {
-   "bm_george": 0.7,
-   "bm_daniel": 0.3
+   "am_michael": 0.7,
+   "am_onyx": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 0.86
+  "lang": "en-us",
+  "speed_x": 0.82,
+  "accent_note": "light German accent"
  },
  "nadel": {
   "age": 28,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "mid male",
   "texture": "thin, tense",
   "speed": "quick, clipped",
@@ -95,16 +100,17 @@
   "personality": "nervy enforcer, threatening because he is scared",
   "emotion": "edgy, hurried",
   "mix": {
-   "am_liam": 0.6,
-   "am_puck": 0.4
+   "am_liam": 0.7,
+   "am_michael": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.97
+  "speed_x": 0.88,
+  "accent_note": "German accent"
  },
  "mika": {
   "age": 25,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "mid-high female",
   "texture": "bright, smiling",
   "speed": "quick, bouncy",
@@ -116,12 +122,13 @@
    "af_heart": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.97
+  "speed_x": 0.84,
+  "accent_note": "German accent"
  },
  "blende": {
   "age": 40,
   "lang_primary": "German",
-  "accent": "precise British English, slightly formal",
+  "accent": 1,
   "pitch": "low-mid female",
   "texture": "smooth, cold",
   "speed": "slow, exact",
@@ -129,16 +136,17 @@
   "personality": "Der Schatten's lieutenant, unreadable",
   "emotion": "flat; contempt as a pause",
   "mix": {
-   "af_alloy": 0.6,
-   "af_kore": 0.4
+   "af_aoede": 0.7,
+   "af_heart": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.85
+  "speed_x": 0.78,
+  "accent_note": "light German accent"
  },
  "schatten": {
   "age": 50,
   "lang_primary": "German",
-  "accent": "formal British English",
+  "accent": 2,
   "pitch": "low male",
   "texture": "dark, quiet",
   "speed": "very slow",
@@ -146,15 +154,17 @@
   "personality": "legend who has not lost in eight years",
   "emotion": "almost none, until the end",
   "mix": {
-   "am_onyx": 0.5
+   "am_onyx": 0.7,
+   "am_fenrir": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.85
+  "speed_x": 0.78,
+  "accent_note": "German accent"
  },
  "heike": {
   "age": 45,
   "lang_primary": "German",
-  "accent": "British English, northern German Moin; relaxed, nothing posh: dropped t's, -in for -ing",
+  "accent": 1,
   "pitch": "mid female",
   "texture": "warm, a bit brisk",
   "speed": "brisk",
@@ -162,15 +172,17 @@
   "personality": "haulage dispatcher, motherly, stressed",
   "emotion": "fond worry",
   "mix": {
-   "af_sarah": 0.6
+   "af_kore": 0.7,
+   "af_sarah": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.96
+  "speed_x": 0.86,
+  "accent_note": "light German accent"
  },
  "ole": {
   "age": 35,
   "lang_primary": "German",
-  "accent": "British English; relaxed, nothing posh: dropped t's, -in for -ing",
+  "accent": 1,
   "pitch": "mid male",
   "texture": "clear, calm",
   "speed": "even",
@@ -178,15 +190,17 @@
   "personality": "race engineer, unflappable",
   "emotion": "level; one burst of joy at a win",
   "mix": {
-   "bm_daniel": 0.5
+   "am_eric": 0.7,
+   "am_michael": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 0.95
+  "lang": "en-us",
+  "speed_x": 0.84,
+  "accent_note": "light German accent"
  },
  "you0": {
   "age": 25,
   "lang_primary": "English",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 1,
   "pitch": "low",
   "texture": "warm",
   "speed": "normal",
@@ -194,16 +208,16 @@
   "personality": "the player",
   "emotion": "determined",
   "mix": {
-   "am_michael": 0.6,
-   "am_adam": 0.4
+   "am_michael": 1.0
   },
   "lang": "en-us",
-  "speed_x": 0.92
+  "speed_x": 0.8,
+  "accent_note": "light German accent"
  },
  "you1": {
   "age": 22,
   "lang_primary": "English",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 1,
   "pitch": "mid",
   "texture": "light",
   "speed": "normal",
@@ -211,15 +225,17 @@
   "personality": "the player",
   "emotion": "determined",
   "mix": {
-   "bm_fable": 0.7
+   "am_fenrir": 0.6,
+   "am_echo": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.92
+  "lang": "en-us",
+  "speed_x": 0.76,
+  "accent_note": "light German accent"
  },
  "you2": {
   "age": 22,
   "lang_primary": "English",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 1,
   "pitch": "high",
   "texture": "clear",
   "speed": "normal",
@@ -230,12 +246,13 @@
    "af_heart": 1.0
   },
   "lang": "en-us",
-  "speed_x": 0.92
+  "speed_x": 0.8,
+  "accent_note": "light German accent"
  },
  "r_loud": {
   "age": 22,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "mid male",
   "texture": "bright",
   "speed": "fast",
@@ -243,16 +260,17 @@
   "personality": "loudmouth",
   "emotion": "big",
   "mix": {
-   "am_liam": 0.5,
-   "am_puck": 0.5
+   "am_liam": 0.6,
+   "am_eric": 0.4
   },
   "lang": "en-us",
-  "speed_x": 0.97
+  "speed_x": 0.88,
+  "accent_note": "German accent"
  },
  "r_quiet": {
   "age": 35,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "low male",
   "texture": "soft, dark",
   "speed": "slow",
@@ -260,15 +278,17 @@
   "personality": "quiet, unsettling",
   "emotion": "flat",
   "mix": {
-   "am_fenrir": 0.5
+   "am_fenrir": 0.7,
+   "am_onyx": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.85
+  "speed_x": 0.8,
+  "accent_note": "German accent"
  },
  "r_easy": {
   "age": 30,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "mid male",
   "texture": "easy, smiling",
   "speed": "relaxed",
@@ -276,16 +296,17 @@
   "personality": "laid-back, amused",
   "emotion": "laughs it off",
   "mix": {
-   "bm_fable": 0.6,
-   "bm_george": 0.4
+   "am_eric": 0.6,
+   "am_michael": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.92
+  "lang": "en-us",
+  "speed_x": 0.8,
+  "accent_note": "German accent"
  },
  "r_sharp": {
   "age": 28,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "mid female",
   "texture": "crisp",
   "speed": "brisk",
@@ -293,16 +314,17 @@
   "personality": "confident, cutting",
   "emotion": "cool contempt",
   "mix": {
-   "af_nova": 0.6,
-   "af_jessica": 0.4
+   "af_aoede": 0.7,
+   "af_bella": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.94
+  "speed_x": 0.78,
+  "accent_note": "German accent"
  },
  "r_nervy": {
   "age": 21,
   "lang_primary": "German",
-  "accent": "London street English (MLE): th as f/d, dropped t's, long flat vowels; relaxed, unhurried",
+  "accent": 2,
   "pitch": "high female",
   "texture": "light, wobbly",
   "speed": "fast",
@@ -310,16 +332,17 @@
   "personality": "nervous, talks herself up",
   "emotion": "panics, then delighted",
   "mix": {
-   "af_sky": 0.6,
-   "af_river": 0.4
+   "af_sky": 0.7,
+   "af_heart": 0.3
   },
   "lang": "en-us",
-  "speed_x": 0.97
+  "speed_x": 0.88,
+  "accent_note": "German accent"
  },
  "r_old": {
   "age": 60,
   "lang_primary": "German",
-  "accent": "British English",
+  "accent": 1,
   "pitch": "low male",
   "texture": "rough, slow",
   "speed": "slow",
@@ -327,15 +350,17 @@
   "personality": "gruff veteran",
   "emotion": "grudging respect",
   "mix": {
-   "bm_lewis": 0.7
+   "am_michael": 0.6,
+   "am_fenrir": 0.4
   },
-  "lang": "en-gb",
-  "speed_x": 0.85
+  "lang": "en-us",
+  "speed_x": 0.8,
+  "accent_note": "light German accent"
  },
  "dj_kaz": {
   "age": 27,
   "lang_primary": "English",
-  "accent": "London street English (MLE)",
+  "accent": 2,
   "pitch": "mid male",
   "texture": "bright, smiling",
   "speed": "bouncy but clear",
@@ -343,16 +368,17 @@
   "personality": "hype presenter of PULS, loves the music",
   "emotion": "easy, warm, never shouty",
   "mix": {
-   "am_puck": 0.7,
-   "am_echo": 0.3
+   "am_echo": 0.5,
+   "am_eric": 0.5
   },
   "lang": "en-us",
-  "speed_x": 0.92
+  "speed_x": 0.88,
+  "accent_note": "German accent"
  },
  "dj_bea": {
   "age": 41,
   "lang_primary": "English",
-  "accent": "relaxed British, nothing posh",
+  "accent": 1,
   "pitch": "low-mid female",
   "texture": "dry, warm, a bit smoky",
   "speed": "unhurried",
@@ -360,16 +386,17 @@
   "personality": "rock presenter, dry humour",
   "emotion": "easy, warm, never shouty",
   "mix": {
-   "bf_isabella": 0.6,
-   "bf_lily": 0.4
+   "af_alloy": 0.7,
+   "af_kore": 0.3
   },
-  "lang": "en-gb",
-  "speed_x": 0.89
+  "lang": "en-us",
+  "speed_x": 0.85,
+  "accent_note": "light German accent"
  },
  "dj_sol": {
   "age": 50,
   "lang_primary": "English",
-  "accent": "relaxed British, nothing posh",
+  "accent": 1,
   "pitch": "low male",
   "texture": "deep, soft, close to the mic",
   "speed": "slow, lots of air",
@@ -381,12 +408,13 @@
    "am_fenrir": 0.4
   },
   "lang": "en-us",
-  "speed_x": 0.85
+  "speed_x": 0.8,
+  "accent_note": "light German accent"
  },
  "dj_dee": {
   "age": 24,
   "lang_primary": "English",
-  "accent": "London street English (MLE)",
+  "accent": 2,
   "pitch": "mid female",
   "texture": "husky, laid-back",
   "speed": "laid-back, rolling",
@@ -395,9 +423,10 @@
   "emotion": "easy, warm, never shouty",
   "mix": {
    "af_jessica": 0.6,
-   "af_river": 0.4
+   "af_bella": 0.4
   },
   "lang": "en-us",
-  "speed_x": 0.89
+  "speed_x": 0.86,
+  "accent_note": "German accent"
  }
 }

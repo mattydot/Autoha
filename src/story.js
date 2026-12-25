@@ -33,7 +33,7 @@ export const CHAPTERS = [
         { bg: 'docks', mood: 'night', left: 'you', lines: [L('you', 'Hamburg. Two in the morning. And my engine just died.', 'sad')] },
         { bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
           L('jo', 'That engine sounds like a bag of spanners. You lost, kid?', 'smirk'),
-          L('you', "I'm {name}. They said the real racing starts here.", 'neutral'),
+          L('you', "I'm the new one. They said the real racing starts here.", 'neutral'),
           L('jo', 'The real racing starts on the Autobahn after midnight. For most people it ends there too.', 'neutral'),
           L('jo', "Tell you what. Score five thousand points out there tonight and I'll fix your car for free.", 'smile'),
         ] },
@@ -44,12 +44,12 @@ export const CHAPTERS = [
       ] }] },
     { id: 'n2', street: 'drag', rival: { name: 'Funke', crew: 'NACHTFALKEN' }, pay: 1500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'funke', right: 'you', lines: [
-        L('funke', "So you're the new one, yeah? Nice car. Your nan lend it you?", 'smirk'),
+        L('funke', "So you're the new one, Digga? Nice car. Your mum lend it to you?", 'smirk'),
         L('you', 'Quarter mile. Right now.', 'angry'),
         L('funke', "Ha! The Nachtfalken don't lose to tourists. Watch the lights... if you can.", 'angry'),
       ] }],
       outro: [{ bg: 'meet', mood: 'night', left: 'funke', right: 'you', lines: [
-        L('funke', "You jumped the light, bruv. You must've!", 'angry'),
+        L('funke', "You jumped the light, Bruder. You must've!", 'angry'),
         L('you', 'Check the timer.', 'smirk'),
         L('funke', "Fine. Fine! Tomorrow. And I'm bringing Krähe.", 'sad'),
       ] }] },
@@ -61,7 +61,7 @@ export const CHAPTERS = [
       ] }],
       outro: [
         { bg: 'meet', mood: 'night', left: 'krahe', right: 'you', lines: [
-          L('krahe', 'Okay, {name}. The Nachtfalken owe you one.', 'smile'),
+          L('krahe', 'Okay, new one. The Nachtfalken owe you one.', 'smile'),
           L('krahe', "But be careful. You win round here... he notices.", 'neutral'),
         ] },
         { bg: 'docks', mood: 'tense', left: 'jo', right: 'you', lines: [
@@ -107,7 +107,7 @@ export const CHAPTERS = [
   { title: 'Heat', sub: 'The police know your plates', bg: 'police', steps: [
     { id: 'n7', ev: 'l', goal: 3000, pay: 2000,
       intro: [{ bg: 'police', mood: 'tense', left: 'adler', right: 'you', lines: [
-        L('adler', 'Evening, {name}. Kommissar Adler, Autobahnpolizei.', 'neutral'),
+        L('adler', 'Evening. Kommissar Adler, Autobahnpolizei.', 'neutral'),
         L('adler', 'I know your car. I know your garage. And I know Jo.', 'smirk'),
         L('adler', "The Schatten's people are moving stolen cars down the A9. Help me take them off the road, and I forget your plates.", 'neutral'),
         L('you', 'And if I say no?', 'angry'),
@@ -115,7 +115,7 @@ export const CHAPTERS = [
       ] }],
       outro: [{ bg: 'police', mood: 'night', left: 'adler', right: 'you', lines: [
         L('adler', "Five fewer. That's more than my whole team did this month.", 'smile'),
-        L('adler', "Don't make me regret this, {name}.", 'neutral'),
+        L('adler', "Don't make me regret this.", 'neutral'),
       ] }] },
     { id: 'n8', street: 'battle', rival: { name: 'Nadel', crew: 'KOLONNE 9' }, pay: 2500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'nadel', right: 'you', lines: [
@@ -172,7 +172,7 @@ export const CHAPTERS = [
         { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
           L('jo', 'The Cannonball. Hamburg to Munich, against the clock, through the traffic.', 'neutral'),
           L('jo', 'Viper and the Wölfe will be on the A7. Adler has the police looking the other way. For one night.', 'smile'),
-          L('jo', "Get to Munich in one piece, {name}. That's all I ask.", 'sad'),
+          L('jo', "Get to Munich in one piece. That's all I ask.", 'sad'),
         ] },
         { bg: 'autobahn', mood: 'boss', left: 'you', lines: [L('you', 'Eight years, Jo. Tonight it ends.', 'angry')] },
       ],
@@ -199,7 +199,7 @@ export const CHAPTERS = [
         { bg: 'garage', mood: 'win', left: 'jo', right: 'you', lines: [
           L('jo', 'You did it. You actually did it.', 'smile'),
           L('jo', "My silver car, back in my garage. I never thought I'd see it again.", 'smile'),
-          L('jo', "Hamburg has a new name on the street now, {name}. Don't let it go to your head.", 'smirk'),
+          L('jo', "Hamburg has a new name on the street now. Yours. Don't let it go to your head.", 'smirk'),
           L('you', 'Same time tomorrow?', 'smile'),
           L('jo', 'Same time tomorrow.', 'smile'),
         ] },

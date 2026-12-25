@@ -11,7 +11,7 @@ export const DJS = {
 
 // between two songs: a link, sometimes naming the song that just finished
 export const LINKS = {
-  dj_kaz: ["PULS, ninety-eight point six. Keep it locked, yeah.", "That's a proper tune, that. Turn it up.", "If you're on the Autobahn right now, left lane, foot down. Safely, innit.",
+  dj_kaz: ["PULS, ninety-eight point six. Keep it locked, yeah.", "That's a proper tune, that. Turn it up.", "If you're on the Autobahn right now, left lane, foot down. Safely, Digga.",
     "Big love to everyone driving through the night. Next one's for you.", "Shout out to the lorry drivers, the real ones. Here we go.", "No adverts, no talking, just music. Well, a bit of talking.", "Sing along if you know the words. Nobody can hear you in there."],
   dj_bea: ["Vollgas Rock. Ninety-five point five. Guitars, no nonsense.", "Right. That's how you open a set. Here's another.", "If your windows aren't down for this one, what are you doing?",
     "Bit of a slow one coming up. Only joking. It's not.", "That one's been stuck in my head all week. Now it's in yours.", "Keep your eyes on the road and your volume on eleven.", "Josh Woodward on Vollgas Rock. That voice, honestly."],
