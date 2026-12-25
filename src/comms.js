@@ -161,7 +161,7 @@ export class Comms {
     el.innerHTML = '<i class="face"></i><div><b></b><p></p></div><span class="rx"></span>'; document.body.appendChild(el);
   }
   /** who talks in this run: host id (with its person), and the street rival (optional) */
-  setup(hostId, host, rival) { this.host = hostId; this.people = { host: host && { ...host, voice: { ...host.voice, vid: hostId } }, rival }; this.q.length = 0; this.stop(); this.gap = 0; this.quiet = false; this.lastKey = {}; }
+  setup(hostId, host, rival) { this.host = hostId; this.people = { host: host && { ...host, voice: { ...host.voice, vid: hostId } }, rival }; this.q.length = 0; this.stop(); this.gap = 0; this.wait = 0; this.quiet = false; this.lastKey = {}; }
   stop() { this.cur = null; this.el.classList.remove('on'); this.voice?.stop(); }
   _fill(t, ctx = {}) { return t.replace(/\{name\}/g, this.you().name).replace(/\{crew\}/g, ctx.crew || 'crew').replace(/\{rival\}/g, ctx.rival || ''); }
   /** something happened: the host (or the rival, with who: 'rival') may say something about it */
@@ -170,15 +170,22 @@ export class Comms {
     if (!person || !lib) return false;
     const list = lib[key]; if (!list?.length) return false;
     const prio = opts.prio ?? (['start', 'intro', 'win', 'lose', 'final', 'wreck', 'police', 'busted'].includes(key) ? 2 : 1);
-    if (prio < 2 && (this.gap > 0 || this.cur)) return false;   // busy: small talk is dropped
+    if (prio < 2 && (this.gap > 0 || this.cur || this.q.length || this.audio?.radio?._talking)) return false;   // busy: small talk is dropped
     let i = Math.floor(Math.random() * list.length); const lk = who + key; if (list.length > 1 && i === this.lastKey[lk]) i = (i + 1) % list.length; this.lastKey[lk] = i;
     this.say(person, this._fill(list[i]), opts.mood || moodFor(key, who), prio, list[i]);
     return true;
   }
+  // Nobody is ever cut off: an important line goes to the front of the queue and waits for the current line to
+  // finish, and the race radio and the music presenters take turns (neither starts while the other talks).
   say(person, text, mood = 'neutral', prio = 1, raw = text) {
-    if (prio >= 2 && this.cur && this.cur.prio < 2) this.stop();
-    if (this.cur) { if (this.q.length < 2) this.q.push({ person, text, mood, prio, raw }); return; }
-    this._show({ person, text, mood, prio, raw });
+    const m = { person, text, mood, prio, raw, at: performance.now() }, R = this.audio?.radio;
+    if (R && !R.busy) R.busy = () => !!this.cur || this.q.length > 0;
+    if (this.cur || this.q.length || R?._talking) {
+      if (prio >= 2) { this.q = this.q.filter((x) => x.prio >= 2); this.q.unshift(m); this.q.length = Math.min(this.q.length, 2); }
+      else if (this.q.length < 2) this.q.push(m);
+      return;
+    }
+    this._show(m);
   }
   _show(m) {
     this.cur = m; this.t = 0; this.minT = 1.6 + m.text.length * 0.045; this.spoken = null;
@@ -194,12 +201,17 @@ export class Comms {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(f).connect(g).connect(A.sfxGain); o.start(t); o.stop(t + 0.1);
   }
   update(dt) {
-    this.gap = Math.max(0, this.gap - dt);
-    if (!this.cur) return; this.t += dt;
+    this.gap = Math.max(0, this.gap - dt); this.wait = Math.max(0, (this.wait || 0) - dt);
+    if (!this.cur) {
+      // next queued line once the air is clear; small talk that waited too long is stale and dropped
+      const now = performance.now(); this.q = this.q.filter((x) => x.prio >= 2 || now - x.at < 6000);
+      if (this.q.length && this.wait <= 0 && !this.audio?.radio?._talking) this._show(this.q.shift());
+      return;
+    }
+    this.t += dt;
     if (this.spoken && this.t > 0.5) this.el.classList.remove('talk');
-    if (this.t > this.minT && (this.spoken || this.t > this.minT + 6)) {
-      this.el.classList.remove('on', 'talk'); this.cur = null; this.gap = 3.5;
-      const n = this.q.shift(); if (n) setTimeout(() => { if (!this.cur) this._show(n); }, 350);
+    if (this.t > this.minT && (this.spoken || this.t > this.minT + 12)) {
+      this.el.classList.remove('on', 'talk'); this.cur = null; this.gap = 3.5; this.wait = 0.35;
     }
   }
 }

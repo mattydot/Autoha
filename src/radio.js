@@ -136,7 +136,7 @@ export class Radio {
     }
     const lines = say.filter((r) => hasClip(dj, r));
     this.next();                                   // the next song starts first (starting a song stops any talk)
-    if (lines.length) this._talk(dj, lines);
+    if (lines.length && !this.busy?.()) this._talk(dj, lines);   // the race radio has the air: the presenter keeps quiet
   }
   async _clip(dj, raw) {
     const key = voiceKey(dj, raw); if (this.talkCache.has(key)) return this.talkCache.get(key);

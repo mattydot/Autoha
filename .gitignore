@@ -9,3 +9,4 @@ android/.gradle/
 android/local.properties
 *.keystore
 *.jks
+voice-samples/
