@@ -26,8 +26,8 @@ export const CREWS = [
 ];
 const DRIVERS = ['Schatten', 'Funke', 'Viper', 'Der Lange', 'Nadel', 'Rakete', 'Mücke', 'Kobra', 'Glatteis', 'Zündung', 'Kurve', 'Nebel', 'Wespe', 'Turbo-Tom', 'Kiesel', 'Blende'];
 const RIVAL_CARS = ['m3', 'rs6', 'kay', 'gt3', 'm5b', 'xm', 'gtb', 'r6'];
-/** how good the rivals are at this rep level (0.78 at the start, about 0.98 for a legend) */
-export const rivalSkill = (lvl) => 0.79 + lvl * 0.032;
+/** how good the rivals are at this rep level (0.85 at the start, just over 1 for a legend) */
+export const rivalSkill = (lvl) => 0.85 + lvl * 0.028;
 /** a crew to race tonight, with drivers */
 export function lineUp(n, lvl) {
   const crew = pick(CREWS), names = [...DRIVERS].sort(() => Math.random() - 0.5);
@@ -47,7 +47,7 @@ export class StreetSprint {
       const mesh = factory.create(r.car); mesh.userData.paint?.color.setHex(r.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh);
       const [dd, side] = slots[k] || [-16 - k * 8, k % 2 ? 1 : -1];
       return { info: r, mesh, r: 0, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
-        vmax: (230 + r.skill * 70) / KMH, launch: rand(0.15, 0.45), done: false, t: 0, wantLat: side * this.lane, bump: 0 };
+        vmax: (240 + r.skill * 75) / KMH, launch: rand(0.08, 0.3), done: false, t: 0, wantLat: side * this.lane, bump: 0 };
     });
     this._veh = veh;
   }
@@ -76,9 +76,9 @@ export class StreetSprint {
       const him = b.d - this.d0;
       // corner speed from the bends ahead
       let k = 0; for (let q = 0; q <= 100; q += 6) k = Math.max(k, Math.abs(P.K[C._idx(b.d + q)]));
-      let vt = Math.min(b.vmax, Math.sqrt(19.5 * b.info.skill / Math.max(k, 1e-4)));
-      // a little rubber band so it stays a race, more for the back markers
-      vt *= 1 + clamp((me - him) / 220, -0.1, 0.09);
+      let vt = Math.min(b.vmax, Math.sqrt(21.5 * b.info.skill / Math.max(k, 1e-4)));
+      // a little rubber band so it stays a race: the ones behind push harder, a leader hardly waits
+      vt *= 1 + clamp((me - him) / 200, -0.04, 0.12);
       if (this.time < b.launch) vt = 0;
       // traffic: a slower car ahead in my lane means overtake if the other lane is clear for long enough, else
       // sit behind it; back over once there is room in front of the car just passed, or when someone is coming
@@ -107,7 +107,7 @@ export class StreetSprint {
       for (const o of this.cars) if (o !== b && Math.abs(o.d - b.d) < 7 && Math.abs(o.lat - target) < 2) { if (o.d > b.d) { target = o.lat > 0 ? -LN : LN; vt = Math.min(vt, o.v + 0.5); } }
       // the player
       { const pd = here - b.d, pl = C.loc.lat; if (pd > 0 && pd < 9 && Math.abs(pl - target) < 2) { if (onc > 120 || pl < 0) target = pl > 0 ? -LN : LN; else vt = Math.min(vt, veh.speed); } }
-      const acc = clamp(vt - b.v, -10 * dt, (4.5 + 3.5 * b.info.skill) * (b.v < 25 ? 1.2 : b.v < 45 ? 0.9 : 0.55) * dt);
+      const acc = clamp(vt - b.v, -10 * dt, (5 + 4 * b.info.skill) * (b.v < 25 ? 1.2 : b.v < 45 ? 0.9 : 0.55) * dt);
       b.brake = acc < -2 * dt; b.v = Math.max(0, b.v + acc); b.d += b.v * dt;
       const lv0 = b.lat; b.lat += clamp(target - b.lat, -3.2 * dt, 3.2 * dt); b.latV = (b.lat - lv0) / Math.max(dt, 1e-4);
       // ran into a traffic car: a big slowdown (it is not his race)
@@ -144,7 +144,7 @@ export class HighwayBattle {
   start(player, rival, vmax) {
     const T = this.T, pl = LANES.reduce((b, l, i) => (Math.abs(l - player.x) < Math.abs(LANES[b] - player.x) ? i : b), 0), lane = pl === 0 ? 1 : pl - 1;
     for (const o of [...T.cars]) if (Math.abs(o.s - player.s) < 160 * PACE && !o.police) { T._release(o); T.cars.splice(T.cars.indexOf(o), 1); }   // a clear road for the start
-    this.r = rival; this.vcap = Math.min(330 / KMH, Math.max(vmax * (0.94 + (rival.skill - 0.8) * 0.5), 230 / KMH));
+    this.r = rival; this.vcap = Math.min(330 / KMH, Math.max(vmax * (0.97 + (rival.skill - 0.8) * 0.5), 235 / KMH));
     const c = T.add(rival.car, lane, player.s + 1, player.v, { rival: true, passed: true, street: true, noHit: true, lcDur: 0.7, ctl: (car, dt, p, TT) => this._drive(car, dt, p, TT) });
     c.mesh.userData.paint?.color.setHex(rival.col);
     this.c = c; this.started = true; this.count = 3.6; this.time = 0;
@@ -170,7 +170,7 @@ export class HighwayBattle {
       }
     }
     vt = Math.min(vt, me.g < 6 ? me.lv * clamp(me.g / 6, 0, 1) : me.lv + Math.sqrt(2 * 8 * (me.g - 6)));
-    const top = clamp(1 - c.vs / (this.vcap * 1.05), 0.12, 1), acc = clamp((vt - c.vs) * 1.6, -11, 7.5 * top * this.r.skill);
+    const top = clamp(1 - c.vs / (this.vcap * 1.05), 0.12, 1), acc = clamp((vt - c.vs) * 1.6, -11, 8.2 * top * this.r.skill);
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.5 ? 1 : 0; c.s += c.vs * dt * PACE;
     const x0 = c.x;
     if (c.lc > 0) { c.lc -= dt; const k = clamp(1 - c.lc / c.lcDur, 0, 1), e = k * k * (3 - 2 * k); c.x = LANES[c.lane] + (LANES[c.toLane] - LANES[c.lane]) * e; if (c.lc <= 0) { c.lane = c.toLane; c.x = LANES[c.lane]; c.ind = 0; } }
@@ -214,8 +214,8 @@ export class Drag {
   start(player, rival, spec) {
     const T = this.T; this.r = rival; this.s0 = player.s; this.phase = 'stage'; this.t = 0; this.lights = 0;
     // the rival's car: as quick as the player's on paper, a touch either way with skill
-    const a0 = 27.8 / Math.max(2.2, spec.zeroTo100) * 1.0 * (0.95 + (rival.skill - 0.85) * 0.6);
-    this.rv = { a0, V: spec.vmax / KMH * 1.02, rt: clamp(0.42 - (rival.skill - 0.78) * 1.1 + rand(-0.04, 0.06), 0.12, 0.5), d: 0, v: 0, t: 0 };
+    const a0 = 27.8 / Math.max(2.2, spec.zeroTo100) * 1.0 * (0.98 + (rival.skill - 0.85) * 0.6);
+    this.rv = { a0, V: spec.vmax / KMH * 1.02, rt: clamp(0.36 - (rival.skill - 0.78) * 1.1 + rand(-0.04, 0.06), 0.12, 0.5), d: 0, v: 0, t: 0 };
     const c = T.add(rival.car, 0, player.s, 0, { rival: true, passed: true, street: true, noHit: true, ctl: (car, dt) => this._drive(car, dt) });
     c.mesh.userData.paint?.color.setHex(rival.col); this.c = c;
     this.msgs.push({ title: 'DRAG · ¼ MILE', sub: `${rival.name} · wait for green · leave early and you are out`, kind: 'good' });
