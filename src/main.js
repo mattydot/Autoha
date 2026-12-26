@@ -50,6 +50,7 @@ import { Ghost } from './ghost.js';
 import { StreetSprint, HighwayBattle, Drag, lineUp, repLevel, REP_LEVELS, STAKES, PINK_LEVEL, addNeon, neonLight, NEON_STYLES, NOS_STYLES, weekNo as streetWeek, weekLeft, leagueRows, racePoints, heatNow, heatAdd } from './street.js';
 import { Duel, BOSSES, SPONSORS, sponsorOf, sponsorMet, weeklyBoard, weekNo } from './rivals.js';
 import { AutobahnEvents } from './events.js';
+import { tour, tourOn } from './tour.js';
 import { newSeason, scoreRound, cupTable, thisWeek, medalFor, MEDALS, CUP_PRIZE, WEEK_PRIZE, encodeGhost, decodeGhost } from './circuits.js';
 
 const $ = (id) => document.getElementById(id);
@@ -265,6 +266,7 @@ addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys[e.code] = true; boot();
   if (mode === 'replay') { if (e.code === 'Escape' || e.code === 'Backspace') endReplay(); if (e.code === 'KeyC') replayCam(1); if (e.code === 'Space') replayPause(); return; }
+  if (tourOn()) return;   // the guided tour has the screen
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play') go('pause'); else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume'); else if (mode !== 'over') go('main'); }
   if (e.code === 'KeyQ') audio.radio?.cycle(-1); if (e.code === 'KeyE') audio.radio?.cycle(1); if (e.code === 'KeyN') audio.radio?.next();
   if (e.code === 'KeyM') audio.radio?.stop();
@@ -517,6 +519,8 @@ function show(name) { for (const s of SCREENS) $('s-' + s).classList.toggle('hid
 function go(target) {
   audio.click();
   if (target === 'back') target = prevScreen;
+  // leaving the first street race from the pause menu settles it as a loss: the stake comes back
+  if (mode === 'paused' && (target === 'main' || target === 'play') && run.street?.first && !run.street.paid) streetResult({ win: false, pos: 0 });
   switch (target) {
     case 'play':
       if (!career.owns(CARS[settings.car].id)) setCar(settings.lastCar || 0);
@@ -527,7 +531,7 @@ function go(target) {
     case 'photo': if (mode === 'paused') startPhoto(); break;
     case 'profile': mode = 'menu'; renderProfile(); show('profile'); break;
     case 'story': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderStory(); show('story'); break;
-    case 'main': testFrom = -1; mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); resetToCruise(); updateMainUI(); updateRepUI(); show('main'); break;
+    case 'main': testFrom = -1; mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); resetToCruise(); updateMainUI(); updateRepUI(); show('main'); setTimeout(guideCheck, 500); break;
     case 'garage': mode = 'garage'; prevScreen = 'main'; restoreAutobahn(); resetToCruise(); if (testFrom >= 0) { setCar(testFrom); testFrom = -1; } updateGarageUI(); show('garage'); break;
     case 'modes': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderModes(); show('modes'); break;
     case 'street': mode = 'menu'; prevScreen = 'main'; careerEv = null; storyStep = null; restoreAutobahn(); renderStreet(); show('street'); break;
@@ -776,7 +780,7 @@ $('o-continue').addEventListener('click', async (e) => {
   const ok = await rewarded();
   if (ok) revive(); else toast('KEINE WERBUNG VERFÜGBAR', 'Try again in a moment', '');
 });
-$('set-tutorial').addEventListener('click', () => { settings.tutSeen = {}; save(); showTutorial(); toast('TUTORIALS RESET', 'Each mode shows its guide again', 'good'); });
+$('set-tutorial').addEventListener('click', () => { settings.tutSeen = {}; if (settings.guide === 'done' || !settings.guide) settings.guide = 'retour'; save(); showTutorial(() => { if (mode === 'menu') go('main'); }); toast('TUTORIALS RESET', 'Each mode shows its guide again', 'good'); });
 // codes: only a hash is stored here, never the code itself
 const CODES = { '5778141d117aae66ecb8a295ee0a533b6fb1f95fed6b36ef4b0241235abeca83': 'all' };
 async function redeem(code) {
@@ -845,6 +849,7 @@ function fmtSpeed(ms) { return Math.round(ms * (settings.units === 'mph' ? 2.236
 
 function gameOver() {
   saveDents();
+  if (settings.guide === 'free') settings.guide = run.story || storyStep ? 'street' : 'story';
   if (STREET.has(variant) && run.street && !run.street.paid) streetResult({ win: false, pos: 0 });   // a wreck or a bust loses the race (and a pink slip)
   if (!veh.spec.loaner && !veh.spec.special && veh.damage > 2) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(0.9, Math.max(settings.dmg[veh.spec.id] || 0, (settings.dmg[veh.spec.id] || 0) + veh.damage / 100 * 0.5)); }
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
@@ -953,9 +958,9 @@ const streetLevel = () => repLevel(settings.rep || 0);
 function streetStart() {
   const lvl = streetLevel(), pink = variant === 'sprint' && driftKind === 'pink' && !!settings.pinkOffer && priceOf(veh.spec.id) > 0 && career.owns(veh.spec.id) && !veh.spec.loaner;
   if (driftKind === 'pink' && !pink) driftKind = '';   // the slip was settled: a rematch is a plain sprint
-  let stake = pink || run.story ? 0 : STAKES[settings.stake || 0] || 0;
+  let stake = pink || run.story ? 0 : STAKES[settings.stake || 0] || 0; const first = firstStreet; firstStreet = false; if (first) stake = FIRST_STAKE;
   if (stake && !career.spend(stake)) { setTimeout(() => toast('NOT ENOUGH MONEY', `${t('stake')} ${euro(stake)} · ${t('racing for rep only')}`, 'bad'), 1800); stake = 0; }
-  run.stake = stake; run.street = { lvl, pink, rep: 0, paid: false };
+  run.stake = stake; run.street = { lvl, pink, rep: 0, paid: false, first: first && stake > 0 }; if (run.street.first) { settings.firstOwed = stake; save(); }
   const rivals = lineUp(variant === 'sprint' && !pink ? 3 : 1, Math.min(REP_LEVELS.length - 1, lvl + (pink ? 1 : 0)));
   const sr = run.story?.rival; if (sr) Object.assign(rivals[0], { name: sr.name || rivals[0].name, crew: sr.crew || rivals[0].crew, car: sr.car || rivals[0].car, skill: sr.boss ? Math.min(1, rivals[0].skill + 0.05) : rivals[0].skill });
   if (sr) rivals.forEach((r) => { r.crew = sr.crew || r.crew; });
@@ -969,6 +974,7 @@ function streetResult(m) {
   if (m.win) { money = stake * field; rep = (variant === 'sprint' ? 3 : 2) + (stake >= 2000 ? 1 : 0) + (stake >= 5000 ? 1 : 0) + (S.pink ? 4 : 0); }
   else if (m.pos === 2 && field > 2) { money = stake; rep = 1; }   // second in a sprint: the stake back
   if (money) { career.earn(money); setTimeout(() => toast('WINNINGS', '+' + euro(money), 'good'), 900); }
+  if (S.first) { settings.firstOwed = 0; settings.guide = 'done'; if (!money && stake) { career.earn(stake); setTimeout(() => toast('STAKE REFUNDED', `${t('Your first street race is on us')} · +${euro(stake)}`, 'good'), 900); } }
   const l0 = repLevel(settings.rep || 0); settings.rep = (settings.rep || 0) + rep; S.rep = rep; const l1 = repLevel(settings.rep);
   if (rep) setTimeout(() => toast(`+${rep} ${t('REP')}`, t(REP_LEVELS[l1].name), 'good'), 1500);
   if (l1 > l0) setTimeout(() => toast('STREET REP UP!', `${t(REP_LEVELS[l1].name)}${l1 === PINK_LEVEL ? ' · ' + t('pink slips are open') : ''}`, 'good'), 2300);
@@ -1761,14 +1767,13 @@ function renderProfile() {
       const val = cols ? `<i class="sw" style="background:${cols[v]}"></i>${v + 1}/${n}` : esc(t((OPTION_NAMES[k] || [])[v] || String(v + 1)));
       row.innerHTML = `<span>${t(label)}</span><button class="sq" aria-label="Previous">‹</button><b>${val}</b><button class="sq" aria-label="Next">›</button>`;
       const [prev, next] = row.querySelectorAll('button');
-      prev.onclick = () => { pfDraft.look[k] = (v + n - 1) % n; audio.click(); pfVoice(k); renderProfile(); };
-      next.onclick = () => { pfDraft.look[k] = (v + 1) % n; audio.click(); pfVoice(k); renderProfile(); };
+      prev.onclick = () => { pfDraft.look[k] = (v + n - 1) % n; audio.click(); renderProfile(); };
+      next.onclick = () => { pfDraft.look[k] = (v + 1) % n; audio.click(); renderProfile(); };
       box.appendChild(row);
     }
   }
   $('pf-face').innerHTML = avatarSVG(pfDraft.look, { mood: 'smile' });
 }
-function pfVoice(k) { if (k === 'voice' && settings.storyVoice !== '0') { boot(); const vi = pfDraft.look.voice ?? 1; cut.voice.say("Yeah, that's me. This is how I sound.", { pitch: [0.8, 1, 1.2][vi], rate: 1, k: 5, vid: 'you' + vi, raw: "Hi, I'm {name}." }, true); } }
 const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 $('pf-name').addEventListener('input', (e) => { pfDraft.name = cleanName(e.target.value); });
 // the age: a − / + selector (hold to run, swipe across the number for big steps); unset until you pick, starting from 16
@@ -1794,7 +1799,7 @@ $('pf-done').addEventListener('click', () => {
   if (!(age >= 4 && age <= 99)) { pfTab = 'you'; renderProfile(); toast(t('Your age'), t('Choose your age with − and +'), 'bad'); return; }
   const first = !settings.profile; settings.profile = { name, age, look: pfDraft.look }; save(); pfDraft = null;
   ads.init(age); updateMe(); audio.click();
-  if (first) toast(`${t('Welcome')}, ${name}`, t('Your story starts on the main menu'), 'good');
+  if (first) { settings.guide = 'tour'; save(); toast(`${t('Welcome')}, ${name}`, t('Here is a quick look around'), 'good'); }
   go('main');
 });
 $('m-me').addEventListener('click', () => { boot(); pfTab = 'you'; go('profile'); });
@@ -2252,6 +2257,52 @@ function feel(dt) {
   hap.t = 0.06;
 }
 
+/* ------------------------------ guide: the menu tour, then free ride, the story and a first street race ------------------------------ */
+// settings.guide: 'tour' (new driver) → 'free' (go and drive) → 'story' (point at the story) → 'street' (at 500 € a first
+// street race for 500 €, refunded if you lose) → 'done'. 'retour' replays the tour from Settings and then goes back to 'done'.
+const FIRST_STAKE = 500;
+let firstStreet = false, guideBusy = false;
+const MENU_TOUR = [
+  { el: '#m-me', title: 'THIS IS YOU', text: 'Your driver. Tap here to change your look, your name or your age.' },
+  { el: '#m-story', title: 'THE STORY', text: 'Your career, chapter by chapter: rivals, cutscenes and the big money.' },
+  { el: '#s-main .t-free', title: 'FREE RIDE', text: 'The open Autobahn with no goal: learn the car, the traffic and the Polizei.' },
+  { el: '#s-main .t-street', title: 'STREET', text: 'Night races for money and street rep: sprints, highway battles, drags and pink slips.' },
+  { el: '#s-main .t-race', title: 'RACE', text: 'Lap races on real circuits, against the clock and your own ghost.' },
+  { el: '#s-main .t-garage', title: 'GARAGE', text: 'Buy cars, paint them, add neon and nitro, and repair the damage.' },
+  { el: '#s-main [data-go="modes"]', title: 'MORE MODES', text: 'Police patrol, cannonball run, truck jobs, drifting, convoys, bounty hunts and daily challenges.' },
+  { el: '#s-main [data-go="career"]', title: 'MAP', text: 'Every event on the map, with the stars you have won.' },
+  { el: '#s-main [data-go="music"]', title: 'MUSIC', text: 'Pick a radio station for the drive, or play your own music.' },
+  { el: '#s-main [data-go="settings"]', title: 'SETTINGS', text: 'Controls, graphics, sound and language. You can watch this tour again from here.' },
+  { el: '#m-side .money', title: 'MONEY & MISSIONS', text: 'What you have earned, and daily missions that pay extra.' },
+  { el: '#s-main .t-free', title: 'TEST YOUR SKILLS', text: 'Start with a Free Ride: learn to drive fast and dodge the traffic before the story begins.', buttons: [{ id: 'later', label: 'LATER' }, { id: 'free', label: 'FREE RIDE', primary: true }] },
+];
+const tourOpts = { t, click: () => audio.click() };
+async function guideCheck() {
+  const g = settings.guide;
+  if (!g || g === 'done' || g === 'free' || guideBusy || tourOn() || mode !== 'menu' || $('s-main').classList.contains('hidden') || cut.on || !settings.profile) return;
+  guideBusy = true;
+  try {
+    // the ad consent form (where the law needs one) comes first
+    await Promise.race([ads._init || Promise.resolve(), new Promise((r) => setTimeout(r, 20000))]);
+    if (mode !== 'menu' || $('s-main').classList.contains('hidden')) return;
+    if (g === 'tour' || g === 'retour') {
+      const how = await tour(MENU_TOUR, tourOpts);
+      settings.guide = g === 'retour' ? 'done' : 'free'; save();
+      if (how === 'free') { gameMode = 'autobahn'; variant = ''; driftKind = ''; careerEv = null; storyStep = null; go('play'); }
+    } else if (g === 'story') {
+      const how = await tour([{ el: '#m-story', title: 'NOW THE STORY', text: 'Nice driving. Now start the story: meet the crews, beat the rivals and earn your first money.', buttons: [{ id: 'later', label: 'LATER' }, { id: 'go', label: 'PLAY THE STORY', primary: true }] }], tourOpts);
+      settings.guide = 'street'; save();
+      if (how === 'go') go('story');
+    } else if (g === 'street' && career.st.money >= FIRST_STAKE) {
+      await tour([{ el: '#s-main .t-street', title: 'YOUR FIRST STREET RACE', text: 'You have made 500 €. The street crews want to see you race: a sprint for 500 €, and the winner takes 2,000 €. Lose this first one and you get your 500 € back.', noSkip: true, buttons: [{ id: 'go', label: 'RACE FOR 500 €', primary: true }] }], tourOpts);
+      firstStreet = true; gameMode = 'land'; variant = 'sprint'; driftKind = ''; careerEv = null; storyStep = null; go('play');
+    }
+  } finally { guideBusy = false; }
+}
+// drivers from before the tour existed have found their way around already
+if (settings.profile && !settings.guide) { settings.guide = 'done'; save(); }
+// the first race was cut short (the app was closed): its stake comes back
+if (settings.firstOwed > 0) { career.earn(settings.firstOwed); settings.firstOwed = 0; save(); }
 /* ------------------------------ coach: a short guided first drive in each mode ------------------------------ */
 // each step: what to do, and (optionally) a test that it was done; a step moves on when done or after a while
 const kmh = () => veh.speed * KMH;
@@ -2483,6 +2534,7 @@ if (!nativeApp && 'serviceWorker' in navigator && location.protocol.startsWith('
 if (nativeApp) {
   nativeApp.addListener('backButton', () => {
     if (cut.on) { cut._end(); return; }
+    if (tourOn()) return;
     if (!settings.profile) { nativeApp.minimizeApp(); return; }
     if (mode === 'play') go('pause');
     else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume');
@@ -2493,7 +2545,7 @@ if (nativeApp) {
   nativeApp.addListener('appStateChange', ({ isActive }) => { if (!isActive && mode === 'play') go('pause'); audio.setHidden(!isActive); });
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
-window.__game = { renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
+window.__game = { career, endRun, renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
   get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
 bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); });
