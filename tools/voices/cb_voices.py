@@ -89,7 +89,7 @@ def main():
         # a take can skip or garble words, or add stray sounds: each take is checked by a speech recogniser and by its
         # pace, and up to three takes are made (another seed each time); the best one is kept
         words = len(text.split()); best = None
-        for take in range(3):
+        for take in range(int(os.environ.get('TAKES', '3'))):
             torch.manual_seed((int(kk, 36) + 7919 * take) % 2**31); m.conds = cl(voice)
             with torch.inference_mode(): a = m.generate(line, language_id='ru', exaggeration=ex, cfg_weight=cfg).squeeze().numpy().astype(np.float32)
             nz = np.where(np.abs(a) > 0.01 * (np.max(np.abs(a)) or 1))[0]
