@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.34.0: a guided start and tougher street races**
+
+- **Guided tour**: after you make your driver, a pointing finger walks you round the main menu. It moves from button to button, lights each one up, dims the rest of the screen and says what you can do there. You can watch it again from Settings (SHOW TUTORIAL).
+- **Where to go next**: the tour ends by sending you on a Free Ride to learn the car and the traffic. After that first drive, the menu points you to the story.
+- **Your first street race**: once you've made 500 €, the street crews challenge you to a sprint for 500 € (the winner takes 2,000 €). Lose this first one and you get your 500 € back.
+- **Harder street races**: rivals are quicker at every rep level, brake later into bends, launch faster, and no longer ease off when they're in front. Highway battles and drag races got tougher too.
+- **No more voice preview** on the profile screen.
+
 **New in 1.33.0: warmer voices with a thick Russian accent**
 
 - **No more metallic sound**: the voices now take their sound from the voice engine's own natural voice instead of a synthetic one. Each character keeps their own identity and pitch.
@@ -7,7 +15,6 @@ Download **AutobahnRush.apk** below, open it on your Android phone and allow ins
 - **"Polizei" said properly**, along with other German words and road numbers (A7, P1).
 - **No more lines talking over each other**: important lines wait for the current one to finish, and the radio presenters and race radio take turns.
 - **Every line checked**: each recording is checked by a speech recogniser and re-recorded if words were skipped or garbled.
-- **New player voice preview** ("Yeah, that's me. This is how I sound.").
 
 **New in 1.32.0: brand-new voice engine**
 
