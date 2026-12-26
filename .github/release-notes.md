@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.33.0: warmer voices with a thick Russian accent**
+
+- **No more metallic sound**: the voices now take their sound from the voice engine's own natural voice instead of a synthetic one. Each character keeps their own identity and pitch.
+- **Thick Russian accent**: the whole cast speaks English with a heavy, military-style Russian accent.
+- **"Polizei" said properly**, along with other German words and road numbers (A7, P1).
+- **No more lines talking over each other**: important lines wait for the current one to finish, and the radio presenters and race radio take turns.
+- **Every line checked**: each recording is checked by a speech recogniser and re-recorded if words were skipped or garbled.
+- **New player voice preview** ("Yeah, that's me. This is how I sound.").
+
 **New in 1.32.0: brand-new voice engine**
 
 - **Much more natural voices**: every line is re-recorded with Chatterbox, an open-source speech model built for expressive, human-sounding delivery. Timing, breaths and emphasis come from the model itself, not hand-made rules, so the robotic feel is gone.
