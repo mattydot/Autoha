@@ -120,6 +120,7 @@ def main():
         if cap and per.get(vid, 0) >= cap: continue
         per[vid] = per.get(vid, 0) + 1
         dst = os.path.join(OUT, kk + '.ogg')
+        if os.environ.get('SINCE') and os.path.exists(dst) and os.path.getmtime(dst) > float(os.environ['SINCE']): continue   # resume a run: clips made since then are done
         if os.path.exists(dst) and not force and os.path.getmtime(dst) > max(os.path.getmtime(os.path.join(REFS, vid + '.ogg')), os.path.getmtime(os.path.join(REFS, '_accent_ru.ogg'))): continue
         if cur != vid:
             m.prepare_conditionals(wav(os.path.join(REFS, vid + '.ogg'))); who = cl(m.conds); cur = vid
