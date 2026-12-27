@@ -70,6 +70,15 @@ const save = () => { try { localStorage.setItem('autobahn-rush', JSON.stringify(
 const career = new Career(settings, save), store = new Store(), games = new Games();
 const camp = new Campaign(settings, save, career);
 const story = new Story(settings, save, camp);
+// part three of the story: what you own earns money every day, paid when the game is opened (up to a week at a time)
+const EMPIRE = [['e1', 600, 'Haulage contract'], ['e2', 400, 'Your drivers'], ['e3', 500, 'Taxi firm'], ['e4', 1000, 'Race team']];
+function empirePay() {
+  const day = Math.floor(Date.now() / 864e5), own = EMPIRE.filter(([id]) => settings.story.done.includes(id)); if (!own.length) return;
+  if (!settings.empDay) { settings.empDay = day; save(); return; }
+  const days = Math.min(7, day - settings.empDay); if (days <= 0) return;
+  const per = own.reduce((a, [, v]) => a + v, 0); settings.empDay = day; career.earn(per * days);
+  setTimeout(() => toast(t('YOUR COMPANY'), `+${euro(per * days)} · ${own.map(([, , n]) => t(n)).join(' · ')}`, 'good'), 2600);
+}
 let storyStep = null, spChap = -1, spSel = null;   // the story step being driven; the chapter and step shown on the story screen
 let careerEv = null, crSel = null, crTab = 'map';   // the career event being driven, the one picked on the map
 // language: the saved choice, or the phone's language
@@ -399,7 +408,7 @@ function freeFuel(dt) {
 function startRun() {
   loadDents(); runDents = getDents(carMesh);
   run.fuel = 1; run.fuelPaid = 0; run.fuelLow = false; run.spDone = false; run.pos = 0;
-  replay.clear(); wevStop(); wev.t = 45 + Math.random() * 50; run.cev = careerEv; run.story = storyStep; run.storyDone = false; run.cevHit = false; run.cevDone = false; coachStart();
+  replay.clear(); wevStop(); wev.t = 45 + Math.random() * 50; run.cev = careerEv; run.story = storyStep; run.storyDone = false; run.escapes = 0; run.alarm = false; run.cevHit = false; run.cevDone = false; coachStart();
   { const sp = document.querySelector('#touch .brake span'); if (sp) { const hb = gameMode === 'land' && variant === 'drift'; sp.textContent = t(hb ? 'HANDBRAKE' : 'BRAKE'); sp.classList.toggle('long', hb); } }   // in Drift the brake is the handbrake
   if (skyForced && !(gameMode === 'land' && ((variant === 'drift' && driftKind === 'touge'))) && !STREET.has(variant)) { skyForced = false; applyWorldSettings(); }
   if (STREET.has(variant)) { sky.setTimeMode('night'); skyForced = true; }   // street racing happens after dark
@@ -465,7 +474,7 @@ async function startCourse() {
       if (drift.kind === 'touge') { sky.setTimeMode('night'); sky.setWeather('clear', true); sky.wet = 0; skyForced = true; }
       if (drift.kind === 'week') drift.clock = 180;
       if (drift.kind === 'battle') { const w = settings.battleWins || 0, r = BATTLE_RIVALS[Math.min(w, BATTLE_RIVALS.length - 1)]; drift.clock = 150; drift.battle = { phase: 1, half: 75, rival: { ...r, lead: r.base, chase: r.base * 0.85 } }; }
-      hitch.reset(variant === 'drift' || variant === 'sprint' ? null : country, variant !== 'taxi');
+      hitch.reset(variant === 'drift' || variant === 'sprint' ? null : country, variant !== 'taxi'); hitch.mob = variant === 'taxi' && driftKind === 'mob';
     }
   }
   world.s = 0; world.frame.position.z = 0; document.body.classList.add('course');
@@ -1414,10 +1423,13 @@ function rules(dt) {
   // police
   const res = police.update(dt, veh, traffic, sky.night); world.policeActive = police.active;
   if (police.events.includes('spikes')) { audio.crash(0.5); audio.glass(); shake = Math.max(shake, 0.45); haptic([60, 30, 60, 30, 120]); }
+  if (res === 'escaped' || res === 'gaveup') run.escapes++;
+  const caught = res === 'ticket' && variant === 'truck' && driftKind === 'hot';   // a hot load: stopping for the check loses it
+  if (caught) { endRun('LADUNG ENTDECKT'); toast('LADUNG ENTDECKT', t('They opened the trailer. The job is over.'), 'bad'); audio.busted(); }
   if (res === 'busted') { endRun('FESTGENOMMEN'); toast('FESTGENOMMEN', 'Aussteigen, Hände aufs Dach.', 'bad'); audio.busted(); haptic([80, 60, 80, 60, 200]); }
   else if (res === 'escaped') { run.score += 2500; toast('ENTKOMMEN!', 'Polizei abgehängt · +2500', 'good'); audio.bonus(); mission('escapes', 1); games.unlock('firstEscape'); if (police.phase === 'hunt' || run.sawHunt) games.unlock('hunt'); }
   else if (res === 'gaveup') { run.score += 1500; toast('POLIZEI GIBT AUF', '+1500', 'good'); audio.bonus(); }
-  else if (res === 'ticket') { mission('tickets', 1); games.unlock('ticket'); const fine = { RASEREI: 900, UNFALLFLUCHT: 1200 }[police.reason] || 600; run.score = Math.max(0, run.score - fine); toast('VERKEHRSKONTROLLE', `Bußgeld −${fine} · Gute Fahrt!`, ''); }
+  else if (res === 'ticket' && !caught) { mission('tickets', 1); games.unlock('ticket'); const fine = { RASEREI: 900, UNFALLFLUCHT: 1200 }[police.reason] || 600; run.score = Math.max(0, run.score - fine); toast('VERKEHRSKONTROLLE', `Bußgeld −${fine} · Gute Fahrt!`, ''); }
   for (const m of police.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.kind === 'bad') haptic([40, 40, 40]); }
   // events: getaway cars, VIP escorts, night-time street races
   const running = mode === 'play' && run.wreckT <= 0 && !run.doneT;
@@ -1438,6 +1450,9 @@ function rules(dt) {
     dragGhost.update(dt, veh, () => 0); }
   else if (variant === 'truck') { if (!haul.job && run.time > 1 && running) haul.start(veh, world.land, CARGO[(Math.random() * CARGO.length) | 0]); run.event = running ? haul.update(dt, veh, { onA }) || (haul.done ? null : { title: 'NEXT DROP', sub: `${haul.drops + 1}/${haul.shift} · ${t('dispatch is finding the next exit')}`, bar: 0, kind: 'escort' }) : null; src = haul; }
   else run.event = events.update(dt, veh, { night: sky.night, blocked: police.active || !onA || run.wreckT > 0, running, vmax: veh.vmax });
+  // underworld jobs: a getaway starts with the police already chasing; a hot load meets a roadside check
+  if (variant === 'getaway' && !run.alarm && run.time > 2 && running) { run.alarm = true; police.trigger('WIDERSTAND', driftKind === 'hard' ? 120 : 90, driftKind === 'hard' ? 6 : 4); toast('ALARM', t('The police are right behind you. Lose them.'), 'bad'); audio.busted(); }
+  if (variant === 'truck' && driftKind === 'hot' && !run.alarm && run.time > 35 && running && !police.active) { run.alarm = true; police.trigger('KONTROLLE', 50, 3); toast('KONTROLLE', t('Police check ahead. Stop and they open the trailer.'), 'bad'); }
   if (variant === 'daily' && !course) {   // the clock; the pill shows it while no event is running
     if (running) run.dailyT = (run.dailyT || 0) + dt;
     const left = Math.max(0, DAILY_LEN - (run.dailyT || 0));
@@ -2378,7 +2393,7 @@ $('coach-skip').addEventListener('click', (e) => { e.stopPropagation(); coachEnd
 /* ------------------------------ career map and clubs ------------------------------ */
 function cevToast() { const ev = run.cev; if (!ev) return; setTimeout(() => toast(`${t('CAREER')} · ${ev.city}`, `${t(ev.name)} · ${camp.text(ev)}`, 'good'), 2600); }
 // a goal counted in arrests or catches (ev.count) instead of points
-const EV_COUNT = { arrests: () => patrol.arrests, caught: () => bounty.caught, fares: () => hitch.fares, drops: () => haul.drops, km: () => (course ? run.dist : veh.s / PACE) / 1000 };
+const EV_COUNT = { escapes: () => run.escapes || 0, arrests: () => patrol.arrests, caught: () => bounty.caught, fares: () => hitch.fares, drops: () => haul.drops, km: () => (course ? run.dist : veh.s / PACE) / 1000 };
 const evValue = (ev) => (EV_COUNT[ev?.count] || (() => run.score))();
 function cevUpdate() {
   const ev = run.cev; if (!ev || run.cevHit || ev.mode === 'track' || ev.variant === 'duel') return;
@@ -2406,7 +2421,7 @@ function careerResult(r) {
   el.innerHTML = html; el.classList.toggle('hidden', !html);
 }
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const MODE_NAMES = { taxi: 'Taxi', sprint: 'Street sprint', battle: 'Highway battle', drag: 'Drag', duel: 'Boss duel', hill: 'Hill climb', '': 'Free run', truck: 'Truck', police: 'Police', convoy: 'Convoy', bounty: 'Bounty', drift: 'Drift', attack: 'Time attack', cannon: 'Cannonball' };
+const MODE_NAMES = { taxi: 'Taxi', getaway: 'Getaway', sprint: 'Street sprint', battle: 'Highway battle', drag: 'Drag', duel: 'Boss duel', hill: 'Hill climb', '': 'Free run', truck: 'Truck', police: 'Police', convoy: 'Convoy', bounty: 'Bounty', drift: 'Drift', attack: 'Time attack', cannon: 'Cannonball' };
 function evMode(ev) { return ev.mode === 'track' ? t('Race') : ev.sub ? { tandem: t('Tandem'), touge: t('Touge night') }[ev.sub] : ev.mode === 'land' && !ev.variant ? t('Country') : t(MODE_NAMES[ev.variant] || 'Autobahn'); }
 function boardHtml(e) {
   const W = settings.cevWeek?.week === weekNo() ? settings.cevWeek.best : {}, rows = weeklyBoard(e, W[e.id] || 0); if (!rows) return '';
@@ -2589,6 +2604,6 @@ window.__game = { CARS, career, endRun, renderer, scene, camera, simulate, input
   story, storyLaunch, hitch, haul, get storyStep() { return storyStep; },
   get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
-bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); else setTimeout(guideCheck, 1200); });   // a returning player: anything the guide still has for them (the starter gift)
+bootStep(1, 'Ready').then(() => { empirePay(); const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); else setTimeout(guideCheck, 1200); });   // a returning player: anything the guide still has for them (the starter gift)
 // traffic models not needed on the menu are built in the gaps between frames
 traffic.warmLater();

@@ -390,6 +390,8 @@ const FARES = [
   { kind: 'STUDENT', sub: 'short of cash', time: 1.1, comfort: 0.5, pay: 0.7 },
   { kind: 'ROCKSTAR', sub: 'wants it fast and wild', time: 0.75, comfort: -1, pay: 1.6 },
 ];
+// a job for Lenz: a man with a bag who pays double, likes it fast and asks no questions
+const MOB_FARE = { kind: 'PACKAGE', sub: 'no questions asked', time: 0.65, comfort: -1, pay: 2 };
 const HITCH_PLACES = ['Freiburg', 'Titisee', 'the lake', 'the next village', 'the station', 'my farm', 'the campsite', 'the ski lift'];
 const PPL = { mats: null };
 function pplMats() {
@@ -424,7 +426,7 @@ export class Hitchhikers {
   /** spawn a fare at the roadside ahead */
   _spawn(along) {
     const f = FARES[(Math.random() * FARES.length) | 0];
-    this.fare = this.hitch ? { kind: 'HITCHHIKER', sub: 'thumb out', time: 1.3, comfort: 1, pay: 0.8 } : f;
+    this.fare = this.hitch ? { kind: 'HITCHHIKER', sub: 'thumb out', time: 1.3, comfort: 1, pay: 0.8 } : this.mob ? MOB_FARE : f;
     this.pickup = this._put(person(this.hitch), along + (this.hitch ? 450 : 320 + Math.random() * 280), 4.25 + 1.3);
     if (this.hitch) this.pickup.obj.userData.beam.visible = false;
     this.state = 'seek';

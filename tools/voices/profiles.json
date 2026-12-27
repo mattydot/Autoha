@@ -464,5 +464,23 @@
   "lang": "en-us",
   "speed_x": 0.9,
   "accent_note": "light German accent"
+ },
+ "lenz": {
+  "age": 55,
+  "lang_primary": "German",
+  "accent": 1,
+  "pitch": "low-mid male",
+  "texture": "smooth, soft-spoken",
+  "speed": "slow, deliberate",
+  "vocab": "simple, you know, my guests",
+  "personality": "owner of Lenz Import in St. Pauli; polite, cold, always in control",
+  "emotion": "amused, never raises his voice",
+  "mix": {
+   "bm_lewis": 0.6,
+   "am_puck": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 0.86,
+  "accent_note": "light German accent"
  }
 }

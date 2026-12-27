@@ -1,6 +1,8 @@
 // Story: "Nachtschicht". You arrive in Hamburg broke, work night fares and a lorry job for Bruno's haulage firm
 // (the prologue), meet Jo, and end up racing Der Schatten, the driver who ran Jo off the road eight years
-// ago and has not lost since. A prologue and five chapters, seventeen steps; every
+// ago and has not lost since. Part two: Herr Lenz, the man behind him, makes you his driver (taxi, a hot
+// load, a bank getaway) until Kommissar Adler turns you; part three: your own haulage, taxi firm and race
+// team. A prologue and seven chapters, twenty-six steps; every
 // step has a scene before it and a scene after it (see cutscene.js), and each one is a different kind of
 // driving: a score run, a drag, a sprint, a convoy, a truck haul, a bounty hunt, drifting, a tandem, a
 // touge, the Cannonball, and the final one-on-one. All people and crews are fictional; places are real.
@@ -23,6 +25,7 @@ export const CAST = {
   blende: { name: 'Blende', role: 'Der Schatten', col: '#cfd3da', look: { skin: 1, hair: 6, hairCol: 6, eyes: 3, top: 3, topCol: 8, glasses: 1 , shape: 1, lines: 1}, opts: { accent: '#cfd3da' }, voice: { g: 'f', pitch: 0.82, rate: 0.9, k: 3 } },
   bruno: { name: 'Bruno', role: 'Spedition Bruno · haulage', col: '#e07a1a', look: { skin: 1, hair: 1, hairCol: 6, eyes: 1, top: 4, topCol: 3, facial: 2, shape: 1, lines: 2 }, opts: { accent: '#e07a1a' }, voice: { g: 'm', pitch: 0.7, rate: 0.95, k: 0 } },
   kaya: { name: 'Frau Kaya', role: 'Teilewerk Harburg', col: '#2d64b0', look: { skin: 3, hair: 4, hairCol: 0, eyes: 2, top: 5, topCol: 2, glasses: 2, shape: 2, lines: 1 }, opts: { accent: '#2d64b0' }, voice: { g: 'f', pitch: 1.0, rate: 1.0, k: 1 } },
+  lenz: { name: 'Herr Lenz', role: 'Lenz Import · St. Pauli', col: '#c9a227', look: { skin: 1, hair: 0, hairCol: 0, eyes: 0, top: 5, topCol: 0, glasses: 1, shape: 0, lines: 1 }, opts: { accent: '#c9a227' }, voice: { g: 'm', pitch: 0.85, rate: 0.95, k: 0 } },
   schatten: { name: 'Der Schatten', role: '???', col: '#ff3b52', look: { top: 2, topCol: 8 }, opts: { helmet: true, accent: '#ff3b52' }, voice: { g: 'm', pitch: 0.5, rate: 0.82, k: 4 } },
 };
 export const MENTOR = CAST.jo;
@@ -30,7 +33,7 @@ export const MENTOR = CAST.jo;
 const L = (who, text, mood) => [who, text, mood];
 
 // story-only events (not on the career map): ev may be the event itself
-const PRO = (id, name, mode, variant, goal, count, text) => ({ id, city: 'Hamburg', lon: 9.99, lat: 53.55, name, mode, variant, goal, count, need: 0, pay: 0, text, storyOnly: true });
+const PRO = (id, name, mode, variant, goal, count, text, sub = '', city = 'Hamburg') => ({ id, city, lon: 9.99, lat: 53.55, name, mode, variant, sub, goal, count, need: 0, pay: 0, text, storyOnly: true });
 
 export const CHAPTERS = [
   { title: 'Arrival', sub: 'Three hundred euros and a cheap car', bg: 'autobahn', prologue: true, steps: [
@@ -210,7 +213,7 @@ export const CHAPTERS = [
         L('blende', 'He will see you at the end of the Cannonball. Hamburg to Munich. Then the mountain.', 'neutral'),
       ] }] },
   ] },
-  { title: 'Der Schatten', sub: 'The driver nobody has beaten', bg: 'autobahn', steps: [
+  { title: 'Der Schatten', sub: 'The driver nobody has beaten', bg: 'autobahn', boss: true, steps: [
     { id: 'n12', ev: 'm', goal: 6000, pay: 3000,
       intro: [
         { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
@@ -239,13 +242,132 @@ export const CHAPTERS = [
           L('schatten', 'Eight years. Nobody got past me in eight years.', 'neutral'),
           L('schatten', 'Tell Jo... tell her I am sorry about the Kasseler Berge.', 'sad'),
         ] },
-        { title: 'NACHTSCHICHT', kick: 'EPILOGUE', sub: 'Sunrise over the Alps', bg: 'dawn', mood: 'win' },
+        { title: 'NACHTSCHICHT', kick: 'END OF PART ONE', sub: 'Sunrise over the Alps', bg: 'dawn', mood: 'win' },
         { bg: 'garage', mood: 'win', left: 'jo', right: 'you', lines: [
           L('jo', 'You did it. You actually did it.', 'smile'),
           L('jo', "My silver car, back in my garage. I never thought I'd see it again.", 'smile'),
           L('jo', "Hamburg has a new name on the street now. Yours. Don't let it go to your head.", 'smirk'),
           L('you', 'Same time tomorrow?', 'smile'),
           L('jo', 'Same time tomorrow.', 'smile'),
+        ] },
+      ] },
+  ] },
+  // part two: Lenz, the man who paid the Schatten's bills, wants a new driver
+  { title: 'Unterwelt', sub: 'Part two · Work for Herr Lenz', bg: 'docks', steps: [
+    { id: 'u1', ev: PRO('u1', 'Black Cab', 'land', 'taxi', 3, 'fares', 'Drive three of Lenz\'s "guests". Fast, and no questions.', 'mob'), pay: 3000,
+      intro: [
+        { bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
+          L('jo', 'The landlord sold the building. The new owner wants three times the rent, or we are out by spring.', 'sad'),
+          L('jo', 'His name is on the letter. Lenz Import, St. Pauli.', 'neutral'),
+        ] },
+        { bg: 'docks', mood: 'night', left: 'lenz', right: 'you', lines: [
+          L('lenz', 'The driver who beat the Schatten. I paid his bills for eight years, you know. You cost me a lot of money.', 'smirk'),
+          L('lenz', 'So now you work for me, and Jo keeps her garage. Simple.', 'neutral'),
+          L('lenz', 'Tonight, a few of my guests need a taxi. They carry bags. You do not look in the bags.', 'neutral'),
+        ] },
+      ],
+      outro: [{ bg: 'docks', mood: 'night', left: 'lenz', right: 'you', lines: [
+        L('lenz', 'Quick and quiet. My guests liked you.', 'smile'),
+        L('lenz', 'Next, a lorry. You know lorries, I hear. Bruno told me all about you.', 'smirk'),
+      ] }] },
+    { id: 'u2', ev: PRO('u2', 'Hot Load', 'autobahn', 'truck', 2, 'drops', 'Two drops with a load nobody may see. If the police stop you, do not stop.', 'hot'), pay: 4000,
+      intro: [{ bg: 'depot', mood: 'tense', left: 'bruno', right: 'you', lines: [
+        L('bruno', 'Lenz pays me double to use my yard. I do not ask what is in the trailer, and neither do you.', 'sad'),
+        L('bruno', 'There is a police check on the A1 tonight. If they wave you over, keep driving.', 'neutral'),
+        L('you', 'In a forty tonne lorry?', 'angry'),
+        L('bruno', 'Brake early. Then do not brake at all.', 'smirk'),
+      ] }],
+      outro: [{ bg: 'garage', mood: 'tense', left: 'jo', right: 'you', lines: [
+        L('jo', 'Bruno called me. A police chase. In his lorry.', 'angry'),
+        L('jo', 'Whatever Lenz is paying you, it is not enough. Get out while you still can.', 'sad'),
+        L('you', 'If I get out, you lose the garage.', 'sad'),
+      ] }] },
+    { id: 'u3', ev: PRO('u3', 'The Job', 'autobahn', 'getaway', 1, 'escapes', 'Getaway driver. The police are on you from the start. Lose them.'), pay: 6000,
+      intro: [{ bg: 'docks', mood: 'boss', left: 'lenz', right: 'you', lines: [
+        L('lenz', 'Two men, a car park behind the bank, ten minutes past midnight. You drive. That is all.', 'neutral'),
+        L('you', 'A bank. You said taxis and lorries.', 'angry'),
+        L('lenz', 'And now I say a bank. Think of the garage.', 'smirk'),
+      ] }],
+      outro: [
+        { bg: 'police', mood: 'tense', left: 'adler', right: 'you', lines: [
+          L('adler', 'Nice driving tonight. We had six cars on you, and a helicopter.', 'neutral'),
+          L('adler', "I know who you work for. I've wanted Lenz for ten years, and you are going to help me.", 'neutral'),
+          L('adler', 'Or you go to prison for a bank you did not rob. Your choice.', 'smirk'),
+        ] },
+      ] },
+    { id: 'u4', street: 'sprint', rival: { name: 'Kobra', crew: 'LENZ IMPORT' }, pay: 6000,
+      intro: [{ bg: 'meet', mood: 'tense', left: 'lenz', right: 'you', lines: [
+        L('lenz', 'My other driver, Kobra, thinks you talk to the police. I think he is jealous.', 'smirk'),
+        L('lenz', 'Race him. If you win, you keep your job. If he wins, he keeps his.', 'neutral'),
+      ] }],
+      outro: [{ bg: 'meet', mood: 'night', left: 'lenz', right: 'you', lines: [
+        L('lenz', 'There. Kobra was wrong about you. I am never wrong.', 'smile'),
+        L('lenz', 'Tomorrow, the big one. Everything in the warehouse goes south, and you drive the car with my books in it.', 'neutral'),
+      ] }] },
+    { id: 'u5', ev: PRO('u5', 'Manhunt', 'autobahn', 'getaway', 1, 'escapes', "Lenz's books are in your boot and the whole state is looking for you. Get away clean.", 'hard'), pay: 10000,
+      intro: [
+        { bg: 'police', mood: 'tense', left: 'adler', right: 'you', lines: [
+          L('adler', 'His accounts. Every bribe, every bank, every name. Bring me that book and he is finished.', 'neutral'),
+          L('adler', 'But only I know you are on our side. To everyone else with a blue light, you are the getaway driver.', 'sad'),
+        ] },
+        { bg: 'autobahn', mood: 'boss', left: 'you', lines: [L('you', "Every police car in Germany. And I'm not allowed to get caught.", 'angry')] },
+      ],
+      outro: [
+        { bg: 'police', mood: 'win', left: 'adler', right: 'you', lines: [
+          L('adler', 'Lenz was arrested at the airport an hour ago. The book did the rest.', 'smile'),
+          L('adler', 'His buildings go to auction. I hear one of them is a garage in St. Pauli.', 'smirk'),
+        ] },
+        { bg: 'garage', mood: 'win', left: 'jo', right: 'you', lines: [
+          L('jo', 'The auction was this morning. Guess who bought the building.', 'smile'),
+          L('jo', 'Bruno. He wants to retire, and he says the yard, the lorries and the garage are too much for an old man.', 'smirk'),
+          L('jo', 'He wants to sell all of it. To you.', 'smile'),
+        ] },
+      ] },
+  ] },
+  // part three: your own company
+  { title: 'Imperium', sub: 'Part three · Your name on the gate', bg: 'depot', boss: true, steps: [
+    { id: 'e1', ev: PRO('e1', 'First Contract', 'autobahn', 'truck', 3, 'drops', 'Your first contract as the boss. Three drops, on time.'), pay: 6000,
+      intro: [{ bg: 'depot', mood: 'warm', left: 'bruno', right: 'you', lines: [
+        L('bruno', 'Twenty years I ran this yard. Now the sign says your name. Do not paint it pink.', 'smile'),
+        L('bruno', 'Teilewerk Harburg wants a regular driver. Frau Kaya asked for you by name.', 'neutral'),
+      ] }],
+      outro: [{ bg: 'warehouse', mood: 'warm', left: 'kaya', right: 'you', lines: [
+        L('kaya', 'On time, the right pallets, and not one broken box. I could get used to this.', 'smile'),
+        L('kaya', 'Every week, the same run. I will sign the contract today.', 'neutral'),
+      ] }] },
+    { id: 'e2', ev: 'ms', goal: 8000, pay: 6000,
+      intro: [{ bg: 'meet', mood: 'night', left: 'funke', right: 'you', lines: [
+        L('funke', 'Word is you need drivers. The Nachtfalken need money. Sounds like a deal to me.', 'smirk'),
+        L('funke', 'Lead us to the meet in Münster. If we can follow you, we can work for you.', 'neutral'),
+      ] }],
+      outro: [{ bg: 'meet', mood: 'warm', left: 'krahe', right: 'you', lines: [
+        L('krahe', 'Funke never follows anyone. He followed you for twenty kilometres.', 'smile'),
+        L('krahe', 'The Nachtfalken drive for your company now. Fares by night, lorries by day.', 'neutral'),
+      ] }] },
+    { id: 'e3', ev: PRO('e3', 'Night Service', 'land', 'taxi', 5, 'fares', 'Your taxi firm opens tonight. Show the new drivers how it is done: {g} fares.'), pay: 6000,
+      intro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', 'A garage, a haulage yard, and now a taxi firm. Should I call you boss?', 'smirk'),
+        L('you', 'Call me when the coffee is ready.', 'smile'),
+      ] }],
+      outro: [{ bg: 'docks', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', 'Look at that. Your cars, all over the city, all night.', 'smile'),
+        L('jo', 'One more thing. Mika called. The Alpine Crown is next month, and the winner gets a factory team.', 'neutral'),
+      ] }] },
+    { id: 'e4', ev: 'gap', goal: 20000, pay: 15000,
+      intro: [{ bg: 'pass', mood: 'boss', left: 'mika', right: 'you', lines: [
+        L('mika', 'The Alpine Crown. The best drivers in Europe, the hardest roads in the Alps.', 'neutral'),
+        L('mika', 'Win this, and your company has a race team. Lose it, and you still have the best taxi firm in Hamburg.', 'smile'),
+        L('you', "I didn't come this far to drive taxis.", 'angry'),
+      ] }],
+      outro: [
+        { title: 'IMPERIUM', kick: 'THE END', sub: 'From three hundred euros to your own name on the gate', bg: 'dawn', mood: 'win' },
+        { bg: 'depot', mood: 'win', left: 'bruno', right: 'you', lines: [
+          L('bruno', 'I remember a kid with three hundred euros and a cheap car. Look at you now.', 'smile'),
+        ] },
+        { bg: 'garage', mood: 'win', left: 'jo', right: 'you', lines: [
+          L('jo', 'The garage is safe, the drivers are paid, and the trophy is on my bench.', 'smile'),
+          L('jo', 'Same time tomorrow, boss?', 'smirk'),
+          L('you', 'Same time tomorrow.', 'smile'),
         ] },
       ] },
   ] },
@@ -257,7 +379,7 @@ export const CHAPTER_PAY = 5000;
 // the title card that opens a chapter
 /** 'PROLOGUE' or 'CHAPTER n' (the prologue comes before chapter 1) */
 export const chapterKick = (ci) => (CHAPTERS[ci].prologue ? 'PROLOGUE' : `CHAPTER ${ci}`);
-export function chapterCard(ci) { const c = CHAPTERS[ci]; return { title: c.title, kick: chapterKick(ci), sub: c.sub, bg: c.bg, mood: ci === CHAPTERS.length - 1 ? 'boss' : 'night' }; }
+export function chapterCard(ci) { const c = CHAPTERS[ci]; return { title: c.title, kick: chapterKick(ci), sub: c.sub, bg: c.bg, mood: c.boss ? 'boss' : 'night' }; }
 
 export class Story {
   constructor(settings, save, camp) {
