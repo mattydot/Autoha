@@ -1,5 +1,19 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.35.0: start at the bottom, real cars, fair police**
+
+(The much longer story and the re-recorded voices come in the next update.)
+
+- **Pick your first car**: new drivers choose one of three cheap starters: Wolfsburg Golfo 1.6 (101 PS, front-wheel drive), Bayern Drei 318i (143 PS, rear-wheel drive) or the Stuttgart 250 D diesel taxi (94 PS, takes half the damage). Existing players keep all their cars and get a free starter as a gift.
+- **A longer climb**: five new cars on the way up (Golfo GTI, Drei 330i, S-Vier Avant, C 32 Kompressor, M-Drei E46), and the fast cars cost much more: from 38,000 € up to 1,500,000 € for the W16.
+- **Real tuning parts**: intake and exhaust, ECU remap, a two-stage turbo kit, short gearbox, weight reduction, tyres and brakes. Each part shows its effect on power, 0–100 and top speed.
+- **Every car performs like the real one**: 0–100, 0–200 km/h and top speed match the real cars. The M-Fünf is much quicker.
+- **The camera stays right behind you** through corners.
+- **Damage stays** until you repair it in the garage. Tyres wear as before.
+- **Police and bounty fixed**: an arrest only counts when you stop at the suspect, crashed suspects must be reached, and "arrest 5" means five arrests. Suspects no longer crash on their own.
+- **Fairer rivals**: street rivals race in your class, brake properly for bends, give you room side by side, take hits like you do, and crash head-on into oncoming traffic if they get it wrong.
+- **High graphics**: soft car shadows, wet roads that reflect tail lights and headlights, sun rays through haze and fog, a finer road surface and a light speed blur.
+
 **New in 1.34.0: a guided start and tougher street races**
 
 - **Guided tour**: after you make your driver, a pointing finger walks you round the main menu. It moves from button to button, lights each one up, dims the rest of the screen and says what you can do there. You can watch it again from Settings (SHOW TUTORIAL).
