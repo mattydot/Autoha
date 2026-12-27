@@ -3,6 +3,7 @@
 // milk on the road, and overhead LED gantries (Verkehrsbeeinflussungsanlage)
 // that warn about what is ahead and set variable limits.
 import * as THREE from 'three';
+import { asphaltNormal } from './gfx.js';
 import { VIEW, pullIn } from './view.js';
 import * as P from './props.js';
 import { Land } from './land.js';
@@ -178,12 +179,18 @@ export class World {
     mat.customProgramCacheKey = () => 'snow' + amount; return mat;
   }
 
+  /** the asphalt grain normal map (Medium and High) */
+  setDetailMaps(on) {
+    if (on && !this.roadNrm) { this.roadNrm = asphaltNormal().clone(); this.roadNrm.repeat.set(5, LEN / 18 * 5); this.roadNrm.needsUpdate = true; }
+    const want = on ? this.roadNrm : null;
+    if (this.roadMat.normalMap !== want) { this.roadMat.normalMap = want; this.roadMat.normalScale.set(0.55, 0.55); this.roadMat.needsUpdate = true; }
+  }
   _road() {
     this.roadTex = roadTexture(); this.roadTex.repeat.set(1, LEN / 18);
     this.roadMat = this._snowy(new THREE.MeshStandardMaterial({ map: this.roadTex, roughness: 0.92, metalness: 0 }), 0.2);
     const mk = (flip) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(14.5, LEN, 1, 32), this.roadMat); m.rotation.x = -Math.PI / 2; if (flip) m.rotation.z = Math.PI;
       m.position.set(flip ? ROAD.mirror - 0.9 : 0.9, 0, -(AHEAD - LEN / 2)); this.scene.add(m); return m; };
-    mk(false); mk(true);
+    const roads = [mk(false), mk(true)]; for (const r of roads) r.receiveShadow = true;
     this.grassTex = grassTexture(); this.grassTex.repeat.set(1600 / 40, LEN / 40);
     this.grassMat = this._snowy(new THREE.MeshLambertMaterial({ map: this.grassTex }), 0.94);
     for (const x0 of [8.15, -23.55 - 1600]) { const gr = new THREE.Mesh(new THREE.PlaneGeometry(1600, LEN, 8, 32), this.grassMat); gr.rotation.x = -Math.PI / 2; gr.position.set(x0 + 800, -0.02, -(AHEAD - LEN / 2)); this.scene.add(gr); }
@@ -567,7 +574,7 @@ export class World {
 
   update(dt, s, sky) {
     this.s = s; this.frame.position.z = s; this.weather = sky;
-    this.roadTex.offset.y = (s / 18) % 1;
+    this.roadTex.offset.y = (s / 18) % 1; if (this.roadNrm) this.roadNrm.offset.y = (s / 18 * 5) % 1;
     this.grassTex.offset.y = (s / 40) % 1;
     this.posts.position.z = s % 4; this.railR.position.z = s % 4; for (const m of this.leit) m.position.z = s % 50;
     this.land.update(dt, s, sky);

@@ -1,6 +1,7 @@
 // Procedural car models + specs. All cars are original low-poly designs
 // "in the spirit of" famous German/Italian/French performance cars.
 import * as THREE from 'three';
+import { castShadows, addWetStreaks } from './gfx.js';
 import { VIEW } from './view.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CARS } from './specs.js';
@@ -1187,6 +1188,8 @@ export class TrafficFactory {
     }
     // middle distance: the whole car merged exactly as it is, wheels standing still (too far to see them turn)
     if (u.lod) u.mid = lodGeometry(t, u.paint, u.roof || u.paint, true, u.tail);
+    castShadows(t);   // only drawn into the shadow map on High
+    if (u.L) addWetStreaks(t, u.L, u.W);   // lamp reflections on a wet road (hidden while it is dry)
     return (this.templates[kind] = t);
   }
   create(kind, rng = Math.random) {

@@ -1,5 +1,6 @@
 import { setNight, FAR } from './village.js';
 import * as THREE from 'three';
+import { AtmosShader, updateAtmos, setShadows, followShadow, castShadows, addWetStreaks, setWet } from './gfx.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -88,7 +89,7 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 6000);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-let composer = null, bloom = null, blurPass = null;
+let composer = null, bloom = null, blurPass = null, atmosPass = null, gfxReady = false;
 // dynamic resolution: when frames come too slowly the picture is drawn a little smaller (never below 60 %)
 // and scaled up, which keeps every model and effect; it climbs back once there is headroom
 const dyn = { s: 1, base: 1, t: 0, n: 0 };
@@ -148,7 +149,7 @@ function setupQuality() {
   // far-away stand-ins: traffic and village houses switch sooner on the lower settings (too small to tell apart)
   LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  if (composer) { composer.dispose(); composer = null; blurPass = null; }
+  if (composer) { composer.dispose(); composer = null; blurPass = null; atmosPass = null; }
   bloom = null;
   if (!saver && q !== 'low') {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -156,10 +157,12 @@ function setupQuality() {
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new ShaderPass(SanitizeShader));   // no NaN / overflow pixels into the bloom (they turn into black boxes)
+    if (q === 'high') { atmosPass = new ShaderPass(AtmosShader); atmosPass.enabled = false; composer.addPass(atmosPass); }   // sun shafts, wet road streaks
     bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.55, 0.7, 0.9); composer.addPass(bloom);
     blurPass = new ShaderPass(RadialBlurShader); blurPass.enabled = false; composer.addPass(blurPass);
     composer.addPass(new OutputPass());
   }
+  if (gfxReady) applyGfx(q);
 }
 addEventListener('resize', setupQuality);
 
@@ -250,7 +253,7 @@ function setSpecial(kind) {
 function installCar(spec, mesh) {
   if (carMesh) { rig.remove(carMesh); carMesh.traverse((o) => { if (o.isMesh && o !== shadow) o.geometry.dispose(); }); }
   if (shadow) scene.remove(shadow);
-  carMesh = mesh; carMesh.position.y = -spec.body.H / 2; rig.add(carMesh);
+  carMesh = mesh; carMesh.position.y = -spec.body.H / 2; rig.add(carMesh); castShadows(carMesh); addWetStreaks(carMesh, carMesh.userData.L || spec.body.L || 4.6, carMesh.userData.W || spec.body.W || 1.9);
   shadow = carMesh.children.find((c) => c.userData.isShadow); if (shadow) { carMesh.remove(shadow); scene.add(shadow); }
   const keep = { x: veh.x, s: veh.s, v: veh.vs }; veh.setSpec(spec); veh.reset(keep.x || LANES[1], keep.s, keep.v);
   if (spec.noCockpit) cockpit.dispose(); else cockpit.build(spec.cockpit ? { ...spec, body: { ...spec.body, ...spec.cockpit } } : spec, carMesh);
@@ -1527,7 +1530,7 @@ function updateCamera(dt, t) {
   const rush = mode === 'play' ? clamp((vf - 45) / 75, 0, 1) : 0;    // 0 below ~110 km/h, 1 from ~290 km/h
   view.rush += (rush - view.rush) * Math.min(1, dt * 2);
   streaks.update(veh, veh.speed, view.rush * 0.9);
-  if (blurPass) { blurPass.uniforms.strength.value = view.rush * view.rush * 1.6; blurPass.enabled = view.rush > 0.03; }
+  if (blurPass) { blurPass.uniforms.strength.value = Math.max(view.rush * view.rush * 1.6, mode === 'play' && atmosPass ? clamp((vf - 22) / 60, 0, 1) * 0.3 : 0); blurPass.enabled = blurPass.uniforms.strength.value > 0.03; }   // High: a light blur from ~80 km/h
   speedVig.style.opacity = (view.rush * 0.85).toFixed(3);
   shake = Math.max(0, shake - dt * 1.4);
   const inCar = camMode === 2 && (mode === 'play' || mode === 'paused') && !veh.rolling && !veh.spec.noCockpit;
@@ -2522,6 +2525,9 @@ function simulate(dt) {
 function render() {
   if (cockpit.group?.visible) cockpit.renderMirror(renderer, scene, carMesh);
   if (!course) { pullIn(world.hills, 2600, camera.position); pullIn(world.farLand, 4500, camera.position); }
+  if (atmosPass) updateAtmos(atmosPass, camera, sky, mode === 'play' || mode === 'paused' || mode === 'replay');
+  setWet(sky.wet || 0, sky.night || 0, !lowQ);
+  followShadow(sky.sun, carMesh ? carMesh.getWorldPosition(_shTmp) : camera.position);
   if (composer) composer.render();
   else if (up) { renderer.setRenderTarget(up.rt); renderer.render(scene, camera); up.pass.render(renderer, null, up.rt); }
   else renderer.render(scene, camera);
@@ -2529,6 +2535,14 @@ function render() {
 }
 
 await bootStep(0.7, 'Your car');
+// High: sun shadows from the cars, the asphalt normal map; Medium keeps the normal map
+const _shTmp = new THREE.Vector3(); let gfxShadows = null;
+function applyGfx(q) {
+  const sh = q === 'high';
+  if (sh !== gfxShadows) { gfxShadows = sh; setShadows(renderer, sky.sun, sh, isTouch ? 1024 : 2048); scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+  world.setDetailMaps(q !== 'low');
+}
+gfxReady = true;
 setupQuality(); applyWorldSettings(); applyControls(); checkOrientation(); setCar(settings.car); updateMainUI(); updateMusicUI();
 initFit();   // every menu panel scales itself to fit the screen
 await bootStep(0.8, 'Preparing the graphics');
