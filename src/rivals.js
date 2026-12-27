@@ -21,7 +21,8 @@ export class Duel {
     const mesh = factory.create(boss.car); mesh.userData.paint?.color.setHex(boss.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh);
     const d0 = C.loc.along; this.d0 = d0;
     this.car = { mesh, d: d0 + 1, lat: -2.2, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, r: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000 };
-    this.vmax = 62 * (0.9 + boss.skill * 0.1);
+    this.vmax = Math.min(62, (veh?.spec?.vmax ?? 250) / 3.6 * 0.93) * (0.9 + boss.skill * 0.1);   // twisty roads: about 223 km/h at most, less in a slow car
+    this.acc = Math.min(7.5, 27.8 / (veh?.spec?.zeroTo100 ?? 4) * 1.15);   // pulls like the player's car
     veh && (this._veh = veh);
   }
   clear() { if (this.car) { this.car.mesh.parent?.remove(this.car.mesh); this.car = null; } }
@@ -36,7 +37,7 @@ export class Duel {
       let k = 0; for (let q = 0; q <= 90; q += 6) k = Math.max(k, Math.abs(P.K[C._idx(b.d + q)]));
       let vt = Math.min(this.vmax, Math.sqrt(19 * this.boss.skill / Math.max(k, 1e-4)));
       vt *= 1 + clamp((me - him) / 150, -0.12, 0.1);
-      b.v += clamp(vt - b.v, -11 * dt, 7.5 * this.boss.skill * dt); b.d += b.v * dt;
+      b.v += clamp(vt - b.v, -11 * dt, this.acc * this.boss.skill * dt); b.d += b.v * dt;
       // the inside of the bend, but out of the player's way when he is alongside
       const kk = P.K[C._idx(b.d + 12)], want = clamp(-Math.sign(kk) * Math.min(1.6, Math.abs(kk) * 260), -1.8, 1.8);
       b.lat += (want - b.lat) * Math.min(1, dt * 1.2);

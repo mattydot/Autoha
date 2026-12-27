@@ -52,7 +52,7 @@ const FILES = [
   "src/cutscene.js",
   "src/comms.js",
   "src/voicebank.js",
-  "src/tour.js", "src/gfx.js",
+  "src/tour.js", "src/gfx.js", "src/starter.js",
   "src/view.js",
   "src/fit.js",
   "src/music.js",

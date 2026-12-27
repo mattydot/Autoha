@@ -26,19 +26,24 @@ export const CREWS = [
   { name: 'RHEINBLITZ', col: 0x8b5cff }, { name: 'STAHLHERZ', col: 0x4ade80 },
 ];
 const DRIVERS = ['Schatten', 'Funke', 'Viper', 'Der Lange', 'Nadel', 'Rakete', 'Mücke', 'Kobra', 'Glatteis', 'Zündung', 'Kurve', 'Nebel', 'Wespe', 'Turbo-Tom', 'Kiesel', 'Blende'];
-const RIVAL_CARS = ['m3', 'rs6', 'kay', 'gt3', 'm5b', 'xm', 'gtb', 'r6'];
+const RIVAL_CARS = ['golfo', 'drei', 'd250', 'gti', 'drei330', 's4', 'c32', 'e46', 'm3', 'rs6', 'kay', 'gt3', 'm5b', 'xm', 'gtb', 'r6'];
+// a car of about the player's class: power between 0.75x and 1.6x theirs (the nearest one if none is)
+function carNear(ps) {
+  if (!ps) return pick(RIVAL_CARS);
+  const ok = RIVAL_CARS.filter((id) => { const c = CARS.find((x) => x.id === id); return c && c.ps >= ps * 0.75 && c.ps <= ps * 1.6; });
+  return ok.length ? pick(ok) : RIVAL_CARS.map((id) => CARS.find((x) => x.id === id)).sort((a, b) => Math.abs(a.ps - ps) - Math.abs(b.ps - ps))[0].id;
+}
 /** how good the rivals are at this rep level (0.85 at the start, just over 1 for a legend) */
 export const rivalSkill = (lvl) => 0.85 + lvl * 0.028;
 /** a crew to race tonight, with drivers */
-export function lineUp(n, lvl) {
+export function lineUp(n, lvl, ps = 0) {
   const crew = pick(CREWS), names = [...DRIVERS].sort(() => Math.random() - 0.5);
-  return Array.from({ length: n }, (_, k) => ({ name: names[k], crew: crew.name, col: k === 0 ? crew.col : pick([0x111318, 0xe8e8ec, 0x9aa0a8, crew.col, 0x7a0d12, 0x1d3a8a]), car: pick(RIVAL_CARS), skill: rivalSkill(lvl) * (1 - k * 0.025) + rand(-0.015, 0.015) }));
+  return Array.from({ length: n }, (_, k) => ({ name: names[k], crew: crew.name, col: k === 0 ? crew.col : pick([0x111318, 0xe8e8ec, 0x9aa0a8, crew.col, 0x7a0d12, 0x1d3a8a]), car: carNear(ps), skill: rivalSkill(lvl) * (1 - k * 0.025) + rand(-0.015, 0.015) }));
 }
 
 /* ------------------------------ SPRINT (Landstraße) ------------------------------ */
-// each rival drives his own car's real top speed and launch (src/specs.js), a touch either way with skill
-const specOf = (r) => CARS.find((c) => c.id === r.car) || CARS[0];
-const carV = (r) => specOf(r).vmax * (0.94 + 0.07 * r.skill) / KMH, carA = (r) => 27.8 / specOf(r).zeroTo100;
+// a rival is as quick as the player's car on paper (rivals race in your class), a touch either way with skill
+const carV = (r, me) => me.vmax * (0.94 + 0.07 * r.skill) / KMH, carA = (r, me) => 27.8 / me.zeroTo100 * (0.9 + 0.12 * r.skill);
 // a point-to-point sprint after dark, through the traffic, against up to three rivals.
 // with one rival and pink set, it is a pink-slip race: the winner keeps the loser's car.
 export class StreetSprint {
@@ -51,7 +56,7 @@ export class StreetSprint {
       const mesh = factory.create(r.car); mesh.userData.paint?.color.setHex(r.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh);
       const [dd, side] = slots[k] || [-16 - k * 8, k % 2 ? 1 : -1];
       return { info: r, mesh, r: 0, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
-        vmax: carV(r), a0: carA(r), launch: rand(0.08, 0.3), done: false, t: 0, wantLat: side * this.lane, bump: 0, kick: 0, spin: 0, out: false };
+        vmax: carV(r, veh.spec), a0: carA(r, veh.spec), launch: rand(0.08, 0.3), done: false, t: 0, wantLat: side * this.lane, bump: 0, kick: 0, spin: 0, out: false };
     });
     this._veh = veh;
   }
@@ -170,7 +175,7 @@ export class HighwayBattle {
   start(player, rival, vmax) {
     const T = this.T, pl = LANES.reduce((b, l, i) => (Math.abs(l - player.x) < Math.abs(LANES[b] - player.x) ? i : b), 0), lane = pl === 0 ? 1 : pl - 1;
     for (const o of [...T.cars]) if (Math.abs(o.s - player.s) < 160 * PACE && !o.police) { T._release(o); T.cars.splice(T.cars.indexOf(o), 1); }   // a clear road for the start
-    this.r = rival; this.vcap = Math.min(330 / KMH, Math.max(vmax * (0.97 + (rival.skill - 0.8) * 0.5), 235 / KMH));
+    this.r = rival; this.vcap = Math.min(330 / KMH, Math.max(vmax * (0.97 + (rival.skill - 0.8) * 0.5), Math.min(235 / KMH, vmax * 0.99)));
     const c = T.add(rival.car, lane, player.s + 1, player.v, { rival: true, passed: true, street: true, noHit: true, lcDur: 0.7, ctl: (car, dt, p, TT) => this._drive(car, dt, p, TT) });
     c.mesh.userData.paint?.color.setHex(rival.col);
     this.c = c; this.started = true; this.count = 3.6; this.time = 0;

@@ -1,5 +1,6 @@
 import { setNight, FAR } from './village.js';
 import * as THREE from 'three';
+import { pickStarter, starterOn } from './starter.js';
 import { AtmosShader, updateAtmos, setShadows, followShadow, castShadows, addWetStreaks, setWet } from './gfx.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -20,7 +21,7 @@ import { Traffic } from './traffic.js';
 import { Police } from './police.js';
 import { Ads } from './ads.js';
 import { t, applyLang, resolveLang, LANGS, LANG_NAMES } from './i18n.js';
-import { Career, priceOf, PAINT_PRICE, tunedSpec, tunePrice, TUNE_PARTS, TUNE_MAX, STYLE_PRICE } from './career.js';
+import { Career, priceOf, PAINT_PRICE, tunedSpec, tunePrice, TUNE_PARTS, tuneMax, STYLE_PRICE, STARTERS, fromLegacy } from './career.js';
 import { Store } from './store.js';
 import { Games } from './games.js';
 import { installErrorLog, sendErrorReport } from './errors.js';
@@ -231,6 +232,9 @@ const view = { pitch: 0, lean: 0, camYaw: 0, head: new THREE.Vector3(), headRoll
 const SPEED_FEEL = 1.5;
 let mode = 'menu', prevScreen = 'main', camMode = +settings.cam || 0, shake = 0, orbit = 0.75, orbitV = 0, revHeld = false, flashT = 0, camX = 0, touchMode = isTouch;
 
+// the garage shows the cars from cheapest to dearest
+const GARAGE_ORDER = CARS.map((c, i) => i).sort((a, b) => priceOf(CARS[a].id) - priceOf(CARS[b].id));
+function stepCar(d) { const n = GARAGE_ORDER.length, k = GARAGE_ORDER.indexOf(settings.car); setCar(GARAGE_ORDER[(k + d + n) % n]); }
 // loaner: the weekly challenge's car, as it comes from the factory (the player's own car choice is kept)
 function setCar(i, loaner = false) {
   i = (i + CARS.length) % CARS.length; if (!loaner) { settings.car = i; save(); }
@@ -269,7 +273,7 @@ addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys[e.code] = true; boot();
   if (mode === 'replay') { if (e.code === 'Escape' || e.code === 'Backspace') endReplay(); if (e.code === 'KeyC') replayCam(1); if (e.code === 'Space') replayPause(); return; }
-  if (tourOn()) return;   // the guided tour has the screen
+  if (tourOn() || starterOn()) return;   // the guided tour (or the starter pick) has the screen
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play') go('pause'); else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume'); else if (mode !== 'over') go('main'); }
   if (e.code === 'KeyQ') audio.radio?.cycle(-1); if (e.code === 'KeyE') audio.radio?.cycle(1); if (e.code === 'KeyN') audio.radio?.next();
   if (e.code === 'KeyM') audio.radio?.stop();
@@ -280,7 +284,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyR') recover();
     if (e.code === 'KeyX') gearShift(1); if (e.code === 'KeyZ') gearShift(-1);
   } else if (e.code === 'Enter' && (mode === 'menu' || mode === 'over')) go('play');
-  if (mode === 'garage') { if (e.code === 'ArrowLeft') setCar(settings.car - 1); if (e.code === 'ArrowRight') setCar(settings.car + 1); }
+  if (mode === 'garage') { if (e.code === 'ArrowLeft') stepCar(-1); if (e.code === 'ArrowRight') stepCar(1); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'KeyH') audio.horn(false); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; audio.horn(false); });
@@ -609,7 +613,7 @@ function renderStreet() {
   // the pink slip: a crew boss and a car you do not have; you put up the car you drive
   const pb = $('st-pink'), mine = CARS[settings.car], open = lvl >= PINK_LEVEL;
   if (open && (!settings.pinkOffer || career.owns(settings.pinkOffer.car))) {
-    const want = CARS.filter((c) => !career.owns(c.id) && priceOf(c.id) > 0 && !c.special); const c = want[(Math.random() * want.length) | 0];
+    const want = CARS.filter((c) => !career.owns(c.id) && priceOf(c.id) > priceOf(mine.id) && c.ps <= mine.ps * 1.7 && !c.special);   // a step up, not a supercar const c = want[(Math.random() * want.length) | 0];
     if (c) { const r = lineUp(1, lvl)[0]; settings.pinkOffer = { car: c.id, name: r.name, crew: r.crew }; save(); } }
   const off = settings.pinkOffer, theirs = off && CARS.find((c) => c.id === off.car), can = open && theirs && priceOf(mine.id) > 0 && career.owns(mine.id);
   pb.classList.toggle('locked', !can); pb.classList.remove('armed');
@@ -719,16 +723,16 @@ let meetCar = null, testing = false, testFrom = -1;
 const TEST_T = 60;   // a showroom test drive, in seconds
 const b64u = { enc: (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))) };
 function carCode(id) {
-  const st = career.styleOf(id), tn = career.tuneOf(id), body = JSON.stringify([id, settings.colors[id] || 0, st.rim, st.wing, st.liv, tn.engine, tn.tyres, tn.brakes]);
+  const st = career.styleOf(id), tn = career.tuneOf(id), body = JSON.stringify([id, settings.colors[id] || 0, st.rim, st.wing, st.liv, 0, tn.tyres, tn.brakes, tn]);
   let h = 0; for (const ch of body) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `ARC1.${b64u.enc(body)}.${(h % 46656).toString(36)}`;
 }
 function readCarCode(code) {
   const m = /ARC1\.([A-Za-z0-9_-]+)\.([0-9a-z]+)/.exec(String(code).trim()); if (!m) throw new Error('code');
   const body = b64u.dec(m[1]); let h = 0; for (const ch of body) h = (h * 31 + ch.charCodeAt(0)) >>> 0; if ((h % 46656).toString(36) !== m[2]) throw new Error('checksum');
-  const [id, ci, rim, wing, liv, engine, tyres, brakes] = JSON.parse(body), i = CARS.findIndex((c) => c.id === id); if (i < 0) throw new Error('car');
+  const [id, ci, rim, wing, liv, engine, tyres, brakes, parts] = JSON.parse(body), i = CARS.findIndex((c) => c.id === id); if (i < 0) throw new Error('car');
   const n = (v, max) => Math.max(0, Math.min(max, v | 0));
-  return { i, ci: n(ci, CARS[i].colors.length - 1), style: { rim: n(rim, RIM_STYLES.length - 1), wing: n(wing, WING_STYLES.length - 1), liv: n(liv, LIVERIES.length - 1) }, tune: { engine: n(engine, 3), tyres: n(tyres, 3), brakes: n(brakes, 3) } };
+  return { i, ci: n(ci, CARS[i].colors.length - 1), style: { rim: n(rim, RIM_STYLES.length - 1), wing: n(wing, WING_STYLES.length - 1), liv: n(liv, LIVERIES.length - 1) }, tune: parts && typeof parts === 'object' ? Object.fromEntries(TUNE_PARTS.map((p) => [p, n(parts[p], tuneMax(p))])) : fromLegacy({ engine: n(engine, 3), tyres: n(tyres, 3), brakes: n(brakes, 3) }) };
 }
 function meetMsg(m, bad) { const el = $('cm-msg'); el.textContent = t(m); el.style.color = bad ? '#ff7a6a' : ''; }
 $('g-meet').addEventListener('click', () => { audio.click(); $('cm-text').value = ''; meetMsg(''); $('meetbox').classList.remove('hidden'); });
@@ -968,7 +972,7 @@ function streetStart() {
   let stake = pink || run.story ? 0 : STAKES[settings.stake || 0] || 0; const first = firstStreet; firstStreet = false; if (first) stake = FIRST_STAKE;
   if (stake && !career.spend(stake)) { setTimeout(() => toast('NOT ENOUGH MONEY', `${t('stake')} ${euro(stake)} · ${t('racing for rep only')}`, 'bad'), 1800); stake = 0; }
   run.stake = stake; run.street = { lvl, pink, rep: 0, paid: false, first: first && stake > 0 }; if (run.street.first) { settings.firstOwed = stake; save(); }
-  const rivals = lineUp(variant === 'sprint' && !pink ? 3 : 1, Math.min(REP_LEVELS.length - 1, lvl + (pink ? 1 : 0)));
+  const rivals = lineUp(variant === 'sprint' && !pink ? 3 : 1, Math.min(REP_LEVELS.length - 1, lvl + (pink ? 1 : 0)), veh.spec.ps);
   const sr = run.story?.rival; if (sr) Object.assign(rivals[0], { name: sr.name || rivals[0].name, crew: sr.crew || rivals[0].crew, car: sr.car || rivals[0].car, skill: sr.boss ? Math.min(1, rivals[0].skill + 0.05) : rivals[0].skill });
   if (sr) rivals.forEach((r) => { r.crew = sr.crew || r.crew; });
   if (pink) Object.assign(rivals[0], { car: settings.pinkOffer?.car || 'gtb', name: settings.pinkOffer?.name || rivals[0].name, crew: settings.pinkOffer?.crew || rivals[0].crew, skill: Math.min(1, rivals[0].skill + 0.04) });
@@ -1188,7 +1192,7 @@ function hurt(dv, what, cap = 100) {
   hitch.hit(dv);
   if (run.wreckT > 0 && what !== 'car') return;
   if (course === track && track.finished) return;   // past the flag: a bump on the slowing-down lap does not wreck the car
-  veh.damage = Math.min(Math.max(veh.damage, cap), veh.damage + dv * dv * 0.3 + dv * 1.2);
+  veh.damage = Math.min(Math.max(veh.damage, cap), veh.damage + (dv * dv * 0.3 + dv * 1.2) * (veh.spec.tough ?? 1));   // the old diesel takes half
   if (veh.damage >= 100 && !veh.wrecked) { veh.wrecked = true; endRun('TOTALSCHADEN'); audio.crash(1); audio.glass(); shake = 0.5; toast('TOTALSCHADEN', '', 'bad'); fx.puff(veh.x, 0.9, veh.s, 0, veh.vs, 8, true, 1.8); }
 }
 function carHit(c, j, hit, pre) {
@@ -1966,11 +1970,12 @@ function rivalQuote() {
   el.innerHTML = `<i class="face">${avatarSVG(q.person.look, { ...q.person.opts, mood: q.mood })}</i><div><b>${esc(q.person.name)}</b><small>“${esc(q.text)}”</small></div>`;
   run.rivalLine = null;
 }
+const TUNE_LABEL = { intake: 'INTAKE + EXHAUST', ecu: 'ECU REMAP', turbo: 'TURBO KIT', gearbox: 'SHORT GEARBOX', weight: 'LIGHTER', tyres: 'TYRES', brakes: 'BRAKES' };
 function updateGarageUI() {
   const s = veh.spec; if (!s || !carMesh) return; const ci = settings.colors[s.id] || 0;
-  $('g-index').textContent = `${settings.car + 1} / ${CARS.length}`; $('g-name').textContent = s.name; $('g-sub').textContent = s.sub; $('g-engine').textContent = s.engine;
+  $('g-index').textContent = `${GARAGE_ORDER.indexOf(settings.car) + 1} / ${CARS.length}`; $('g-name').textContent = s.name; $('g-sub').textContent = s.sub; $('g-engine').textContent = s.engine;
   $('g-ps').textContent = s.ps; $('g-vmax').textContent = s.vmax; $('g-acc').textContent = s.zeroTo100.toFixed(1);
-  $('g-b1').style.width = (s.vmax / 440 * 100) + '%'; $('g-b2').style.width = clamp((5.2 - s.zeroTo100) / 3 * 100, 10, 100) + '%'; $('g-b3').style.width = clamp((s.grip - 0.72) / 0.48 * 100, 10, 100) + '%';
+  $('g-b1').style.width = (s.vmax / 440 * 100) + '%'; $('g-b2').style.width = clamp((16 - s.zeroTo100) / 13.6 * 100, 6, 100) + '%'; $('g-b3').style.width = clamp((s.grip - 0.72) / 0.48 * 100, 10, 100) + '%';
   const box = $('g-colors'); box.innerHTML = '';
   s.colors.forEach((c, i) => { const b = document.createElement('button'); b.style.background = '#' + c.toString(16).padStart(6, '0'); if (i === ci) b.className = 'on';
     const have = career.paintOwned(s.id, i); if (!have) { b.classList.add('locked'); b.title = euro(PAINT_PRICE); }
@@ -1979,11 +1984,12 @@ function updateGarageUI() {
   // upgrades
   const tb = $('g-tune'); tb.innerHTML = ''; const tn = career.tuneOf(s.id);
   for (const part of TUNE_PARTS) {
-    const lvl = tn[part], b = document.createElement('button'), max = lvl >= TUNE_MAX;
-    b.innerHTML = `<b>${t(part.toUpperCase())}</b><i>${'●'.repeat(lvl)}${'○'.repeat(TUNE_MAX - lvl)}</i><small>${max ? t('MAX') : euro(tunePrice(s.id, lvl))}</small>`;
+    const lvl = tn[part], top = tuneMax(part), b = document.createElement('button'), max = lvl >= top, price = max ? 0 : tunePrice(s.id, part, lvl), lab = TUNE_LABEL[part];
+    b.innerHTML = `<b>${t(lab)}</b><i>${'●'.repeat(lvl)}${'○'.repeat(top - lvl)}</i><small>${max ? t('MAX') : euro(price)}</small>`;
     b.disabled = max || !career.owns(s.id); b.className = 'tune';
-    b.onclick = () => { boot(); if (!career.buyTune(s.id, part)) { toast('Not enough money', euro(tunePrice(s.id, lvl)), 'bad'); return; }
-      toast(t(part.toUpperCase()) + ' ' + '●'.repeat(lvl + 1), '−' + euro(tunePrice(s.id, lvl)), 'good'); audio.bonus(); setCar(settings.car); };
+    b.onclick = () => { boot(); const before = veh.spec; if (!career.buyTune(s.id, part)) { toast('Not enough money', euro(price), 'bad'); return; }
+      setCar(settings.car); const a = veh.spec;
+      toast(t(lab) + ' ' + '●'.repeat(lvl + 1), `${a.ps} PS · 0–100 ${a.zeroTo100.toFixed(1)} s · ${a.vmax} km/h · −${euro(price)}`, 'good'); audio.bonus(); };
     tb.appendChild(b);
   }
   // styling: rims, wing, livery (bought once per car, then free to switch)
@@ -2047,9 +2053,9 @@ $('g-drive').onclick = () => { boot(); const s = veh.spec;
   else toast('Not enough money', euro(priceOf(s.id)), 'bad'); };
 // showroom: a minute on the Autobahn in a car you don't own yet, as it comes from the factory
 $('g-test').onclick = () => { boot(); const s = veh.spec; if (career.owns(s.id)) return;
-  testFrom = settings.car; meetCar = { i: settings.car, tune: { engine: 0, tyres: 0, brakes: 0 }, ci: settings.colors[s.id] || 0, style: {}, test: true };
+  testFrom = settings.car; meetCar = { i: settings.car, tune: {}, ci: settings.colors[s.id] || 0, style: {}, test: true };
   gameMode = 'autobahn'; variant = ''; careerEv = null; go('play'); };
-$('g-prev').onclick = () => { setCar(settings.car - 1); audio.click(); }; $('g-next').onclick = () => { setCar(settings.car + 1); audio.click(); };
+$('g-prev').onclick = () => { stepCar(-1); audio.click(); }; $('g-next').onclick = () => { stepCar(1); audio.click(); };
 const rev = $('g-rev'); rev.addEventListener('pointerdown', () => { boot(); revHeld = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) rev.addEventListener(ev, () => { revHeld = false; });
 let dragging = false, dragX = 0;
 addEventListener('pointerdown', (e) => { if (mode === 'garage' && !e.target.closest('.panel')) { dragging = true; dragX = e.clientX; } });
@@ -2286,6 +2292,16 @@ const MENU_TOUR = [
 ];
 const tourOpts = { t, click: () => audio.click() };
 async function guideCheck() {
+  // first of all: the free starter car (new players before the tour; existing players once, as a gift)
+  if ((settings.starter === 'pick' || settings.starter === 'gift') && !starterOn() && !guideBusy && !tourOn() && mode === 'menu' && !$('s-main').classList.contains('hidden') && !cut.on && settings.profile) {
+    guideBusy = true;
+    try {
+      const gift = settings.starter === 'gift';
+      const id = await pickStarter({ gift, click: () => audio.click(), preview: (k) => setCar(CARS.findIndex((c) => c.id === k), true) });
+      career.pickStarter(id); setCar(CARS.findIndex((c) => c.id === id));
+      toast(CARS.find((c) => c.id === id).name, t('is yours · tune it in the garage'), 'good'); audio.bonus(); updateMainUI();
+    } finally { guideBusy = false; }
+  }
   const g = settings.guide;
   if (!g || g === 'done' || g === 'free' || guideBusy || tourOn() || mode !== 'menu' || $('s-main').classList.contains('hidden') || cut.on || !settings.profile) return;
   guideBusy = true;
@@ -2555,7 +2571,7 @@ if (!nativeApp && 'serviceWorker' in navigator && location.protocol.startsWith('
 if (nativeApp) {
   nativeApp.addListener('backButton', () => {
     if (cut.on) { cut._end(); return; }
-    if (tourOn()) return;
+    if (tourOn() || starterOn()) return;
     if (!settings.profile) { nativeApp.minimizeApp(); return; }
     if (mode === 'play') go('pause');
     else if (mode === 'paused') go(document.querySelector('#s-pause.hidden') ? 'back' : 'resume');
@@ -2566,9 +2582,9 @@ if (nativeApp) {
   nativeApp.addListener('appStateChange', ({ isActive }) => { if (!isActive && mode === 'play') go('pause'); audio.setHidden(!isActive); });
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
-window.__game = { career, endRun, renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
+window.__game = { CARS, career, endRun, renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
   get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
-bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); });
+bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); else setTimeout(guideCheck, 1200); });   // a returning player: anything the guide still has for them (the starter gift)
 // traffic models not needed on the menu are built in the gaps between frames
 traffic.warmLater();

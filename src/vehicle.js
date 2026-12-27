@@ -298,12 +298,12 @@ export class Vehicle {
       FxF -= sgn(u) * Math.min(brake * 0.7, 0.92 * bk * Math.max(leftF, 0.35 * muF * FzF));
       FxR -= sgn(u) * Math.min(brake * 0.3, 0.7 * bk * Math.max(leftR, 0.3 * muR * FzR));
     }
-    const split = spec.awd ? (dr ? DRIFT.split : 0.4) : 0;
+    const split = spec.awd ? (dr ? DRIFT.split : 0.4) : spec.fwd && !dr ? 1 : 0;   // front-wheel drive: all of it at the front
     FxF += Fdrive * split; FxR += Fdrive * (1 - split);
     // traction control eases off with the wheel turned, so the bigger cornering grip does not turn every
     // throttle-on exit into a spin; rear drive still steps out a little (and more in the wet)
     if (Fdrive > 0 && !dr) { const tc = 1.05 - (env.tcK ?? 0.2) * Math.min(1, Math.abs(inp.steer)) * clamp((au - 8) / 10, 0, 1); FxF = Math.min(FxF, tc * kLow * muF * FzF); FxR = Math.min(FxR, tc * kLow * muR * FzR); }
-    this.wheelspin = Fdrive > 0 ? clamp((Fdrive * (1 - split) / (muR * FzR) - 0.85) * 3, 0, 1) : 0;
+    this.wheelspin = Fdrive > 0 ? clamp(((split >= 1 ? Fdrive / (muF * FzF) : Fdrive * (1 - split) / (muR * FzR)) - 0.85) * 3, 0, 1) : 0;
 
     // friction circle per axle
     // (under power at launch the per-car kL lets sticky tyres pull a little past it, as the real car does)
