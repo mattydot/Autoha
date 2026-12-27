@@ -108,9 +108,10 @@ export class Traffic {
   }
 
   /** a car took an impulse: decide whether the driver keeps control */
-  knock(c, dv) {
+  // npc: a bump between two computer cars; a racer or suspect is a skilled driver and shrugs off the small ones
+  knock(c, dv, npc = false) {
     if (c.crashed) return;
-    if (dv > (c.police ? 6 : 3.5) || Math.abs(c.r) > (c.police ? 0.6 : 0.35) || c.kind === 'truck' && dv > 2) { c.crashed = true; c.ind = 0; c.brake = 1; c.lc = 0; }
+    if (dv > (c.police ? 6 : c.rival && npc ? 9 : 3.5) || Math.abs(c.r) > (c.police ? 0.6 : c.rival && npc ? 1.2 : 0.35) || c.kind === 'truck' && dv > 2) { c.crashed = true; c.ind = 0; c.brake = 1; c.lc = 0; }
     else { c.hitT = 1.5; c.r = 0; c.psi *= 0.5; }
   }
 
@@ -194,7 +195,7 @@ export class Traffic {
       if (!(a.crashed || b.crashed || a.police || b.police || a.rival || b.rival) || a.noHit || b.noHit || a.broken || b.broken || Math.abs(a.s - b.s) > 20 || Math.abs(a.x - b.x) > 4) continue;
       const hit = sat(a, b); if (!hit) continue;
       const j0 = resolve(a, b, hit, 0.15, 0.4);
-      if (j0 > 0) { this.knock(a, j0 / a.m); this.knock(b, j0 / b.m); }
+      if (j0 > 0) { this.knock(a, j0 / a.m, true); this.knock(b, j0 / b.m, true); }
     }
     for (const c of this.cars) if (c.crashed) { for (const i of c.mesh.userData.ind.l) i.visible = hazard; for (const i of c.mesh.userData.ind.r) i.visible = hazard; }
 
@@ -209,7 +210,7 @@ export class Traffic {
     this.cars = this.cars.filter((c) => {
       if (c.land && (c.gone || Math.abs(c.s - player.s) > 1000)) { this._release(c); return false; }
       // a wreck that has sat still for half a minute is towed away (never right in front of the player), so a pile-up cannot block the road for good
-      if (c.crashed && c.stillT > 30 && !c.police && Math.abs(c.s - player.s) > 25 * PACE) { c.gone = true; this._release(c); return false; }
+      if (c.crashed && c.stillT > 30 && !c.police && !c.rival && Math.abs(c.s - player.s) > 25 * PACE) { c.gone = true; this._release(c); return false; }
       if (c.rival && !c.crashed) { if (c.gone || Math.abs(c.s - player.s) > 2500) { this._release(c); return false; } return true; }
       const far = c.police ? (c.leaving && c.s < player.s - 300) || c.s < player.s - 900 || (c.crashed && c.s < player.s - 260) : c.s < player.s - 240 || c.s > player.s + 900;
       if (far) { this._release(c); return false; } return true;

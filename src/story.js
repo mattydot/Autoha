@@ -105,7 +105,7 @@ export const CHAPTERS = [
       ] }] },
   ] },
   { title: 'Heat', sub: 'The police know your plates', bg: 'police', steps: [
-    { id: 'n7', ev: 'l', goal: 3000, pay: 2000,
+    { id: 'n7', ev: 'l', goal: 5, pay: 2000,
       intro: [{ bg: 'police', mood: 'tense', left: 'adler', right: 'you', lines: [
         L('adler', 'Evening. Kommissar Adler, Autobahnpolizei.', 'neutral'),
         L('adler', 'I know your car. I know your garage. And I know Jo.', 'smirk'),

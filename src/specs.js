@@ -1,9 +1,12 @@
 // Player car specifications. Kept free of three.js so the physics can be
 // tested on its own. All names are fictional.
+// Power, mass, top speed and 0-100 / 0-200 km/h times are those of the real cars each one is modelled on;
+// cal (fitted with a straight-line run of the vehicle model) makes the game car hit those times:
+// kP scales the power for 0-200 (top speed unchanged), kL the launch pull and traction for 0-100.
 export const CARS = [
   {
     id: 'm3', name: 'BAYERN M-DREI', sub: 'Competition · sport sedan',
-    engine: '3.0 L twin-turbo inline-6', ps: 510, mass: 1730, vmax: 290, zeroTo100: 3.9,
+    engine: '3.0 L twin-turbo inline-6', ps: 510, mass: 1730, vmax: 290, zeroTo100: 3.9, zeroTo200: 12.5, cal: { kP: 0.982, kL: 1.059 },
     handling: 1.0, awd: false, gears: 8, redline: 7200, idle: 850,
     colors: [0x1f6b3a, 0x0f3d8a, 0xd9d9d9, 0x111114, 0xf2c200, 0xb01018],
     sound: { cyl: 6, f1: 150, f2: 520, bright: 0.75, decay: 95, rasp: 0.35, turbo: 0.5, pops: 0.6, uneven: 0.08, gain: 1.0 },
@@ -16,7 +19,7 @@ export const CARS = [
   },
   {
     id: 'rs6', name: 'INGOLSTADT RS-SECHS', sub: 'Avant · super wagon',
-    engine: '4.0 L biturbo V8', ps: 630, mass: 2075, vmax: 305, zeroTo100: 3.4,
+    engine: '4.0 L biturbo V8', ps: 630, mass: 2075, vmax: 305, zeroTo100: 3.4, zeroTo200: 12.0, cal: { kP: 0.909, kL: 0.933 },
     handling: 0.92, awd: true, gears: 8, redline: 6800, idle: 800,
     colors: [0x6e7379, 0x101114, 0x7a1420, 0x16356e, 0xe9e9ea, 0x2e4d3a],
     sound: { cyl: 8, f1: 105, f2: 380, bright: 0.6, decay: 70, rasp: 0.3, turbo: 0.45, pops: 0.8, uneven: 0.45, gain: 1.05 },
@@ -29,7 +32,7 @@ export const CARS = [
   },
   {
     id: 'maybach', name: 'STUTTGART MAIBACH S', sub: 'Landaulet · luxury limousine',
-    engine: '6.0 L biturbo V12', ps: 612, mass: 2350, vmax: 250, zeroTo100: 4.5,
+    engine: '6.0 L biturbo V12', ps: 612, mass: 2350, vmax: 250, zeroTo100: 4.5, zeroTo200: 15.0, cal: { kP: 1.059, kL: 0.783 },
     handling: 0.78, awd: true, gears: 9, redline: 6000, idle: 650,
     colors: [0x0c0c10, 0x3b2a1e, 0x1a2540, 0xc9c5bb, 0x4a0f18, 0x23362b],
     twoTone: [0xb9b6ad, 0xcbb892, 0xc0c0c4, 0x15151a, 0xd8cdb8, 0xbfc2b8],
@@ -43,7 +46,7 @@ export const CARS = [
   },
   {
     id: 'v10', name: 'TORO URAGANO', sub: 'V10 · mid-engine supercar',
-    engine: '5.2 L naturally aspirated V10', ps: 640, mass: 1490, vmax: 325, zeroTo100: 2.9,
+    engine: '5.2 L naturally aspirated V10', ps: 640, mass: 1490, vmax: 325, zeroTo100: 2.9, zeroTo200: 9.0, cal: { kP: 0.891, kL: 0.925 },
     handling: 1.12, awd: true, gears: 7, redline: 8600, idle: 950,
     colors: [0x7bd10f, 0xf28a00, 0xf6e000, 0xe8e8ea, 0x0e0e12, 0x0a5bd0],
     sound: { cyl: 10, f1: 190, f2: 760, bright: 1.0, decay: 120, rasp: 0.55, turbo: 0.0, pops: 0.9, uneven: 0.12, gain: 1.1 },
@@ -56,7 +59,7 @@ export const CARS = [
   },
   {
     id: 'v12', name: 'TORO AVENTURA SV', sub: 'V12 · flagship supercar',
-    engine: '6.5 L naturally aspirated V12', ps: 770, mass: 1575, vmax: 350, zeroTo100: 2.8,
+    engine: '6.5 L naturally aspirated V12', ps: 770, mass: 1575, vmax: 350, zeroTo100: 2.8, zeroTo200: 8.6, cal: { kP: 0.773, kL: 1.002 },
     handling: 1.05, awd: true, gears: 7, redline: 8700, idle: 950,
     colors: [0xe8a400, 0xc40d12, 0x10a0c8, 0x0e0e12, 0xf0f0f2, 0x6a1fb0],
     sound: { cyl: 12, f1: 175, f2: 820, bright: 1.0, decay: 125, rasp: 0.6, turbo: 0.0, pops: 1.0, uneven: 0.05, gain: 1.15 },
@@ -69,7 +72,7 @@ export const CARS = [
   },
   {
     id: 'w16', name: 'MOLSHEIM W16', sub: 'Super Sport · hypercar',
-    engine: '8.0 L quad-turbo W16', ps: 1600, mass: 1995, vmax: 440, zeroTo100: 2.4,
+    engine: '8.0 L quad-turbo W16', ps: 1600, mass: 1995, vmax: 440, zeroTo100: 2.4, zeroTo200: 5.8, cal: { kP: 0.87, kL: 1.008 },
     handling: 0.98, awd: true, gears: 7, redline: 7100, idle: 750,
     colors: [0x0a2a6e, 0x101014, 0xb8180f, 0xe6e6e8, 0x0f5e58, 0xd96a00],
     twoTone: [0x05070f, 0x2a2a30, 0x101014, 0x0a2a6e, 0x08090c, 0x101014],
@@ -83,7 +86,7 @@ export const CARS = [
   },
   {
     id: 'r6', name: 'WOLFSBURG R-SECHS', sub: 'Stage 3 · modded hot hatch',
-    engine: '3.6 L VR6 big turbo', ps: 580, mass: 1520, vmax: 300, zeroTo100: 3.2,
+    engine: '3.6 L VR6 big turbo', ps: 580, mass: 1520, vmax: 300, zeroTo100: 3.2, zeroTo200: 10.0, cal: { kP: 0.936, kL: 0.883 },
     handling: 1.08, awd: true, gears: 7, redline: 7400, idle: 900,
     colors: [0x1d4fa8, 0xf0f0ee, 0x6d7177, 0x0d0d0f, 0xc8102e, 0x7fd0c8],
     blackWheels: true,
@@ -97,7 +100,7 @@ export const CARS = [
   },
   {
     id: 'm5b', name: 'SCHATTEN M-FÜNF', sub: 'Blacked out · straight pipes',
-    engine: '4.4 L V8 biturbo, no silencers', ps: 760, mass: 1940, vmax: 320, zeroTo100: 3.1,
+    engine: '4.4 L V8 biturbo, no silencers', ps: 760, mass: 1940, vmax: 320, zeroTo100: 3.1, zeroTo200: 9.3, cal: { kP: 0.951, kL: 1.295 },
     handling: 0.98, awd: false, gears: 8, redline: 7200, idle: 700,
     colors: [0x0a0a0b, 0x161618, 0x22252a, 0x0c111c, 0x2c2f33, 0x101010],
     matte: [false, true, true, false, true, false], blackWheels: true, blackout: true,
@@ -111,7 +114,7 @@ export const CARS = [
   },
   {
     id: 'g4', name: 'GRAZ G-VIERHOCH²', sub: 'Portal axles · off-road icon',
-    engine: '4.0 L V8 biturbo', ps: 585, mass: 3020, vmax: 210, zeroTo100: 6.0, cg: 0.82, front: 0.5,
+    engine: '4.0 L V8 biturbo', ps: 585, mass: 3020, vmax: 210, zeroTo100: 6.0, cal: { kP: 1, kL: 0.778 }, cg: 0.82, front: 0.5,
     handling: 0.72, awd: true, gears: 9, redline: 6500, idle: 700,
     colors: [0x5b6448, 0x0e0e10, 0xe8e6df, 0x8a6a3e, 0x9aa0a6, 0x2b3a4a], matte: [true, false, false, true, false, false],
     sound: { cyl: 8, f1: 88, f2: 300, bright: 0.6, decay: 55, rasp: 0.6, turbo: 0.6, pops: 0.7, uneven: 0.45, gain: 1.3 },
@@ -125,7 +128,7 @@ export const CARS = [
   },
   {
     id: 'kay', name: 'ZUFFENHAUSEN KAYENNE GT', sub: 'Turbo GT · SUV coupé',
-    engine: '4.0 L V8 twin-turbo', ps: 659, mass: 2220, vmax: 305, zeroTo100: 3.3, cg: 0.6, front: 0.55,
+    engine: '4.0 L V8 twin-turbo', ps: 659, mass: 2220, vmax: 305, zeroTo100: 3.3, zeroTo200: 11.6, cal: { kP: 0.964, kL: 0.931 }, cg: 0.6, front: 0.55,
     handling: 0.95, awd: true, gears: 8, redline: 6800, idle: 750,
     colors: [0xc9a227, 0x1a1a1d, 0x9aa1a8, 0x7a1f2b, 0xeeeeea, 0x2a5d8a],
     sound: { cyl: 8, f1: 110, f2: 400, bright: 0.8, decay: 70, rasp: 0.5, turbo: 0.7, pops: 0.8, uneven: 0.35, gain: 1.15 },
@@ -138,7 +141,7 @@ export const CARS = [
   },
   {
     id: 'xm', name: 'BAYERN X-EM LABEL', sub: 'Plug-in V8 · super SUV',
-    engine: '4.4 L V8 + e-motor', ps: 748, mass: 2710, vmax: 290, zeroTo100: 3.8, cg: 0.64, front: 0.52,
+    engine: '4.4 L V8 + e-motor', ps: 748, mass: 2710, vmax: 290, zeroTo100: 3.8, zeroTo200: 13.5, cal: { kP: 0.936, kL: 0.894 }, cg: 0.64, front: 0.52,
     handling: 0.88, awd: true, gears: 8, redline: 7000, idle: 700,
     colors: [0x3b3f45, 0xe2e2df, 0x5a1b2a, 0x1c2f55, 0x0b0b0d, 0xb8c0c8],
     sound: { cyl: 8, f1: 96, f2: 360, bright: 0.75, decay: 62, rasp: 0.55, turbo: 0.55, pops: 0.8, uneven: 0.5, gain: 1.25 },
@@ -151,7 +154,7 @@ export const CARS = [
   },
   {
     id: 'dakar', name: 'ZUFFENHAUSEN ELF DAKAR', sub: 'Raised · rally sports car',
-    engine: '3.0 L flat-6 twin-turbo', ps: 480, mass: 1605, vmax: 240, zeroTo100: 3.4, cg: 0.55, front: 0.44,
+    engine: '3.0 L flat-6 twin-turbo', ps: 480, mass: 1605, vmax: 240, zeroTo100: 3.4, zeroTo200: 12.8, cal: { kP: 1.114, kL: 1.003 }, cg: 0.55, front: 0.44,
     handling: 1.0, awd: true, gears: 8, redline: 7500, idle: 800,
     colors: [0xf2f2ee, 0x2e5e3e, 0x1c3b70, 0xd4b48a, 0x16171a, 0xc8102e],
     sound: { cyl: 6, f1: 160, f2: 640, bright: 0.85, decay: 110, rasp: 0.55, turbo: 0.6, pops: 0.6, uneven: 0.25, gain: 1.05 },
@@ -165,7 +168,7 @@ export const CARS = [
   },
   {
     id: 'gt3', name: 'ZUFFENHAUSEN ELF GT3 RS', sub: 'Rear-drive · track weapon',
-    engine: '4.0 L flat-6 naturally aspirated', ps: 525, mass: 1450, vmax: 296, zeroTo100: 3.2, cg: 0.46, front: 0.44,
+    engine: '4.0 L flat-6 naturally aspirated', ps: 525, mass: 1450, vmax: 296, zeroTo100: 3.2, zeroTo200: 10.6, cal: { kP: 0.908, kL: 0.943 }, cg: 0.46, front: 0.44,
     handling: 1.14, awd: false, gears: 7, redline: 9000, idle: 950,
     colors: [0x9ad12b, 0xf2f2f2, 0x1d3f9a, 0x8a8f96, 0xd21a2a, 0x111114], blackWheels: true,
     sound: { cyl: 6, f1: 180, f2: 760, bright: 1.0, decay: 130, rasp: 0.7, turbo: 0, pops: 0.7, uneven: 0.12, gain: 1.1 },
@@ -179,7 +182,7 @@ export const CARS = [
   },
   {
     id: 'gtb', name: 'AFFALTERBACH GT SCHWARZ', sub: 'Black Series · front-mid V8',
-    engine: '4.0 L V8 biturbo, flat-plane', ps: 730, mass: 1520, vmax: 325, zeroTo100: 3.2, cg: 0.45, front: 0.47,
+    engine: '4.0 L V8 biturbo, flat-plane', ps: 730, mass: 1520, vmax: 325, zeroTo100: 3.2, zeroTo200: 9.0, cal: { kP: 0.835, kL: 1.02 }, cg: 0.45, front: 0.47,
     handling: 1.1, awd: false, gears: 7, redline: 7200, idle: 900,
     colors: [0xf07a12, 0x2a2b2e, 0xe9e9e6, 0x10101a, 0x6a737c, 0x0e4a8a], matte: [false, true, false, false, true, false],
     sound: { cyl: 8, f1: 118, f2: 470, bright: 0.95, decay: 85, rasp: 0.75, turbo: 0.5, pops: 1.0, uneven: 0.1, gain: 1.35 },

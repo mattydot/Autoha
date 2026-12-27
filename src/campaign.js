@@ -23,9 +23,9 @@ export const EVENTS = [
   { id: 'hb', city: 'Bremen', lon: 8.8, lat: 53.08, name: 'Freight Run', mode: 'autobahn', variant: 'truck', goal: 4000, need: 0, pay: 800, text: 'Haul a load across the north. Score {g} points in the truck.' },
   { id: 'h', city: 'Hannover', lon: 9.73, lat: 52.37, name: 'Heath Roads', mode: 'land', variant: '', goal: 5000, need: 1, pay: 900, text: 'Country roads south of Hannover. Score {g} points.' },
   { id: 'b', city: 'Berlin', lon: 13.4, lat: 52.52, name: 'Berliner Ring', mode: 'autobahn', variant: '', goal: 12000, need: 2, pay: 1000, text: 'Round the Berliner Ring at full speed. Score {g} points.' },
-  { id: 'k', city: 'Köln', lon: 6.96, lat: 50.94, name: 'Rhine Patrol', mode: 'autobahn', variant: 'police', goal: 2800, need: 3, pay: 1000, text: 'Patrol the Autobahn and stop speeders. Score {g} points.' },
+  { id: 'k', city: 'Köln', lon: 6.96, lat: 50.94, name: 'Rhine Patrol', mode: 'autobahn', variant: 'police', goal: 3, count: 'arrests', need: 3, pay: 1000, text: 'Patrol the Autobahn and pull over {g} speeders.' },
   { id: 'ms', city: 'Münster', lon: 7.63, lat: 51.96, name: 'Crew Convoy', mode: 'autobahn', variant: 'convoy', goal: 8000, need: 4, pay: 1100, text: 'Follow the crew leader to the meet. Score {g} points.' },
-  { id: 'l', city: 'Leipzig', lon: 12.37, lat: 51.34, name: 'East Bounty', mode: 'autobahn', variant: 'bounty', goal: 4500, need: 5, pay: 1200, text: 'Wanted cars on the A9. Score {g} points.' },
+  { id: 'l', city: 'Leipzig', lon: 12.37, lat: 51.34, name: 'East Bounty', mode: 'autobahn', variant: 'bounty', goal: 3, count: 'caught', need: 5, pay: 1200, text: 'Wanted cars on the A9. Take down {g} of them.' },
   { id: 'f', city: 'Frankfurt', lon: 8.68, lat: 50.11, name: 'Main Line', mode: 'autobahn', variant: '', goal: 25000, need: 7, pay: 1400, text: 'The busy roads round Frankfurt. Score {g} points.' },
   { id: 'nr', city: 'Nürburg', lon: 6.95, lat: 50.34, name: 'Eifel Podium', mode: 'track', track: 'nuerburgring', goal: 3, need: 8, pay: 1600, text: 'Race at the Nürburgring GP. Finish in the top {g}.' },
   { id: 'dd', city: 'Dresden', lon: 13.74, lat: 51.05, name: 'Elbe Slide', mode: 'land', variant: 'drift', goal: 14000, need: 9, pay: 1500, text: 'Drift the valley roads. Score {g} points.' },
@@ -64,6 +64,7 @@ export class Campaign {
   done(ev) { return !!this.st.cev[ev.id]; }
   text(ev) { return ev.text.replace('{g}', ev.goal.toLocaleString('en')); }
   /** did a run meet the event's goal? */
+  // ev.count: the goal is a number of arrests or catches (value passed in place of the score)
   met(ev, score, pos) { return ev.mode === 'track' || ev.variant === 'duel' ? pos > 0 && pos <= ev.goal : score >= ev.goal; }
   /** the run is over: returns { won, first, pay, rep } */
   finish(ev, score, pos) {

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { LANES } from './world.js';
 import { PACE } from './pace.js';
 import { sat, resolve } from './physics.js';
+import { CARS } from './specs.js';
 
 const KMH = 3.6, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -35,6 +36,9 @@ export function lineUp(n, lvl) {
 }
 
 /* ------------------------------ SPRINT (Landstraße) ------------------------------ */
+// each rival drives his own car's real top speed and launch (src/specs.js), a touch either way with skill
+const specOf = (r) => CARS.find((c) => c.id === r.car) || CARS[0];
+const carV = (r) => specOf(r).vmax * (0.94 + 0.07 * r.skill) / KMH, carA = (r) => 27.8 / specOf(r).zeroTo100;
 // a point-to-point sprint after dark, through the traffic, against up to three rivals.
 // with one rival and pink set, it is a pink-slip race: the winner keeps the loser's car.
 export class StreetSprint {
@@ -47,7 +51,7 @@ export class StreetSprint {
       const mesh = factory.create(r.car); mesh.userData.paint?.color.setHex(r.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh);
       const [dd, side] = slots[k] || [-16 - k * 8, k % 2 ? 1 : -1];
       return { info: r, mesh, r: 0, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
-        vmax: (240 + r.skill * 75) / KMH, launch: rand(0.08, 0.3), done: false, t: 0, wantLat: side * this.lane, bump: 0 };
+        vmax: carV(r), a0: carA(r), launch: rand(0.08, 0.3), done: false, t: 0, wantLat: side * this.lane, bump: 0, kick: 0, spin: 0, out: false };
     });
     this._veh = veh;
   }
@@ -55,7 +59,7 @@ export class StreetSprint {
   _place(b, dt) {
     const p = this.C._pt(b.d, b.lat), m = b.mesh;
     if (dt > 0) { b.vx = (p.x - b.x) / dt; b.vs = (p.s - b.s) / dt; }
-    b.x = p.x; b.s = p.s; b.psi = p.head + (b.latV || 0) * 0.04; m.position.set(p.x, p.y, p.z); m.rotation.y = -b.psi;
+    b.x = p.x; b.s = p.s; b.psi = p.head + Math.atan2(b.latV || 0, Math.max(b.v, 4)) + (b.spin > 0 ? Math.sin(b.spin * 9) * 0.12 * Math.min(1, b.spin) : 0); m.position.set(p.x, p.y, p.z); m.rotation.y = -b.psi;
     const u = m.userData; if (u.wheels) for (const w of u.wheels) w.rotation.z -= b.v * dt / (u.wheelR || 0.33);
     if (u.tail) u.tail.emissiveIntensity = b.brake ? 6 : 1.2;
   }
@@ -72,14 +76,16 @@ export class StreetSprint {
     this.time += dt;
     const traffic = C.cars;
     for (const b of this.cars) {
-      if (b.done) { b.v = Math.max(0, b.v - 6 * dt); b.d += b.v * dt; this._place(b, dt); continue; }
+      if (b.done || b.out) { b.v = Math.max(0, b.v - (b.out ? 14 : 6) * dt); b.d += b.v * dt; b.lat += b.kick * dt; b.kick *= Math.max(0, 1 - dt * 3); this._place(b, dt); continue; }
       const him = b.d - this.d0;
       // corner speed from the bends ahead
-      let k = 0; for (let q = 0; q <= 100; q += 6) k = Math.max(k, Math.abs(P.K[C._idx(b.d + q)]));
-      let vt = Math.min(b.vmax, Math.sqrt(21.5 * b.info.skill / Math.max(k, 1e-4)));
+      // corner speed: the slowest of the bends ahead, each reached by braking hard from here (brakes late, like a driver)
+      const sk = b.info.skill, latG = 19.5 * sk, dec = 8.5 * sk; let vt = b.vmax;
+      for (let q = 0; q <= 160; q += 5) { const kq = Math.abs(P.K[C._idx(b.d + q)]); if (kq > 1e-4) vt = Math.min(vt, Math.sqrt(latG / kq + 2 * dec * q)); }
       // a little rubber band so it stays a race: the ones behind push harder, a leader hardly waits
       vt *= 1 + clamp((me - him) / 200, -0.04, 0.12);
       if (this.time < b.launch) vt = 0;
+      if (b.spin > 0) { b.spin -= dt; vt = Math.min(vt, b.v * 0.5); }   // knocked sideways: it scrubs off speed and gathers itself
       // traffic: a slower car ahead in my lane means overtake if the other lane is clear for long enough, else
       // sit behind it; back over once there is room in front of the car just passed, or when someone is coming
       let ahead = 1e9, aheadV = 0, onc = 1e9, oncV = 25, room = true;
@@ -106,19 +112,39 @@ export class StreetSprint {
       // the other racers: do not drive through each other
       for (const o of this.cars) if (o !== b && Math.abs(o.d - b.d) < 7 && Math.abs(o.lat - target) < 2) { if (o.d > b.d) { target = o.lat > 0 ? -LN : LN; vt = Math.min(vt, o.v + 0.5); } }
       // the player
-      { const pd = here - b.d, pl = C.loc.lat; if (pd > 0 && pd < 9 && Math.abs(pl - target) < 2) { if (onc > 120 || pl < 0) target = pl > 0 ? -LN : LN; else vt = Math.min(vt, veh.speed); } }
-      const acc = clamp(vt - b.v, -10 * dt, (5 + 4 * b.info.skill) * (b.v < 25 ? 1.2 : b.v < 45 ? 0.9 : 0.55) * dt);
+      { const pd = here - b.d, pl = C.loc.lat; if (pd > 0 && pd < 9 && Math.abs(pl - target) < 2) { if (onc > 120 || pl < 0) target = pl > 0 ? -LN : LN; else vt = Math.min(vt, veh.speed); }
+        if (Math.abs(pd) < 6 && Math.abs(pl - target) < 2.4) target = b.lat > pl ? Math.max(target, pl + 2.4) : Math.min(target, pl - 2.4); }   // side by side: no leaning on you
+      // last check before steering: the oncoming lane only when it is clear; caught out there, he swerves back in and
+      // brakes to tuck in behind whoever is in the way, rather than meeting the oncoming car
+      let latRate = 3.2;
+      if (target < LN * 0.3 && onc < need * 0.6) { target = LN; if (b.lat < LN * 0.5) { latRate = 5.5; if (!room) vt = Math.min(vt, b.v * 0.8); } }
+      // and by where the car really is (after a swerve or a knock): never into the back of a car, never head-on
+      for (const o of traffic) { const g = (o.d - b.d) - (o.L + b.L) / 2; if (g < -1 || Math.abs(o.dir * LN - b.lat) > 1.9) continue;
+        if (o.dir > 0 && g < 8 + b.v * 0.5) vt = Math.min(vt, (o.crashed ? 0 : o.v) * (g < 3 ? 0.8 : 1));
+        else if (o.dir < 0 && g < (b.v + o.v) * 1.3 + 12) { target = LN; latRate = 6; } }
+      const acc = clamp(vt - b.v, -dec * 1.15 * dt, b.a0 * (0.85 + 0.2 * sk) * Math.max(0.06, 1 - (b.v / b.vmax) ** 2.2) * dt);
       b.brake = acc < -2 * dt; b.v = Math.max(0, b.v + acc); b.d += b.v * dt;
-      const lv0 = b.lat; b.lat += clamp(target - b.lat, -3.2 * dt, 3.2 * dt); b.latV = (b.lat - lv0) / Math.max(dt, 1e-4);
-      // ran into a traffic car: a big slowdown (it is not his race)
-      for (const o of traffic) if (Math.abs(o.d - b.d) < (o.L + b.L) / 2 && Math.abs(o.dir * LN - b.lat) < 1.6) { if (o._hitBy !== b) { o._hitBy = b; b.v = Math.min(b.v * 0.55, o.dir > 0 ? o.v : 5); b.bump++; } } else if (o._hitBy === b && Math.abs(o.d - b.d) > 12) o._hitBy = null;
+      const lv0 = b.lat; b.lat += clamp(target - b.lat, -latRate * dt, latRate * dt) + b.kick * dt; b.kick *= Math.max(0, 1 - dt * 2.5); b.lat = clamp(b.lat, -C.hw + 1, C.hw - 1); b.latV = (b.lat - lv0) / Math.max(dt, 1e-4);
+      // traffic: a car going the same way is a hard bump (speed lost, knocked aside); a head-on with oncoming
+      // traffic wrecks both and ends his race
+      for (const o of traffic) if (Math.abs(o.d - b.d) < (o.L + b.L) / 2 && Math.abs(o.dir * LN - b.lat) < 1.6) {
+        if (o._hitBy === b) continue; o._hitBy = b; b.bump++;
+        if (o.dir < 0 && b.v + o.v > 15) { b.out = true; b.kick = (b.lat > 0 ? 1 : -1) * 3; o.crashed = true; o.brake = true; this.msgs.push({ title: `${b.info.name} CRASHED`, sub: 'Head-on with oncoming traffic · out of the race', kind: 'good' }); }
+        else { b.v = Math.min(b.v * 0.55, o.dir > 0 ? o.v : 5); b.kick = (b.lat > o.dir * LN ? 1 : -1) * 2.5; b.spin = 1.2; if (o.dir > 0 && b.v > 25) { o.crashed = true; o.brake = true; } }
+      } else if (o._hitBy === b && Math.abs(o.d - b.d) > 12) o._hitBy = null;
       this._place(b, dt);
-      if (Math.abs(b.x - veh.x) < 6 && Math.abs(b.s - veh.s) < 6) { const hit = sat(veh, b); if (hit) { resolve(veh, b, hit, 0.15, 0.3); b.v *= 0.9; this.hit = (this.hit || 0) + 1; } }
+      // contact with the player: both cars take the same impulse (by mass); his share moves his car along the road
+      // and sideways, and a big one spins him out of the lead
+      if (Math.abs(b.x - veh.x) < 6 && Math.abs(b.s - veh.s) < 6) { const hit = sat(veh, b); if (hit) {
+        const vx0 = b.vx, vs0 = b.vs, h = b.psi; resolve(veh, b, hit, 0.15, 0.3); this.hit = (this.hit || 0) + 1;
+        const dvx = b.vx - vx0, dvs = b.vs - vs0, along = dvx * Math.sin(h) + dvs * Math.cos(h), side = dvx * Math.cos(h) - dvs * Math.sin(h), big = Math.hypot(dvx, dvs);
+        b.v = Math.max(0, b.v + along); b.kick += side; if (big > 3) b.spin = Math.max(b.spin, 0.6 + big * 0.15);
+        if (big > 11) { b.out = true; this.msgs.push({ title: `${b.info.name} WRECKED`, sub: 'Out of the race', kind: 'good' }); } } }
       if (him >= this.len) { b.done = true; b.t = this.time; this.finished.push(b.info.name); }
     }
     // positions
     const ahead = this.cars.filter((b) => b.done || b.d - this.d0 > me).length; this.pos = ahead + 1;
-    if (this.cars.every((b) => b.done) && me < this.len) {   // everyone else is home: a little while to limp in, then it is over
+    if (this.cars.every((b) => b.done || b.out) && this.cars.some((b) => b.done) && me < this.len) {   // everyone else is home: a little while to limp in, then it is over
       this.lateT = (this.lateT || 0) + dt;
       if (this.lateT > 20) { this.done = true; this.msgs.push({ title: this.pink ? 'PINK SLIP LOST' : `P${this.cars.length + 1}`, sub: 'Everyone else is home', kind: 'bad', finish: true, win: false, pos: this.cars.length + 1, pts: 0 }); return null; }
     }

@@ -49,7 +49,7 @@ export class Vehicle {
     this.gripG = spec.grip ?? 1;                       // the car's lateral grip in g (src/specs.js)
     const n = spec.gears, v1 = (spec.vmax > 380 ? 100 : spec.vmax < 260 ? 60 : 74) / 3.6, vN = spec.vmax * 1.03 / 3.6;
     this.gearV = Array.from({ length: n }, (_, g) => v1 * Math.pow(vN / v1, g / (n - 1)));
-    this.P = spec.ps * 735.5 * 0.86; this.vmax = spec.vmax / 3.6; this.kd = this.P / Math.pow(this.vmax, 3);
+    this.P = spec.ps * 735.5 * 0.86 * (spec.cal?.kP ?? 1); this.vmax = spec.vmax / 3.6; this.kd = this.P / Math.pow(this.vmax, 3);
   }
 
   reset(x, s, v) {
@@ -231,6 +231,11 @@ export class Vehicle {
     const curve = Math.min(1, (this.manual ? 0.06 : 0.25) + rn / (this.manual ? 0.84 : 0.78)) * (rn > 0.975 ? 1 - (rn - 0.975) * 6 : 1);
     const thr = this.shiftT > 0 || this.limiter ? 0 : inp.throttle;
     let Fdrive = u > -1 ? thr * this.P * curve / Math.max(au, 6, this.manual ? this.slipV || 0 : 0) : 0;
+    // per-car calibration (src/specs.js cal): kP (in setSpec) scales the power so 0-200 matches the real car with the
+    // same top speed, kL the pull and the traction at launch (fading out by ~125 km/h) so 0-100 does
+    const cal = spec.cal, kLow = cal ? 1 + ((cal.kL ?? 1) - 1) * clamp((35 - au) / 10, 0, 1) : 1;
+    if (cal && Fdrive > 0) Fdrive *= kLow;
+    if (this.damage > 40 && Fdrive > 0) Fdrive *= 1 - 0.3 * clamp((this.damage - 40) / 60, 0, 1);   // a badly damaged car loses power
     if (inp.throttle < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);          // engine braking
     else if (this.nos && Fdrive > 0) Fdrive *= 1 + this.nos;                          // nitrous
     this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
@@ -297,12 +302,14 @@ export class Vehicle {
     FxF += Fdrive * split; FxR += Fdrive * (1 - split);
     // traction control eases off with the wheel turned, so the bigger cornering grip does not turn every
     // throttle-on exit into a spin; rear drive still steps out a little (and more in the wet)
-    if (Fdrive > 0 && !dr) { const tc = 1.05 - (env.tcK ?? 0.2) * Math.min(1, Math.abs(inp.steer)) * clamp((au - 8) / 10, 0, 1); FxF = Math.min(FxF, tc * muF * FzF); FxR = Math.min(FxR, tc * muR * FzR); }
+    if (Fdrive > 0 && !dr) { const tc = 1.05 - (env.tcK ?? 0.2) * Math.min(1, Math.abs(inp.steer)) * clamp((au - 8) / 10, 0, 1); FxF = Math.min(FxF, tc * kLow * muF * FzF); FxR = Math.min(FxR, tc * kLow * muR * FzR); }
     this.wheelspin = Fdrive > 0 ? clamp((Fdrive * (1 - split) / (muR * FzR) - 0.85) * 3, 0, 1) : 0;
 
     // friction circle per axle
-    let k = Math.hypot(FxF, FyF), lim = muF * FzF; if (k > lim) { FxF *= lim / k; FyF *= lim / k; }
-    k = Math.hypot(FxR, FyR); lim = muR * FzRy; if (k > lim) { FxR *= lim / k; FyR *= lim / k; }
+    // (under power at launch the per-car kL lets sticky tyres pull a little past it, as the real car does)
+    const kGo = Fdrive > 0 ? Math.max(1, kLow) : 1;
+    let k = Math.hypot(FxF, FyF), lim = muF * FzF * kGo; if (k > lim) { FxF *= lim / k; FyF *= lim / k; }
+    k = Math.hypot(FxR, FyR); lim = muR * FzRy * kGo; if (k > lim) { FxR *= lim / k; FyR *= lim / k; }
     FyF *= cg; FyR *= cg * (1 + 0.07 * clamp((au - 40) / 30, 0, 1)) * (dr ? 1 - DRIFT.spin * clamp(Math.abs(FxR) / (muR * FzRy + 1) - 0.5, 0, 0.5) * 2 : 1);   // drift: wheelspin takes the rear's side grip   // the extra cornering grip, sideways only; a little more at the back at high speed keeps fast bends stable
 
     // sum in the car frame

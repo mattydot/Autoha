@@ -154,7 +154,8 @@ export class AutobahnEvents {
       const cl = world.closureAhead(lane, c.s, 400); if (cl < g) { g = cl; v = 0; }
       return [g, v];
     };
-    const [g, lv] = gapIn(c.lane);
+    // mid lane change it watches both lanes, so it never runs into a car in the lane it is moving into
+    let [g, lv] = gapIn(c.lane); if (c.lc > 0 && c.toLane !== c.lane) { const [g2, v2] = gapIn(c.toLane); if (g2 < g) { g = g2; lv = v2; } }
     // the speed it can still shed in the gap (braking at 7 m/s², keeping 8 m), so it never runs into the car ahead
     if (c.pull) c.vd = Math.max(0, c.vd - (c.lane === 2 ? 7 : 2.5) * dt);   // caught by the police: over to the right and stop
     let vt = c.vd; const gm = g / PACE;

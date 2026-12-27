@@ -400,7 +400,7 @@ function startRun() {
   if (gameMode !== 'autobahn') return startCourse();
   restoreAutobahn();
   world.reset(); traffic.reset(); police.reset(); events.reset(); fx.reset();
-  patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); bounty.reset(); convoy.reset(); battle.reset(); drag.reset(); police.disabled = variant === 'police' || variant === 'bounty' || variant === 'convoy' || variant === 'drag';
+  patrol.rank = rankOf(settings.policeTotal || 0); patrol.reset(); cannon.reset(); haul.reset(); bounty.need = careerEv?.count === 'caught' ? Math.max(5, careerEv.goal + 2) : 5; bounty.reset(); convoy.reset(); battle.reset(); drag.reset(); police.disabled = variant === 'police' || variant === 'bounty' || variant === 'convoy' || variant === 'drag';
   traffic.density = variant === 'drag' ? 0 : +settings.traffic;   // the drag strip is a closed stretch of Autobahn
   if (variant === 'police' || variant === 'truck') setSpecial(variant);
   if (meetCar) {   // a friend's build from a car code, driven as a loaner for this run
@@ -414,7 +414,7 @@ function startRun() {
     setCar(d.car, true); sky.setTimeMode(d.time); sky.setWeatherMode(d.weather); sky.setWeather(d.weather, true); traffic.density = +d.traffic;
     settings.dailyStreak = settings.daily?.day === y ? (settings.dailyStreak || 0) + 1 : 1; settings.daily = { day: d.day, score: 0 }; save();
   }
-  veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : variant === 'drag' ? 0 : variant === 'battle' ? 120 : 100) / KMH);
+  veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : variant === 'drag' ? 0 : variant === 'battle' ? 120 : 100) / KMH); carryDamage();
   Object.assign(run, { temp: 90, hot: false, tyreWarn: false, dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0, testT: testing ? TEST_T : 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   if (variant === 'police') toast('POLIZEI · STREIFE', `${t(RANKS[patrol.rank].name)}${patrol.heli ? ' · 🚁' : ''} · catch the speeders, don't hit anyone`, 'good');
@@ -473,7 +473,7 @@ async function startCourse() {
   const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.wide = variant === 'drift', country.touge = (variant === 'drift' && driftKind === 'touge') || variant === 'hill', country.noTraffic = variant === 'attack' || variant === 'hill' || variant === 'duel' || (variant === 'drift' && driftKind === 'week'), country.start(variant === 'hill' ? hillSeed() : variant === 'attack' ? stageSeed() : variant === 'drift' && driftKind === 'week' ? dweekSeed() : undefined));
   if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else if (variant === 'hill') { ghost.begin('hill:' + hillSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; pace.last = ''; } else if (variant === 'drift' && driftKind === 'week') ghost.begin('dstage:' + dweekSeed(), true, challenge); else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
-  veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
+  veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i; carryDamage();
   dshot.pend = dshot.best = null; dshot.meta = null; dshot.t = 0;
   Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, atk: null, atkTime: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null, pos: 0, lastPos: 0, candPos: 0, candT: 0, cupRes: null, weekRes: null, elimT: 0, doneT: 0, event: null });
   camX = veh.x; view.camYaw = veh.psi; mode = 'play'; show(null);
@@ -816,20 +816,24 @@ $('o-double').addEventListener('click', async (e) => { e.stopPropagation(); if (
 let waiveT = 0;
 $('h-waive').addEventListener('click', async (e) => { e.stopPropagation(); const f = run.lastFine; if (!f) return; $('h-waive').classList.add('hidden'); run.lastFine = 0;
   if (await rewarded()) { run.score += f; toast('FINE WAIVED', '+' + f, 'good'); } });
+// damage stays on the car from run to run (no repairing itself): only the body shop in the garage fixes it.
+// A wreck is saved as nearly wrecked; continuing after one patches the car up just enough to drive on.
+const DMG_KEEP = 0.85, PATCHED = 70;
+function carryDamage() { veh.damage = veh.spec.loaner || veh.spec.special ? 0 : Math.min(DMG_KEEP, settings.dmg?.[veh.spec.id] || 0) * 100; }
 function revive() {
   run.continued = true; run.adDue = false; ads.runs = Math.max(0, ads.runs - 1);   // a continued run is the same try
-  if (course) { course.recover(veh); veh.damage = 0; veh.wrecked = false; view.camYaw = veh.psi; if (country && course === country) country.cars = country.cars.filter((c) => { if (Math.abs(c.d - country.loc.along) < 140) { country._release(c); return false; } return true; });
-    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Wagen repariert', 'good'); return; }
+  if (course) { course.recover(veh); veh.damage = PATCHED; veh.wrecked = false; view.camYaw = veh.psi; if (country && course === country) country.cars = country.cars.filter((c) => { if (Math.abs(c.d - country.loc.along) < 140) { country._release(c); return false; } return true; });
+    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Car patched up · repair it in the garage', 'good'); return; }
   const { rd, h } = roadHeading();
   let x; if (rd) { const lo = rd.kind === 'land' ? 2.2 : rd.kind === 'kreis' ? 1.75 : 0, xc = rd.xAt(veh.s); x = rd.kind === 'area' ? clamp(veh.x, xc - rd.hwAt(veh.s) + 2, xc + rd.hwAt(veh.s) - 2) : xc + lo; }
   else x = LANES.reduce((b, l) => (Math.abs(l - veh.x) < Math.abs(b - veh.x) ? l : b), LANES[1]);
-  veh.reset(x, veh.s, 16); veh.psi = h; veh.vx = Math.sin(h) * 16; veh.vs = Math.cos(h) * 16;
+  veh.reset(x, veh.s, 16); veh.damage = PATCHED; veh.psi = h; veh.vx = Math.sin(h) * 16; veh.vs = Math.cos(h) * 16;
   police.reset(); events.reset();
   if (variant === 'truck' && !haul.done) haul.resume(veh, world.land, CARGO[(Math.random() * CARGO.length) | 0]);   // the lorry keeps its job (or gets a fresh one if the drop is now behind it)
   for (const c of [...traffic.cars]) if (Math.abs(c.s - veh.s) < 140) { traffic._release(c); traffic.cars.splice(traffic.cars.indexOf(c), 1); }
   world.obstacles = world.obstacles.filter((o) => o.rock || Math.abs(o.s - veh.s) > 60 || Math.abs(o.x - veh.x) > 6);
   run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode();
-  loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Wagen repariert · Polizei abgeschüttelt', 'good');
+  loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Car patched up · police shaken off', 'good');
 }
 
 let booted = false;
@@ -851,7 +855,7 @@ function gameOver() {
   saveDents();
   if (settings.guide === 'free') settings.guide = run.story || storyStep ? 'street' : 'story';
   if (STREET.has(variant) && run.street && !run.street.paid) streetResult({ win: false, pos: 0 });   // a wreck or a bust loses the race (and a pink slip)
-  if (!veh.spec.loaner && !veh.spec.special && veh.damage > 2) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(0.9, Math.max(settings.dmg[veh.spec.id] || 0, (settings.dmg[veh.spec.id] || 0) + veh.damage / 100 * 0.5)); }
+  if (!veh.spec.loaner && !veh.spec.special) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(DMG_KEEP, Math.max(settings.dmg[veh.spec.id] || 0, veh.damage / 100)); }
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
   $('o-kicker').textContent = t(run.end || 'TOTALSCHADEN');
   $('o-kicker').classList.toggle('win', (gameMode === 'track' && track.finished) || (STREET.has(variant) && run.pos === 1));
@@ -1533,11 +1537,12 @@ function updateCamera(dt, t) {
     // off the Autobahn roads bend, so the camera sits squarely behind the car and turns fully with it
     // (on the Autobahn it lags a little sideways, which keeps lane changes smooth); blended over ~1 s
     const offA = course || veh.x > 8 && !world.land.onAutobahn(veh.x, veh.s) ? 1 : 0; view.off += (offA - view.off) * Math.min(1, dt * (course ? 20 : 1.5));
-    camX += (veh.x - camX) * Math.min(1, dt * (6 + 40 * view.off));
-    // the chase camera swings round with the car, but lags behind spins
+    camX += (veh.x - camX) * Math.min(1, dt * 30);
+    // the chase camera stays right behind the car through every bend and lane change (only a light smoothing
+    // against jitter); it trails only in a real spin, so the view does not whip round
     // on a course the road can point anywhere: follow the car all the way round (unwrapped angle)
-    const target = veh.rolling ? view.camYaw : course ? view.camYaw + wrapA(veh.psi - view.camYaw) : clamp(veh.psi, -1.2 - 0.4 * view.off, 1.2 + 0.4 * view.off) * (0.85 + 0.15 * view.off);
-    view.camYaw += (target - view.camYaw) * Math.min(1, dt * (Math.abs(veh.r) > 1 ? 1.2 : 3 + 2 * view.off));
+    const target = veh.rolling ? view.camYaw : view.camYaw + wrapA(veh.psi - view.camYaw);
+    view.camYaw += (target - view.camYaw) * Math.min(1, dt * (Math.abs(veh.r) > 1.6 ? 3 : 18));
     const cy = Math.cos(view.camYaw), syw = Math.sin(view.camYaw);
     if (inCar) {
       // eye in the driver's seat: the head moves with g-forces, looks a little into turns
@@ -1556,10 +1561,10 @@ function updateCamera(dt, t) {
     view.pull += (pull - view.pull) * Math.min(1, dt * (pull > view.pull ? 1.1 : 2.5));      // eases back under acceleration, snaps in when braking
     const big = Math.max(0, veh.L - 5.2);   // a lorry: further back and higher
     const back = (camMode === 0 ? 5.9 : 10.2) + view.pull + (portrait ? 1.6 : 0) + big * 0.85, up = (camMode === 0 ? 2.0 - vn * 0.3 : 3.6 - vn * 0.4) + (portrait ? 0.7 : 0) + big * 0.22;
-    const cx = (veh.rolling ? veh.x : camX * 0.9 * (1 - view.off) + veh.x * (0.1 + 0.9 * view.off));
+    const cx = veh.rolling ? veh.x : camX;
     // on hills the camera rides with the car, and never dips under the road behind it
     const camGround = course ? Math.max(carH, course.heightAt(cx - syw * back, -(pz + cy * back)) + 0.6) : 0;
-    camera.position.set(cx - syw * back * (0.9 + 0.1 * view.off), up + camGround, pz + cy * back);
+    camera.position.set(cx - syw * back, up + camGround, pz + cy * back);
     _t.set(veh.x + syw * 14, (camMode === 0 ? 1.05 : 0.8) + carH, pz - cy * (camMode === 0 ? 16 : 20));
     if (veh.rolling) _t.set(veh.x, veh.yc + carH, pz);
     const fov = viewFov(56 + 30 * vn * vn / (0.35 + vn));
@@ -1733,7 +1738,7 @@ function storyLaunch(st) {
 function storyResult() {
   const el = $('o-story'), st = run.story, again = $('o-again'); el.classList.add('hidden'); again.dataset.story = '';
   if (!st || run.storyDone) return; run.storyDone = true;
-  const ev = story.event(st), won = ev ? camp.met(ev, run.score, run.pos || 0) : run.pos === 1;
+  const ev = story.event(st), won = ev ? camp.met(ev, evValue(ev), run.pos || 0) : run.pos === 1;
   if (!won) { el.innerHTML = `<b class="no">✗ ${esc(stepName(st))}</b><small>${esc(stepGoal(st))} · ${t('try again')}</small>`; el.classList.remove('hidden'); return; }
   const r = story.win(st); let pay = 0;
   if (r.first && st.pay) pay += st.pay;
@@ -2351,9 +2356,11 @@ $('coach-skip').addEventListener('click', (e) => { e.stopPropagation(); coachEnd
 
 /* ------------------------------ career map and clubs ------------------------------ */
 function cevToast() { const ev = run.cev; if (!ev) return; setTimeout(() => toast(`${t('CAREER')} · ${ev.city}`, `${t(ev.name)} · ${camp.text(ev)}`, 'good'), 2600); }
+// a goal counted in arrests or catches (ev.count) instead of points
+const evValue = (ev) => (ev?.count === 'arrests' ? patrol.arrests : ev?.count === 'caught' ? bounty.caught : run.score);
 function cevUpdate() {
   const ev = run.cev; if (!ev || run.cevHit || ev.mode === 'track' || ev.variant === 'duel') return;
-  if (run.score >= ev.goal && !run.doneT && run.wreckT <= 0) { run.cevHit = true; run.end = 'TARGET REACHED'; run.doneT = 0.001; toast('TARGET REACHED', t(ev.name), 'good'); audio.bonus(); haptic([30, 30, 60]); }
+  if (evValue(ev) >= ev.goal && !run.doneT && run.wreckT <= 0) { run.cevHit = true; run.end = 'TARGET REACHED'; run.doneT = 0.001; toast('TARGET REACHED', t(ev.name), 'good'); audio.bonus(); haptic([30, 30, 60]); }
 }
 function careerResult(r) {
   const el = $('o-career'); let html = '';
@@ -2361,7 +2368,7 @@ function careerResult(r) {
   const rep = camp.rep(fresh + win);
   const ev = run.cev;
   if (ev && !run.cevDone && !ev.story) {
-    run.cevDone = true; const res = camp.finish(ev, run.score, run.pos || 0);
+    run.cevDone = true; const res = camp.finish(ev, evValue(ev), run.pos || 0);
     if (!(settings.cevWeek?.week === weekNo())) settings.cevWeek = { week: weekNo(), best: {} }; settings.cevWeek.best[ev.id] = Math.max(settings.cevWeek.best[ev.id] || 0, Math.round(run.score)); save();
     html += res.won ? `<b class="ok">✓ ${esc(t(ev.name))}</b><small>${res.first ? t('EVENT WON') : t('won again')} · +${euro(res.pay)}${res.rep ? ` · +${res.rep} ${t('rep')}` : ''}</small>`
       : `<b class="no">✗ ${esc(t(ev.name))}</b><small>${esc(camp.text(ev))}</small>`;

@@ -49,14 +49,17 @@ export class Patrol {
     const e = this.ev, c = this.car; e.t += dt;
     if (!c || (c.gone && e.phase !== 'stopped')) { this.ev = null; this.next = 6; return null; }
     const ds = (c.s - player.s) / PACE, dx = c.x - player.x;
-    if (e.phase === 'stopped') {   // the suspect is on the hard shoulder: the arrest takes a moment
-      e.st += dt; if (e.st > 3) { c.gone = true; this.car = null; this._done(true, 'FESTNAHME!', `${e.why} · +${e.pay}`, e.pay); return null; }
-      return { title: 'FESTNAHME', sub: 'Arresting the driver …', bar: e.st / 3, kind: 'escort' };
+    // the suspect has stopped (pulled over, or crashed): the arrest only happens with you stopped right
+    // behind or beside it; drive on and it is not an arrest. The clock keeps running.
+    const atCar = Math.abs(ds) < 22 && Math.abs(dx) < 7 && player.speed < 25 / KMH && !player.wrecked;
+    if (e.phase === 'stopped') {
+      e.st = atCar ? e.st + dt : Math.max(0, e.st - dt * 0.5);
+      if (e.st > 2.5) { c.gone = true; this.car = null; this._done(true, 'FESTNAHME!', `${e.why} · +${e.pay}`, e.pay); return null; }
+      if (e.t > e.limit + 30) { c.rival = 'leaving'; c.crashed = false; this.car = null; this.ev = null; this.next = rand(6, 11); this._strike('ENTKOMMEN', 'You never got to the stopped car'); return null; }
+      return atCar ? { title: 'FESTNAHME', sub: 'Arresting the driver …', bar: e.st / 2.5, kind: 'escort' }
+        : { title: 'SUSPECT STOPPED', sub: `Pull up behind it and stop · ${Math.max(0, Math.round(ds))} m`, bar: e.st / 2.5, kind: 'chase' };
     }
-    if (c.crashed) {
-      if (Math.abs(ds) < 160) { e.phase = 'stopped'; e.st = 1.5; e.why = 'Vehicle stopped'; e.pay = 1500 + Math.round(e.speed * 4); return null; }
-      c.rival = 'leaving'; this.car = null; this._done(false, 'VERUNGLÜCKT', 'The suspect crashed out of sight', 0); return null;
-    }
+    if (c.crashed) { e.phase = 'stopped'; e.st = 0; e.why = 'Crashed car secured'; e.pay = 800 + Math.round(e.speed * 3); return null; }   // pays less than a clean stop
     // on its tail, close enough to read the plate: it gives up after a while and pulls over
     const close = Math.abs(ds) < 14 && Math.abs(dx) < 4 && !player.wrecked;
     e.got = close ? e.got + dt : Math.max(0, e.got - dt * 0.4);
@@ -314,7 +317,7 @@ const MARK = { geo: null, mat: null };
 export class Bounty {
   constructor(traffic) { this.T = traffic; this.msgs = []; this.reset(); }
   reset() { this._unmark(); if (this.car) this.car.gone = true; this.car = null; this.ev = null; this.next = 4; this.idx = 0; this.caught = 0; this.escaped = 0; this.earned = 0; this.done = false; this.msgs.length = 0; this.clk = 0; this.hitT = -9; }
-  get total() { return 5; }
+  get total() { return this.need || 5; }
   _mark(c) {
     if (!MARK.geo) { MARK.geo = new THREE.OctahedronGeometry(0.42); MARK.geo.scale(1, 1.5, 1); MARK.mat = new THREE.MeshBasicMaterial({ color: 0xff2a2a }); }
     const m = new THREE.Mesh(MARK.geo, MARK.mat); m.position.y = (c.mesh.userData.H || 1.5) + 1.4; m.name = 'wanted'; c.mesh.add(m); this.mark = m;
@@ -338,7 +341,15 @@ export class Bounty {
     const e = this.ev, c = this.car; e.t += dt;
     if (!c || c.gone) { this._unmark(); this.ev = null; this.car = null; this.next = 4; return null; }
     const ds = (c.s - player.s) / PACE;
-    if (c.crashed || e.hp <= 0) {   // taken down: it stops on the spot and the bounty is paid
+    // crashed on its own (not by your hits): it only counts once you get there and stop next to it
+    if (c.crashed && e.hp > 0) {
+      const atCar = Math.abs(ds) < 22 && Math.abs(c.x - player.x) < 7 && player.speed < 25 / KMH && !player.wrecked;
+      e.sec = atCar ? (e.sec || 0) + dt : Math.max(0, (e.sec || 0) - dt * 0.5);
+      if (e.sec > 2) { e.hp = 0; e.pay = Math.round(e.pay * 0.6 / 50) * 50; }
+      else if (e.t < e.limit + 30) return { title: `${e.name} CRASHED`, sub: atCar ? 'Securing the car …' : `Stop next to it to collect · ${Math.max(0, Math.round(ds))} m`, bar: e.sec / 2, kind: atCar ? 'escort' : 'chase' };
+      else { c.crashed = false; e.t = e.limit + 1; }
+    }
+    if (e.hp <= 0) {   // taken down: it stops on the spot and the bounty is paid
       c.crashed = true; c.vd = 0; c.rival = 'leaving'; this._unmark(); this.car = null; this.ev = null; this.caught++; this.idx++; this.earned += e.pay;
       const last = this.idx >= this.total;
       this.msgs.push({ title: last ? 'ALL BOUNTIES COLLECTED!' : 'BOUNTY COLLECTED!', sub: `${e.name} · +${e.pay}${last ? ' · +5000' : ''}`, kind: 'good', pts: e.pay + (last ? 5000 : 0), ok: true, finish: last , stat: 'bounties' });
