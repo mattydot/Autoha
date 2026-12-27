@@ -1,6 +1,7 @@
 // Cutscene backdrops: night scenes drawn as SVG (1600 x 900, cropped to fit any screen). Each is built once
 // from fixed random numbers, so a place always looks the same. Places: the docks, Jo's garage, a street
-// meet under a bridge, the Autobahn at night, a police stop, a mountain pass, and a dawn finish.
+// meet under a bridge, the Autobahn at night, a police stop, a mountain pass, a dawn finish, the haulage
+// depot and the parts warehouse.
 
 let seed = 1;
 const R = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -86,6 +87,46 @@ const BUILD = {
     // the crowd and the cars
     for (let i = 0; i < 26; i++) s += person(rr(0, 1600), rr(700, 730), rr(0.6, 0.9), '#07080c');
     s += carSide('#b3262e', 380, 760, 1.05, '#ff3fa4') + carSide('#e8e8ea', 1240, 770, 1.1, '#33c4ff') + carSide('#1f8a5b', 820, 800, 0.8, '#a06bff');
+    return s;
+  },
+  // the haulage yard: floodlights, parked lorries with their trailers, a portacabin office
+  depot() {
+    let s = `<defs>${sky('k', '#05070f', '#111a2c', '#2a2533')}${glow('fl', '#fff2c4')}${glow('am', '#ffae3a')}</defs><rect width="1600" height="900" fill="url(#k)"/>${stars(60, 300)}`;
+    s += `<g opacity="0.7">${skyline(520, '#10142a', '#ffd27a')}</g><rect y="520" width="1600" height="380" fill="#101216"/>`;
+    // fence along the back
+    s += `<rect y="470" width="1600" height="4" fill="#3a404c"/>`; for (let x = 0; x < 1600; x += 40) s += `<rect x="${x}" y="470" width="3" height="60" fill="#3a404c"/>`;
+    // floodlight masts
+    for (const lx of [220, 800, 1380]) s += `<rect x="${lx - 4}" y="150" width="8" height="380" fill="#1b1e26"/><rect x="${lx - 40}" y="140" width="80" height="16" fill="#e8e3cf"/><path d="M${lx} 150L${lx - 330} 900L${lx + 330} 900Z" fill="url(#fl)" opacity="0.22"/>`;
+    // lorries: cab and box trailer, side on
+    const cols = ['#c8281e', '#1f4f7a', '#e8e6e0', '#2f6b4a'];
+    for (let i = 0; i < 3; i++) { const x = 30 + i * 520, y = 680 + (i % 2) * 50, c = cols[i];
+      s += `<rect x="${x}" y="${y - 190}" width="290" height="170" fill="${i === 2 ? '#d8d6cf' : '#c9ccd2'}"/><rect x="${x}" y="${y - 190}" width="290" height="10" fill="#8b939e"/>
+        <text x="${x + 145}" y="${y - 95}" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#2a2e35" textLength="250" lengthAdjust="spacingAndGlyphs">SPEDITION BRUNO</text>
+        <path d="M${x + 296} ${y - 150}h70l30 50v80h-100Z" fill="${c}"/><path d="M${x + 314} ${y - 138}h46l20 34h-66Z" fill="#0d1420"/>
+        ${[x + 50, x + 110, x + 340].map((wx) => `<circle cx="${wx}" cy="${y - 10}" r="24" fill="#0a0a0c"/><circle cx="${wx}" cy="${y - 10}" r="10" fill="#8b939e"/>`).join('')}`; }
+    // the office: a portacabin with a lit window
+    s += `<rect x="1240" y="350" width="300" height="120" fill="#2c3340"/><rect x="1270" y="375" width="90" height="50" fill="#ffd27a" opacity="0.85"/><rect x="1390" y="380" width="50" height="90" fill="#151820"/>
+      <text x="1390" y="342" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="30" text-anchor="middle" fill="#ffd27a">BÜRO · DISPO</text>`;
+    for (let i = 0; i < 6; i++) s += `<ellipse cx="${rr(100, 1500).toFixed(0)}" cy="${rr(760, 880).toFixed(0)}" rx="${rr(60, 180).toFixed(0)}" ry="${rr(6, 14).toFixed(0)}" fill="#ffae3a" opacity="0.08"/>`;
+    return s;
+  },
+  // inside the parts warehouse: high racks of boxes, a forklift, a loading bay door open to the night
+  warehouse() {
+    let s = `<defs>${sky('w', '#1d222b', '#161a21', '#0d0f13')}${glow('lamp', '#e9f2ff')}</defs><rect width="1600" height="900" fill="url(#w)"/>`;
+    for (const lx of [300, 800, 1300]) s += `<rect x="${lx - 70}" y="40" width="140" height="10" fill="#cfd8e6"/><path d="M${lx} 50L${lx - 260} 900L${lx + 260} 900Z" fill="url(#lamp)" opacity="0.16"/>`;
+    // racks
+    for (let r = 0; r < 3; r++) { const x0 = 40 + r * 360; s += `<rect x="${x0}" y="160" width="10" height="520" fill="#2d64b0"/><rect x="${x0 + 320}" y="160" width="10" height="520" fill="#2d64b0"/>`;
+      for (let k = 0; k < 4; k++) { const y = 260 + k * 120; s += `<rect x="${x0}" y="${y}" width="330" height="10" fill="#e07a1a"/>`;
+        for (let b = 0; b < 5; b++) if (R() < 0.85) s += `<rect x="${x0 + 14 + b * 62}" y="${y - rr(50, 90).toFixed(0)}" width="56" height="${(rr(50, 90)).toFixed(0)}" fill="${R() < 0.5 ? '#b08a5a' : '#9c7748'}" transform="translate(0 0)"/>`; } }
+    s += `<text x="560" y="130" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="56" text-anchor="middle" fill="#d6dbe4">TEILEWERK HARBURG</text>`;
+    // the loading bay, open
+    s += `<rect x="1150" y="200" width="380" height="460" fill="#070a18"/>${stars(25, 120).replace(/cy="(\d+)"/g, (m, y) => `cy="${+y + 210}"`).replace(/cx="(\d+)"/g, (m, x) => `cx="${1150 + (+x % 380)}"`)}
+      <rect x="1150" y="200" width="380" height="60" fill="#3a404c"/><rect x="1130" y="190" width="20" height="480" fill="#c9a227"/><rect x="1530" y="190" width="20" height="480" fill="#c9a227"/>`;
+    // floor, a pallet and a forklift
+    s += `<rect y="660" width="1600" height="240" fill="#121419"/><rect x="0" y="660" width="1600" height="6" fill="#c9a227" opacity="0.6"/>`;
+    s += `<rect x="640" y="600" width="200" height="16" fill="#8a6a3a"/><rect x="650" y="520" width="180" height="80" fill="#b08a5a"/><text x="740" y="570" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="18" text-anchor="middle" fill="#3a2a18">FRAGILE · ST. PAULI</text>`;
+    s += `<g transform="translate(940 520)"><rect x="0" y="40" width="150" height="90" fill="#e8b21a"/><rect x="20" y="-60" width="10" height="100" fill="#2a2e35"/><rect x="60" y="-60" width="10" height="100" fill="#2a2e35"/><rect x="20" y="-60" width="80" height="8" fill="#2a2e35"/>
+      <rect x="-60" y="110" width="70" height="8" fill="#6b6f78"/><circle cx="30" cy="140" r="22" fill="#0a0a0c"/><circle cx="120" cy="140" r="22" fill="#0a0a0c"/></g>`;
     return s;
   },
   autobahn() {

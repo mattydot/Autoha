@@ -465,7 +465,7 @@ async function startCourse() {
       if (drift.kind === 'touge') { sky.setTimeMode('night'); sky.setWeather('clear', true); sky.wet = 0; skyForced = true; }
       if (drift.kind === 'week') drift.clock = 180;
       if (drift.kind === 'battle') { const w = settings.battleWins || 0, r = BATTLE_RIVALS[Math.min(w, BATTLE_RIVALS.length - 1)]; drift.clock = 150; drift.battle = { phase: 1, half: 75, rival: { ...r, lead: r.base, chase: r.base * 0.85 } }; }
-      hitch.reset(variant === 'drift' || variant === 'sprint' ? null : country, true);
+      hitch.reset(variant === 'drift' || variant === 'sprint' ? null : country, variant !== 'taxi');
     }
   }
   world.s = 0; world.frame.position.z = 0; document.body.classList.add('course');
@@ -1332,9 +1332,10 @@ function courseRules(dt) {
         if (v.win) { run.score += 5000; settings.battleWins = (settings.battleWins || 0) + 1; save(); audio.bonus(); } }
       if (drift.clock <= 0 && !run.doneT && run.wreckT <= 0) { run.end = 'TIME UP · DRIFT'; run.doneT = 0.001; if (run.score > (settings.driftBest || 0)) { settings.driftBest = Math.round(run.score); save(); } }
     } else if (run.wreckT <= 0) run.score += veh.speed * dt * 0.1 * Math.pow(veh.speed * KMH / 100, 2) * (c.biome() === 'mountain' ? 1.5 : 1);
-    if (!variant) {   // plain Landstraße: the odd hitchhiker at the roadside
+    if (!variant || variant === 'taxi') {   // plain Landstraße: the odd hitchhiker at the roadside (taxi: one fare after another)
       run.event = run.wreckT <= 0 && !run.doneT ? hitch.update(dt, veh) : null; if (!hitch.active) run.event = null;
       for (const m of hitch.msgs.splice(0)) { toast(m.title, m.sub, m.kind); if (m.stat) mission(m.stat, 1); if (m.pts) { run.score += m.pts; run.hitch = (run.hitch || 0) + 1; audio.bonus(); haptic(15); } }
+      if (variant === 'taxi' && hitch.clock <= 0 && hitch.state !== 'ride' && !run.doneT && run.wreckT <= 0) { run.end = 'SHIFT OVER · TAXI'; run.doneT = 0.001; }
     }
     for (const e of ev) { if (e.type === 'village') toast(e.name.toUpperCase(), t('Ortseingang'), ''); if (e.type === 'hairpin' && veh.speed * KMH > 35 && run.wreckT <= 0) { run.score += 250; run.kehren = (run.kehren || 0) + 1; toast('KEHRE', '+250', 'good'); } }
     for (const p of c.passes(veh)) {
@@ -1672,7 +1673,8 @@ function updateMainUI() {
 const me = () => ({ name: settings.profile?.name || 'Driver', role: 'You', col: '#33c4ff', look: settings.profile?.look || {}, opts: {}, voice: { g: '', pitch: [0.8, 1, 1.2][settings.profile?.look?.voice ?? 1], rate: 1, k: 5, vid: 'you' + (settings.profile?.look?.voice ?? 1) } });
 const cut = new Cutscene({ audio, cast: CAST, you: me, voiceOn: () => settings.storyVoice !== '0',
   duck: (on) => { if (!audio.ready) return; if (on) audio.musicGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.25); else applyAudioSettings(); } });
-const chapLabel = (ci) => `${t('CHAPTER')} ${ci + 1} · ${t(CHAPTERS[ci].title)}`;
+const chapNo = (ci) => (CHAPTERS[ci].prologue ? t('PROLOGUE') : `${t('CHAPTER')} ${ci}`);   // the prologue is chapter 0
+const chapLabel = (ci) => `${chapNo(ci)} · ${t(CHAPTERS[ci].title)}`;
 // one step's objective in a few words
 function stepGoal(st) {
   const ev = story.event(st);
@@ -1684,13 +1686,13 @@ function stepName(st) { const ev = story.event(st); return ev ? t(ev.name) : t({
 function stepWhere(st) { const ev = story.event(st); return ev ? `${ev.city} · ${evMode(ev)}` : `${t('STREET')} · ${t({ sprint: 'Landstraße', battle: 'Autobahn', drag: 'Autobahn' }[st.street])}`; }
 function stepPay(st) { return st.pay || 0; }
 // the character who sets the step up, and their first line
-function stepHost(st) { for (const sh of st.intro || []) for (const [who, text] of sh.lines || []) if (who !== 'you') return { c: CAST[who], text: text.replace(/\{name\}/g, me().name) }; return { c: CAST.jo, text: '' }; }
+function stepHost(st) { for (const sh of [...(st.intro || []), ...(st.outro || [])]) for (const [who, text] of sh.lines || []) if (who !== 'you') return { c: CAST[who], text: text.replace(/\{name\}/g, me().name) }; return { c: CAST.jo, text: '' }; }
 function renderStoryCard() {
   const cur = story.current(), n = story.progress();
   $('m-st-bar').style.width = (n / STEPS.length * 100).toFixed(1) + '%';
   if (!cur) { $('m-st-kick').textContent = `${t('STORY')} · ${t('COMPLETE')}`; $('m-st-title').textContent = t('You are the legend'); $('m-st-obj').textContent = t('Replay any step from the story'); $('m-st-go').textContent = t('STORY'); return; }
   const c = CHAPTERS[cur.chapter];
-  $('m-st-kick').textContent = `${t('STORY')} · ${t('CHAPTER')} ${cur.chapter + 1} · ${cur.n + 1}/${c.steps.length}`;
+  $('m-st-kick').textContent = `${t('STORY')} · ${chapNo(cur.chapter)} · ${cur.n + 1}/${c.steps.length}`;
   $('m-st-title').textContent = t(c.title); $('m-st-obj').textContent = `${stepName(cur)} · ${stepGoal(cur)}`; $('m-st-go').textContent = t(n ? 'CONTINUE' : 'START STORY');
 }
 function renderStory() {
@@ -1698,7 +1700,7 @@ function renderStory() {
   if (spChap < 0 || !spSel) { spSel = cur || STEPS[STEPS.length - 1]; spChap = spSel.chapter; }
   if (spSel.chapter !== spChap) spSel = STEPS.find((q) => q.chapter === spChap && q === cur) || STEPS.find((q) => q.chapter === spChap);
   const c = CHAPTERS[spChap], locked = (st) => !story.open(st);
-  $('sp-kick').textContent = `${t('STORY')} · ${t('CHAPTER')} ${spChap + 1} / ${CHAPTERS.length}${story.chapterDone(spChap) ? ' · ✓' : ''}`;
+  $('sp-kick').textContent = `${t('STORY')} · ${chapNo(spChap)} / ${CHAPTERS.length - 1}${story.chapterDone(spChap) ? ' · ✓' : ''}`;
   $('sp-title').textContent = t(c.title); $('sp-sub').textContent = t(c.sub);
   $('sp-prev').disabled = spChap === 0; $('sp-next').disabled = spChap === CHAPTERS.length - 1;
   $('sp-prev').onclick = () => { if (spChap > 0) { spChap--; spSel = null; audio.click(); spSel = STEPS.find((q) => q.chapter === spChap); renderStory(); } };
@@ -1752,7 +1754,7 @@ function storyResult() {
   if (r.chapterUp) pay += CHAPTER_PAY;
   if (pay) career.earn(pay);
   const next = story.current(), host = stepHost(st);
-  el.innerHTML = `<b class="ok">✓ ${t('STORY')} · ${esc(stepName(st))}</b>` + (pay ? `<small>+${euro(pay)}${r.chapterUp ? ` · ${t('CHAPTER')} ${st.chapter + 1} ✓` : ''}</small>` : '') + `<small class="jo">${esc(host.c.name)} ${t('is waiting for you')}…</small>`;
+  el.innerHTML = `<b class="ok">✓ ${t('STORY')} · ${esc(stepName(st))}</b>` + (pay ? `<small>+${euro(pay)}${r.chapterUp ? ` · ${chapNo(st.chapter)} ✓` : ''}</small>` : '') + `<small class="jo">${esc(host.c.name)} ${t('is waiting for you')}…</small>`;
   el.classList.remove('hidden'); if (r.first) audio.bonus();
   again.textContent = t(next ? 'NEXT STEP' : 'FINALE') + ' ›'; again.dataset.story = '1'; if (next) { spSel = next; spChap = next.chapter; }
 }
@@ -2376,7 +2378,8 @@ $('coach-skip').addEventListener('click', (e) => { e.stopPropagation(); coachEnd
 /* ------------------------------ career map and clubs ------------------------------ */
 function cevToast() { const ev = run.cev; if (!ev) return; setTimeout(() => toast(`${t('CAREER')} · ${ev.city}`, `${t(ev.name)} · ${camp.text(ev)}`, 'good'), 2600); }
 // a goal counted in arrests or catches (ev.count) instead of points
-const evValue = (ev) => (ev?.count === 'arrests' ? patrol.arrests : ev?.count === 'caught' ? bounty.caught : run.score);
+const EV_COUNT = { arrests: () => patrol.arrests, caught: () => bounty.caught, fares: () => hitch.fares, drops: () => haul.drops, km: () => (course ? run.dist : veh.s / PACE) / 1000 };
+const evValue = (ev) => (EV_COUNT[ev?.count] || (() => run.score))();
 function cevUpdate() {
   const ev = run.cev; if (!ev || run.cevHit || ev.mode === 'track' || ev.variant === 'duel') return;
   if (evValue(ev) >= ev.goal && !run.doneT && run.wreckT <= 0) { run.cevHit = true; run.end = 'TARGET REACHED'; run.doneT = 0.001; toast('TARGET REACHED', t(ev.name), 'good'); audio.bonus(); haptic([30, 30, 60]); }
@@ -2403,7 +2406,7 @@ function careerResult(r) {
   el.innerHTML = html; el.classList.toggle('hidden', !html);
 }
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const MODE_NAMES = { sprint: 'Street sprint', battle: 'Highway battle', drag: 'Drag', duel: 'Boss duel', hill: 'Hill climb', '': 'Free run', truck: 'Truck', police: 'Police', convoy: 'Convoy', bounty: 'Bounty', drift: 'Drift', attack: 'Time attack', cannon: 'Cannonball' };
+const MODE_NAMES = { taxi: 'Taxi', sprint: 'Street sprint', battle: 'Highway battle', drag: 'Drag', duel: 'Boss duel', hill: 'Hill climb', '': 'Free run', truck: 'Truck', police: 'Police', convoy: 'Convoy', bounty: 'Bounty', drift: 'Drift', attack: 'Time attack', cannon: 'Cannonball' };
 function evMode(ev) { return ev.mode === 'track' ? t('Race') : ev.sub ? { tandem: t('Tandem'), touge: t('Touge night') }[ev.sub] : ev.mode === 'land' && !ev.variant ? t('Country') : t(MODE_NAMES[ev.variant] || 'Autobahn'); }
 function boardHtml(e) {
   const W = settings.cevWeek?.week === weekNo() ? settings.cevWeek.best : {}, rows = weeklyBoard(e, W[e.id] || 0); if (!rows) return '';
@@ -2583,6 +2586,7 @@ if (nativeApp) {
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
 window.__game = { CARS, career, endRun, renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
+  story, storyLaunch, hitch, haul, get storyStep() { return storyStep; },
   get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
 bootStep(1, 'Ready').then(() => { const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); else setTimeout(guideCheck, 1200); });   // a returning player: anything the guide still has for them (the starter gift)

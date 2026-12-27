@@ -428,5 +428,41 @@
   "lang": "en-us",
   "speed_x": 0.86,
   "accent_note": "German accent"
+ },
+ "bruno": {
+  "age": 58,
+  "lang_primary": "German",
+  "accent": 1,
+  "pitch": "low male",
+  "texture": "gravelly, big chest",
+  "speed": "measured",
+  "vocab": "kid, right, forty tonnes",
+  "personality": "owner of Spedition Bruno, a small Hamburg haulage firm; tight with money, fair underneath",
+  "emotion": "dry, grumbling",
+  "mix": {
+   "bm_george": 0.7,
+   "am_onyx": 0.3
+  },
+  "lang": "en-us",
+  "speed_x": 0.86,
+  "accent_note": "light German accent"
+ },
+ "kaya": {
+  "age": 40,
+  "lang_primary": "German-Turkish",
+  "accent": 1,
+  "pitch": "mid female",
+  "texture": "clear, precise",
+  "speed": "brisk",
+  "vocab": "please, read the label",
+  "personality": "runs the goods-in desk at Teilewerk Harburg; strict, organised, quietly kind",
+  "emotion": "impatient, then helpful",
+  "mix": {
+   "af_nicole": 0.6,
+   "bf_emma": 0.4
+  },
+  "lang": "en-us",
+  "speed_x": 0.9,
+  "accent_note": "light German accent"
  }
 }

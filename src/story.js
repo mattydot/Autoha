@@ -1,5 +1,6 @@
-// Story: "Nachtschicht". You arrive in Hamburg with a tired car and end up racing Der Schatten, the driver
-// who ran Jo off the road eight years ago and has not lost since. Five chapters, thirteen steps; every
+// Story: "Nachtschicht". You arrive in Hamburg broke, work night fares and a lorry job for Bruno's haulage firm
+// (the prologue), meet Jo, and end up racing Der Schatten, the driver who ran Jo off the road eight years
+// ago and has not lost since. A prologue and five chapters, seventeen steps; every
 // step has a scene before it and a scene after it (see cutscene.js), and each one is a different kind of
 // driving: a score run, a drag, a sprint, a convoy, a truck haul, a bounty hunt, drifting, a tandem, a
 // touge, the Cannonball, and the final one-on-one. All people and crews are fictional; places are real.
@@ -20,20 +21,63 @@ export const CAST = {
   nadel: { name: 'Nadel', role: 'Kolonne 9', col: '#ff6a1a', look: { skin: 0, hair: 0, hairCol: 4, eyes: 3, top: 5, topCol: 8, glasses: 2 , shape: 0, lines: 0}, opts: { accent: '#ff6a1a' }, voice: { g: 'm', pitch: 1.1, rate: 1.05, k: 3 } },
   mika: { name: 'Mika', role: 'Black Forest', col: '#ff3fa4', look: { skin: 3, hair: 4, hairCol: 8, eyes: 2, top: 1, topCol: 6, hat: 2 , shape: 2, lines: 0}, opts: { accent: '#ff3fa4' }, voice: { g: 'f', pitch: 1.18, rate: 1.05, k: 2 } },
   blende: { name: 'Blende', role: 'Der Schatten', col: '#cfd3da', look: { skin: 1, hair: 6, hairCol: 6, eyes: 3, top: 3, topCol: 8, glasses: 1 , shape: 1, lines: 1}, opts: { accent: '#cfd3da' }, voice: { g: 'f', pitch: 0.82, rate: 0.9, k: 3 } },
+  bruno: { name: 'Bruno', role: 'Spedition Bruno · haulage', col: '#e07a1a', look: { skin: 1, hair: 1, hairCol: 6, eyes: 1, top: 4, topCol: 3, facial: 2, shape: 1, lines: 2 }, opts: { accent: '#e07a1a' }, voice: { g: 'm', pitch: 0.7, rate: 0.95, k: 0 } },
+  kaya: { name: 'Frau Kaya', role: 'Teilewerk Harburg', col: '#2d64b0', look: { skin: 3, hair: 4, hairCol: 0, eyes: 2, top: 5, topCol: 2, glasses: 2, shape: 2, lines: 1 }, opts: { accent: '#2d64b0' }, voice: { g: 'f', pitch: 1.0, rate: 1.0, k: 1 } },
   schatten: { name: 'Der Schatten', role: '???', col: '#ff3b52', look: { top: 2, topCol: 8 }, opts: { helmet: true, accent: '#ff3b52' }, voice: { g: 'm', pitch: 0.5, rate: 0.82, k: 4 } },
 };
 export const MENTOR = CAST.jo;
 
 const L = (who, text, mood) => [who, text, mood];
 
+// story-only events (not on the career map): ev may be the event itself
+const PRO = (id, name, mode, variant, goal, count, text) => ({ id, city: 'Hamburg', lon: 9.99, lat: 53.55, name, mode, variant, goal, count, need: 0, pay: 0, text, storyOnly: true });
+
 export const CHAPTERS = [
+  { title: 'Arrival', sub: 'Three hundred euros and a cheap car', bg: 'autobahn', prologue: true, steps: [
+    { id: 'pa1', ev: PRO('pa1', 'The Way In', 'autobahn', '', 3, 'km', 'Drive the last {g} km into Hamburg on the A1.'), pay: 300,
+      intro: [{ bg: 'autobahn', mood: 'night', left: 'you', lines: [
+        L('you', "Three hundred euros, a full tank and one cheap car. That's everything I own.", 'sad'),
+        L('you', 'They say Hamburg is where the night racing starts. First, I need a job.', 'neutral'),
+      ] }],
+      outro: [{ bg: 'depot', mood: 'night', left: 'bruno', right: 'you', lines: [
+        L('bruno', "You're the one who called about the night job? You look about twelve.", 'smirk'),
+        L('you', 'I can drive anything with wheels.', 'neutral'),
+        L('bruno', "Everyone says that. Tonight you drive fares in your own car. Ten percent is mine. Don't scare the customers.", 'neutral'),
+      ] }] },
+    { id: 'pa2', ev: PRO('pa2', 'Night Fares', 'land', 'taxi', 3, 'fares', 'Drive passengers round the edge of the city. Deliver {g} fares.'), pay: 600,
+      outro: [{ bg: 'depot', mood: 'warm', left: 'bruno', right: 'you', lines: [
+        L('bruno', 'Three fares and not one complaint. That never happens.', 'smile'),
+        L('bruno', 'My lorry driver is sick. Tomorrow you take the big one. A parts run to Harburg.', 'neutral'),
+        L('you', "A lorry? I've never driven a lorry.", 'sad'),
+        L('bruno', 'Forty tonnes. Brake early. Then brake earlier.', 'smirk'),
+      ] }] },
+    { id: 'pa3', ev: PRO('pa3', 'The Parts Run', 'autobahn', 'truck', 1, 'drops', 'Take the lorry from the depot to Teilewerk Harburg. Deliver at the exit.'), pay: 900,
+      intro: [{ bg: 'depot', mood: 'tense', left: 'bruno', right: 'you', lines: [
+        L('bruno', 'Keys. Paperwork. The pallets go to Teilewerk Harburg. Take the exit they give you.', 'neutral'),
+        L('you', 'And if I am late?', 'neutral'),
+        L('bruno', 'Then you are not my driver any more.', 'angry'),
+      ] }],
+      outro: [{ bg: 'warehouse', mood: 'tense', left: 'kaya', right: 'you', lines: [
+        L('kaya', "Spedition Bruno? You're forty minutes late, and this is the wrong pallet.", 'angry'),
+        L('you', 'Wrong? It says Harburg, right here.', 'neutral'),
+        L('kaya', "Read the label. St. Pauli. Engine parts for a garage, Jo's Werkstatt. Your boss mixed up the orders again.", 'smirk'),
+        L('kaya', "Take them to Jo. Carefully. She's been waiting a week for these.", 'neutral'),
+      ] }] },
+    { id: 'pa4', ev: PRO('pa4', 'Delivery for Jo', 'autobahn', 'truck', 1, 'drops', "Bring the engine parts to Jo's garage. Deliver at the exit."), pay: 1200,
+      outro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', 'My parts! A week late, but in one piece.', 'smile'),
+        L('jo', 'You drive a lorry like it owes you money. Ever raced?', 'smirk'),
+        L('you', "That's why I came to Hamburg.", 'neutral'),
+        L('jo', 'Then come back when you have something worth racing.', 'neutral'),
+      ] }] },
+  ] },
   { title: 'Hamburg Nights', sub: 'A tired car and a lot to prove', bg: 'docks', steps: [
     { id: 'n1', ev: 'hh', goal: 5000, pay: 1000,
       intro: [
-        { bg: 'docks', mood: 'night', left: 'you', lines: [L('you', 'Hamburg. Two in the morning. And my engine just died.', 'sad')] },
+        { bg: 'docks', mood: 'night', left: 'you', lines: [L('you', 'Two weeks of night shifts. Two in the morning. And my engine just died.', 'sad')] },
         { bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
-          L('jo', 'That engine sounds like a bag of spanners. You lost, kid?', 'smirk'),
-          L('you', "I'm the new one. They said the real racing starts here.", 'neutral'),
+          L('jo', 'You again. The parts kid. That engine sounds like a bag of spanners.', 'smirk'),
+          L('you', "Bruno's lorries pay the rent. But I came here to race.", 'neutral'),
           L('jo', 'The real racing starts on the Autobahn after midnight. For most people it ends there too.', 'neutral'),
           L('jo', "Tell you what. Score five thousand points out there tonight and I'll fix your car for free.", 'smile'),
         ] },
@@ -211,10 +255,16 @@ export const STEPS = CHAPTERS.flatMap((c, ci) => c.steps.map((s, k) => ({ ...s, 
 export const CHAPTER_PAY = 5000;
 
 // the title card that opens a chapter
-export function chapterCard(ci) { const c = CHAPTERS[ci]; return { title: c.title, kick: `CHAPTER ${ci + 1}`, sub: c.sub, bg: c.bg, mood: ci === 4 ? 'boss' : 'night' }; }
+/** 'PROLOGUE' or 'CHAPTER n' (the prologue comes before chapter 1) */
+export const chapterKick = (ci) => (CHAPTERS[ci].prologue ? 'PROLOGUE' : `CHAPTER ${ci}`);
+export function chapterCard(ci) { const c = CHAPTERS[ci]; return { title: c.title, kick: chapterKick(ci), sub: c.sub, bg: c.bg, mood: ci === CHAPTERS.length - 1 ? 'boss' : 'night' }; }
 
 export class Story {
-  constructor(settings, save, camp) { this.st = settings; this.save = save; this.camp = camp; settings.story ??= { done: [] }; }
+  constructor(settings, save, camp) {
+    this.st = settings; this.save = save; this.camp = camp; settings.story ??= { done: [] };
+    // players already into the story when the prologue came out start where they were
+    const d = settings.story.done; if (d.length && !d.includes('pa1')) d.push('pa1', 'pa2', 'pa3', 'pa4');
+  }
   done(s) { return this.st.story.done.includes(s.id); }
   /** the next step to play (null when the story is finished) */
   current() { return STEPS.find((s) => !this.done(s)) || null; }
@@ -222,7 +272,7 @@ export class Story {
   open(s) { const c = this.current(); return this.done(s) || s === c; }
   chapterDone(ci) { return CHAPTERS[ci].steps.every((s) => this.done(s)); }
   /** the career event a step runs, with the story's target */
-  event(s) { if (!s.ev) return null; const e = EVENTS.find((q) => q.id === s.ev); return e ? { ...e, goal: s.goal ?? e.goal, story: true } : null; }
+  event(s) { if (!s.ev) return null; const e = typeof s.ev === 'object' ? s.ev : EVENTS.find((q) => q.id === s.ev); return e ? { ...e, goal: s.goal ?? e.goal, story: true } : null; }
   progress() { return STEPS.filter((s) => this.done(s)).length; }
   /** a story run is over: returns { first, chapterUp } when the step was won */
   win(s) {
