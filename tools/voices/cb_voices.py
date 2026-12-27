@@ -24,6 +24,47 @@ def say(t):
     for a, b in SAY.items(): t = re.sub(r'\b' + a + r'\b', b, t)
     t = re.sub(r'\b([AP])(\d)\b', lambda m: m.group(1) + ' ' + DIGITS[m.group(2)], t)
     return re.sub(r'\b(\d)\b', lambda m: DIGITS[m.group(1)], t)
+# Words with the long "i" (I, my, drive, died...) are written in Cyrillic, sound by sound: read as English letters
+# the Russian-accented model sometimes says "ee" ("I" -> "ee", "died" -> "deed"). Sounds from the CMU dictionary
+# (pip install cmudict).
+ARPA = {'AA': 'а', 'AE': 'э', 'AH': 'а', 'AO': 'о', 'AW': 'ау', 'AY': 'ай', 'B': 'б', 'CH': 'ч', 'D': 'д', 'DH': 'з', 'EH': 'э', 'ER': 'эр', 'EY': 'эй',
+        'F': 'ф', 'G': 'г', 'HH': 'х', 'IH': 'и', 'IY': 'и', 'JH': 'дж', 'K': 'к', 'L': 'л', 'M': 'м', 'N': 'н', 'NG': 'нг', 'OW': 'оу', 'OY': 'ой',
+        'P': 'п', 'R': 'р', 'S': 'с', 'SH': 'ш', 'T': 'т', 'TH': 'с', 'UH': 'у', 'UW': 'у', 'V': 'в', 'W': 'у', 'Y': 'й', 'Z': 'з', 'ZH': 'ж'}
+_cmu = None
+def cmu():
+    global _cmu
+    if _cmu is None:
+        import cmudict; _cmu = cmudict.dict()
+    return _cmu
+def long_i(t):
+    """the line with its long-i words in Cyrillic, and how many long-i sounds it has"""
+    n = 0
+    def w(mt):
+        nonlocal n; word = mt.group(0); pr = cmu().get(word.lower())
+        if not pr or not any(x.startswith('AY') for x in pr[0]): return word
+        n += sum(x.startswith('AY') for x in pr[0]); c = ''.join(ARPA[re.sub(r'\d', '', x)] for x in pr[0])
+        return c[0].upper() + c[1:] if word[0].isupper() else c
+    return re.sub(r"[A-Za-z]+(?:'[a-z]+)?", w, t), n
+_ph = None
+def phonemes(a, sr):
+    """what was said, as IPA phonemes (a wav2vec2 phoneme recogniser), to check the long-i sounds"""
+    global _ph
+    import torch
+    if _ph is None:
+        from transformers import Wav2Vec2FeatureExtractor, AutoModelForCTC
+        from huggingface_hub import hf_hub_download
+        M = 'facebook/wav2vec2-lv-60-espeak-cv-ft'
+        _ph = (Wav2Vec2FeatureExtractor.from_pretrained(M), AutoModelForCTC.from_pretrained(M).eval(), {v: k for k, v in json.load(open(hf_hub_download(M, 'vocab.json'))).items()})
+    fe, model, inv = _ph
+    x = np.interp(np.arange(0, len(a), sr / 16000), np.arange(len(a)), a).astype(np.float32)
+    with torch.inference_mode(): ids = model(fe(x, sampling_rate=16000, return_tensors='pt').input_values).logits.argmax(-1)[0].tolist()
+    out, prev = [], None
+    for i in ids:
+        if i != prev and not inv.get(i, '<').startswith('<'): out.append(inv[i])
+        prev = i
+    return out
+# lower than the model's default 0.8: steadier, so a character keeps one accent from line to line
+TEMP = 0.65
 MOOD = {'angry': (0.85, 0.35), 'urgent': (0.75, 0.4), 'smile': (0.6, 0.5), 'smirk': (0.6, 0.5), 'sad': (0.4, 0.5), 'neutral': (0.55, 0.5)}
 
 def load(f, sr=24000):
@@ -87,15 +128,16 @@ def main():
         text = spoken(raw); line = say(text)
         if ln.get('mood') in ('angry', 'urgent'): line = re.sub(r'(?<!\.)\.(?=\s|$)', '!', line)
         # a take can skip or garble words, or add stray sounds: each take is checked by a speech recogniser and by its
-        # pace, and up to three takes are made (another seed each time); the best one is kept
-        words = len(text.split()); best = None
+        # pace (and the long-i sounds by a phoneme recogniser), and up to three takes are made (another seed each time); the best one is kept
+        words = len(text.split()); best = None; line, n_ai = long_i(line)
         for take in range(int(os.environ.get('TAKES', '3'))):
             torch.manual_seed((int(kk, 36) + 7919 * take) % 2**31); m.conds = cl(voice)
-            with torch.inference_mode(): a = m.generate(line, language_id='ru', exaggeration=ex, cfg_weight=cfg).squeeze().numpy().astype(np.float32)
+            with torch.inference_mode(): a = m.generate(line, language_id='ru', exaggeration=ex, cfg_weight=cfg, temperature=TEMP).squeeze().numpy().astype(np.float32)
             nz = np.where(np.abs(a) > 0.01 * (np.max(np.abs(a)) or 1))[0]
             if len(nz): a = a[max(0, nz[0] - 480):nz[-1] + 1200]
             rate = words / max(0.1, len(a) / m.sr); miss = missing(a, text)
             err = miss * 3 + (0 if 1.4 <= rate <= 3.4 or words < 3 else abs(np.log(rate / 2.5)))
+            if n_ai: err += 0.4 * max(0, n_ai - phonemes(a, m.sr).count('aɪ'))   # each long i said as "ee" counts against the take
             if best is None or err < best[0]: best = (err, a, take, miss)
             if err <= 0.2: break
         a = best[1]
