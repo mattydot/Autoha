@@ -178,6 +178,10 @@ src/ghost.js                time-trial ghost: records and replays the best lap
 src/scenery.js              the land around each circuit: relief, woods, fields, towns, sea, landmarks
 src/hamburg.js              Hamburg: streams the map round the car, height, walls, traffic on the street network, routes
 src/hamburg-build.js        turns packed map tiles into geometry (runs in src/hamburg-worker.js)
+src/hamburg-facade.js       house fronts: 13 styles, windows, doors, balconies, cornices, shop fronts, drainpipes
+src/hamburg-near.js         recessed windows with frames, glass and rooms near the player; wall materials; shop signs
+src/citytrees.js            seven kinds of tree, modelled near the player, pictures of the same trees far away
+src/skyenv.js               light and reflections taken from the sky (Hamburg)
 src/landmarks.js            the famous buildings, bridge pylons and harbour cranes
 src/cityjobs.js             taxi, courier, sights and the sat-nav
 assets/hamburg/world.bin    the packed map: © OpenStreetMap contributors, via the Overture Maps Foundation (ODbL 1.0)

@@ -10,6 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SharpOutput } from './sharp.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SpeedStreaks, RadialBlurShader, SanitizeShader } from './speedfx.js';
+import { SkyEnv } from './skyenv.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES, dentCar, getDents, setDents, LOD } from './cars.js';
 import { TRUCK } from './specs.js';
@@ -107,7 +108,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 6000);
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; const skyEnv = new SkyEnv(renderer, scene);
 
 let composer = null, bloom = null, blurPass = null, atmosPass = null, gfxReady = false;
 // dynamic resolution: when frames come too slowly the picture is drawn a little smaller (never below 60 %)
@@ -233,7 +234,7 @@ const BATTLE_RIVALS = [{ name: 'Lukas', kind: 'm3', col: 0x2a6cff, base: 7000 },
 let country = null, hamburg = null, course = null, gameMode = 'autobahn', carH = 0;
 const jobs = new CityJobs();
 /** the city needs its own draw distance (tiles are loaded that far and no further) */
-const cityView = (on) => { if (!!VIEW.city !== on) { VIEW.city = on; setupQuality(); } if (on && hamburg) { hamburg.low = lowQ; } document.body.classList.toggle('city', on); };
+const cityView = (on) => { skyEnv.set(on); if (!!VIEW.city !== on) { VIEW.city = on; setupQuality(); } if (on && hamburg) { hamburg.low = lowQ; } document.body.classList.toggle('city', on); };
 // variant: a mode on top of the Autobahn ('police', 'cannon', 'truck') or the Landstraße ('drift'); '' for the plain one
 let variant = '';
 const wrapA = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
@@ -419,7 +420,7 @@ function freeFuel(dt) {
   if (run.fuel < 0.25 && !run.event) run.event = { title: run.fuel <= 0 ? 'OUT OF FUEL' : '⛽ RESERVE', sub: `⛽ ${Math.round(run.fuel * 100)}% · ${txt}`, bar: run.fuel, kind: 'warn' };
   if (run.fuel <= 0 && v < 0.5) { run.towT = (run.towT || 0) + dt; if (run.towT > 3) { run.towT = 0; run.fuel = 0.3; career.spend(Math.min(career.st.money, 400)); toast('ABSCHLEPPDIENST', 'A tow truck brought fuel · −400 €', 'bad'); } } else run.towT = 0;
 }
-// every real petrol station in Hamburg has a workshop: stop at the pumps with a damaged car and it is put right, for money
+// the city has a handful of petrol stations, each with a workshop: stop at the pumps with a damaged car and it is put right, for money
 function cityService(dt) {
   if (run.wreckT > 0 || veh.wrecked || veh.damage < 2 || veh.speed > 1 || hamburg.pumpDist(veh.x, veh.s) > 7) { run.svcT = 0; return; }
   const cost = Math.max(40, Math.round(veh.damage * 1.5) * 10); run.svcT = (run.svcT || 0) + dt; if (!run.event) run.event = { title: 'WORKSHOP', sub: `${t('hold still')} · ${euro(cost)}`, bar: Math.min(1, run.svcT / 3), kind: 'info' };
@@ -491,7 +492,7 @@ async function startCourse() {
     track.setVisible(false); country?.setVisible(false); hitch.reset(null); if (variant === 'truck' || variant === 'police') setSpecial(variant); else if (veh.spec.loaner) setCar(settings.car);
     mode = 'loading'; showLoading({ name: 'Hamburg', flag: '🇩🇪', country: 'Germany' });
     try {
-      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k)); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
+      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
       for (let k = 0; k < 400 && !hamburg.ready; k++) await new Promise((r) => setTimeout(r, 50));
     } catch (e) { console.error(e); hideLoading(); hamburg?.setVisible(false); hamburg = null; course = null; restoreAutobahn(); go('main'); toast('COULD NOT LOAD HAMBURG', 'Please try again', 'bad'); return; }
     hideLoading(); jobs.reset(hamburg, variant, driftKind === 'mob', settings.sights || (settings.sights = [])); minimap.setCity(hamburg);
@@ -2581,7 +2582,7 @@ function simulate(dt) {
   fx.update(dt);
   updateCar(dt); updateCamera(dt, elapsed);
   if (mode === 'play') replay.record(dt, rig, world.s, { psi: veh.psi, u: veh.u, steer: input.steer }, replayMeshes());
-  sky.update(dt, camera, veh.speed, veh.s); { const g = npcGrip(sky); if (country) country.npcG = g; if (track) track.npcG = g; if (hamburg) { hamburg.npcG = g; if (course === hamburg) hamburg.mood(dt, sky, camera); } }   // the weather is the same for everyone
+  sky.update(dt, camera, veh.speed, veh.s); skyEnv.update(sky, lowQ); { const g = npcGrip(sky); if (country) country.npcG = g; if (track) track.npcG = g; if (hamburg) { hamburg.npcG = g; if (course === hamburg) hamburg.mood(dt, sky, camera); } }   // the weather is the same for everyone
   neonLight(carMesh, mode === 'garage' ? 0.75 : sky.night);
   { const nye = window.__nye ?? (settings.xmas !== '0' && newYearNow()); fireworks.update(dt, camera, sky.night, nye && mode !== 'garage' && mode !== 'paused');
     if (audio.ready && mode !== 'paused') fireworks.sounds(dt, audio); if (nye && mode === 'play' && sky.night > 0.5 && !nyeToast) { nyeToast = true; toast('FROHES NEUES JAHR', 'Happy New Year · look up', 'good'); } }

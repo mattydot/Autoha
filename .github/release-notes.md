@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.41.0: Hamburg rebuilt to look like a city**
+
+- **Buildings with depth**: windows are set back into the wall, with frames, glass and rooms or curtains behind them. Doors, steps, balconies, bay windows, cornices, gutters and drainpipes stand out from the front. 13 styles, from old brick and white townhouses to warehouses, offices and half-timbered houses.
+- **Shops at street level**: display windows with goods, awnings, name boards and hanging signs, all with made-up names.
+- **Roads**: rounded kerbs with granite edges, slab pavements, asphalt with worn and patched areas, lane arrows at traffic lights, smooth ramp walls.
+- **Trees**: seven kinds with real trunks, branches and leaves, moving in the wind. None stand in a carriageway any more.
+- **Light**: walls, cars and glass now take their light and reflections from the sky above them.
+- **Fewer, better places**: 8 petrol stations instead of 164, on main roads and near the Autobahn, each with entrances from the road. About 40 % fewer shops, so they no longer crowd each other.
+
 **New in 1.40.0: the Hamburg Ring, trams and police**
 
 - **The Ring**: a 51 km Autobahn in one big circle round the whole city, three lanes each way, with ten exits and links to the real Autobahnen. Start on it under More modes, Country, The Ring.

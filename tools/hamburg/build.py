@@ -217,20 +217,27 @@ def furniture(water):
             if k == 2 and e and e['h'].max() > 0: continue
             if k == 2 and e and e['urban'] and rng.random() < 0.6: k = 3
             out.append((k, p.x, p.y, a))
-    gas = []
+    gas = []; cand = []   # the map lists 164; a town this size in a game needs a handful, on big roads and by the Autobahn
+    ramps = STRtree([l for l, e in zip(rg, E) if e['link'] and e['cls'] < 2])
     for g, r in load('place', ['basic_category']):
-        if r['basic_category'] in ('gas_station', 'fueling_station') and not any(g.distance(q) < 90 for q in gas):
+        if r['basic_category'] in ('gas_station', 'fueling_station') and not any(g.distance(q[1]) < 90 for q in cand):
             n = rt.query_nearest(g, max_distance=70)
             if not len(n) or E[int(n[0])]['cls'] < 1: continue
             l = rg[int(n[0])]; e = E[int(n[0])]; k = l.project(g); done = False
-            if e['h'].max() > 0: continue
+            if e['h'].max() > 0 or e['cls'] not in (1, 2, 3, 4) or e.get('rb'): continue
             for dk in (0, 15, -15, 30, -30, 45, -45):
                 if done or not 14 < k + dk < l.length - 14: continue
                 q = l.interpolate(k + dk); u = l.interpolate(k + dk + 1); tx, ts = u.x - q.x, u.y - q.y; m = math.hypot(tx, ts) or 1
                 for side in (1, -1):
                     o = e['w'] / 2 + 12; p = Point(q.x + ts / m * o * side, q.y - tx / m * o * side); a = math.atan2(q.x - p.x, q.y - p.y); f = Polygon([(p.x + math.sin(a) * v + math.cos(a) * w, p.y + math.cos(a) * v - math.sin(a) * w) for w, v in ((-9, -6), (9, -6), (9, 8), (-9, 8))])
                     if len(BT.query(f, predicate='intersects')) or len(rt.query(f, predicate='dwithin', distance=3)) or len(W.query(f, predicate='intersects')): continue
-                    out.append((11, p.x, p.y, a)); gas.append(p); done = True; break
+                    cand.append(({1: 2, 2: 3, 3: 2, 4: 0.5}[e['cls']] + (2 if len(ramps.query(p, predicate='dwithin', distance=700)) else 0) + (0.5 if not e['one'] else 0), p, a)); done = True; break
+    cand = [c for c in cand if math.hypot(c[1].x, c[1].y) > 1200]; pick = []
+    while cand and len(pick) < 8:   # the best place, counting how far it is from the ones there are
+        c = max(cand, key=lambda c: c[0] + min([6500, *(c[1].distance(q[1]) for q in pick)]) / 1100); pick.append(c); cand = [k for k in cand if k[1].distance(c[1]) > 3000]
+    for _, p, a in pick: gas.append(p); out.append((11, p.x, p.y, a))
+    G['gas'] = [[round(p.x), round(p.y)] for p in gas]
+    print('petrol stations built', [(round(p.x), round(p.y)) for p in gas])
     # railway crossings on the level
     n19 = 0
     for l, lev in G['rails']:
@@ -334,6 +341,16 @@ def buildings(road_tree, road_geo):
         # an archway where a street runs through the block
         over = road_geo[near[0]]; arch = over.intersection(g).length > 4 and h > 9
         B.append((f, h, sty, rf, shop, arch, (r['names'] or {}).get('primary') or ''))
+    # not every entry of the map becomes a shop front: each trade keeps its distance from the next of its kind
+    GAP = {1: 60, 2: 170, 3: 160, 4: 380, 5: 260, 6: 320, 7: 260, 8: 60, 9: 260, 10: 260, 11: 140, 12: 220, 13: 260}; seen = collections.defaultdict(list); n0 = n1 = 0
+    for i in sorted(range(len(B)), key=lambda i: -B[i][0].area):
+        f, h, sty, rf, k, arch, nm = B[i]
+        if not k: continue
+        c = f.centroid; n0 += 1; free = lambda q: not any(abs(x - c.x) < GAP[q] and abs(y - c.y) < GAP[q] and math.hypot(x - c.x, y - c.y) < GAP[q] for x, y in seen[q])
+        if not free(k): k = 0 if h < 8 or rng.random() < 0.35 or not free(1) else 1
+        if k: seen[k].append((c.x, c.y)); n1 += 1
+        B[i] = (f, h, sty, rf, k, arch, nm)
+    print('buildings with shops', n0, 'kept', n1, {k: len(v) for k, v in sorted(seen.items())})
     return B
 
 # buildings that get a model of their own: where they stand; the size and angle come from the real footprint
@@ -422,11 +439,13 @@ def tile(ti):
             if len(run) > 1: parts.append(LineString(run))
         else: parts = [ln]
         for l in parts:
-            surf.append(l.buffer(e['w'] / 2, quad_segs=4))
-            if e['urban']: walk.append(l.buffer(e['w'] / 2 + e['pave'], quad_segs=3))
-    road = shapely.unary_union(surf).simplify(0.06).intersection(bx) if surf else Polygon()
+            surf.append(l.buffer(e['w'] / 2, quad_segs=6))
+            if e['urban']: walk.append(l.buffer(e['w'] / 2 + e['pave'], quad_segs=5))
+    # kerbs turn a corner in a curve: opening the surface up by 2.4 m and drawing it in again rounds every inner corner
+    # and closes the slivers between lanes that run side by side
+    road = shapely.unary_union(surf).buffer(2.4, quad_segs=6).buffer(-2.4, quad_segs=6).simplify(0.05).intersection(bx) if surf else Polygon()
     road = poly(road)
-    pave = shapely.unary_union(walk).simplify(0.08).intersection(bx).difference(road) if walk else Polygon(); pave = poly(pave); rw = poly(shapely.unary_union([road, pave]))
+    pave = shapely.unary_union(walk).buffer(1.6, quad_segs=5).buffer(-1.6, quad_segs=5).simplify(0.07).intersection(bx).difference(road) if walk else Polygon(); pave = poly(pave); rw = poly(shapely.unary_union([road, pave]))
     wat = G['wt'].query(bx, predicate='intersects'); water = shapely.unary_union([G['water'][k] for k in wat]).intersection(bx) if len(wat) else Polygon(); water = poly(water)
     openw = poly(water.difference(rw)); rest = bx.difference(water).difference(rw); ground = []
     lt = sorted(G['lt'].query(bx, predicate='intersects'), key=lambda k: -G['land'][k][0])
@@ -434,6 +453,11 @@ def tile(ti):
         if rest.is_empty: break
         g = G['land'][k][2].simplify(0.8); c = poly(rest.intersection(g))
         if c.area > 25: ground.append((G['land'][k][1], c)); rest = poly(rest.difference(g))
+    if not rest.is_empty:   # what the map leaves blank: paved in front of and between town houses, green elsewhere
+        near = [G['build'][k] for k in G['bt'].query(big)]; pv = [b[0].buffer(6.5, quad_segs=2) for b in near if (b[1] > 9.5 or b[4]) and b[2] not in (6, 9, 10, 12)]
+        if math.hypot(x0 + T / 2 - 200, s0 + T / 2) < 1500: court = rest
+        else: court = poly(shapely.unary_union(pv).buffer(1.5).buffer(-1.5).simplify(0.3).intersection(rest)) if pv else Polygon()
+        if court.area > 4: ground.append((11, court)); rest = poly(rest.difference(court))
     ground.append((0, rest)); by = collections.defaultdict(list)
     for c, g in ground: by[c].append(g)
     # railings and quay walls: the edge of the water where there is no street, and the edge of a street over water
@@ -572,7 +596,7 @@ def main():
     if os.environ.get('DRY'): return
     with mp.get_context('fork').Pool(4) as pool: res = pool.map(tile, [(i, j) for j in range(NS) for i in range(NX)], chunksize=8)
     places = [[(r['names'] or {}).get('primary'), round(g.x), round(g.y)] for g, r in load('division', ['names', 'subtype']) if g.geom_type == 'Point' and r['subtype'] in ('neighborhood', 'macrohood', 'locality', 'borough', 'microhood')]
-    head = dict(rounds=rds, trams=lines_, x0=X0, s0=S0, tile=T, nx=NX, ns=NS, nodes=len(nodes), edges=len(edges), points=len(F), names=names, marks=marks3d, cranes=cranes(G['water']), places=places, hg=[X0, S0, GRID, H50.shape[1], H50.shape[0]], power=power, towers=towers, towns=towns(nodes, edges, places), signals=sorted(sig), glob=len(glob), tiles=[[n, len(z)] for _, n, z, _ in res], attribution='© OpenStreetMap contributors, Overture Maps Foundation')
+    head = dict(gas=G['gas'], rounds=rds, trams=lines_, x0=X0, s0=S0, tile=T, nx=NX, ns=NS, nodes=len(nodes), edges=len(edges), points=len(F), names=names, marks=marks3d, cranes=cranes(G['water']), places=places, hg=[X0, S0, GRID, H50.shape[1], H50.shape[0]], power=power, towers=towers, towns=towns(nodes, edges, places), signals=sorted(sig), glob=len(glob), tiles=[[n, len(z)] for _, n, z, _ in res], attribution='© OpenStreetMap contributors, Overture Maps Foundation')
     os.makedirs(OUT, exist_ok=True); hj = zlib.compress(json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(), 9)
     with open(f'{OUT}/world.bin', 'wb') as f: f.write(b'HHW1' + struct.pack('<I', len(hj)) + hj + glob); [f.write(z) for _, _, z, _ in res]
     json.dump(marks, open(f'{SRC}/marks.json', 'w'), ensure_ascii=False, indent=0)

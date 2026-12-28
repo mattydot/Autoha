@@ -2,6 +2,7 @@
 // drawn in metres round the building's own place; -z runs along its long axis. City house fronts come from the
 // shared wall material (see hamburg.js), the rest are plain stone, brick, copper, glass and steel.
 import * as THREE from 'three';
+import { plain } from './hamburg-facade.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let M = null;
@@ -11,7 +12,7 @@ function mats() {
 }
 /** gathers parts by material and merges them, so a cathedral is a handful of draw calls */
 class Kit {
-  constructor(wall) { this.parts = new Map(); this.wall = wall; this.W = { p: [], n: [], u: [], k: [], c: [], i: [] }; }
+  constructor(wall) { this.parts = new Map(); this.wall = wall; this.W = { p: [], n: [], u: [], k: [], r: [], q: [], c: [], i: [] }; }
   add(m, g, x = 0, y = 0, z = 0, ry = 0) { if (ry) g.rotateY(ry); g.translate(x, y, z); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); let l = this.parts.get(m); if (!l) this.parts.set(m, (l = [])); l.push(g); return this; }
   box(m, w, h, d, x = 0, y = 0, z = 0, ry = 0) { return this.add(m, new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), x, y, z, ry); }
   cyl(m, r1, r0, h, x = 0, y = 0, z = 0, n = 16, ry = 0) { return this.add(m, new THREE.CylinderGeometry(r1, r0, h, n).translate(0, h / 2, 0), x, y, z, ry); }
@@ -24,14 +25,14 @@ class Kit {
   /** walls with painted fronts round an outline [[x, z]...] */
   walls(pts, y0, y1, style, bay = 3.2, floor = 3.8, ground = true, tint = [1, 1, 1]) {
     const W = this.W, n = pts.length; let ar = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const P = ar > 0 ? pts.slice().reverse() : pts, f0 = ground ? 0 : 1, fl = f0 + Math.max(1, Math.round((y1 - y0) / floor));
-    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.1) continue; const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, m = l < 1.6 ? 0 : Math.max(1, Math.round(l / bay)), q = W.p.length / 3; for (const [e, y, u, w] of [[a, y0, 0, f0], [b, y0, m, f0], [b, y1, m, fl], [a, y1, 0, fl]]) { W.p.push(e[0], y, e[1]); W.n.push(nx, 0, nz); W.u.push(u, w); W.k.push(style, 7, m ? 0 : 2); W.c.push(...tint); } W.i.push(q, q + 1, q + 2, q, q + 2, q + 3); } return this;
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.1) continue; const nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, m = l < 1.6 ? 0 : Math.max(1, Math.round(l / bay)), q = W.p.length / 3; for (const [e, y, u, w] of [[a, y0, 0, f0], [b, y0, m, f0], [b, y1, m, fl], [a, y1, 0, fl]]) { W.p.push(e[0], y, e[1]); W.n.push(nx, 0, nz); W.u.push(u, w); const f = plain(style, l / (m || 1), (y1 - y0) / Math.max(1, fl - f0)); W.k.push(f.mat, 7, m ? f.kind : -1); W.r.push(...f.rect); W.q.push(...f.q); W.c.push(...f.tint.map((v, j) => v / 255 * tint[j])); } W.i.push(q, q + 1, q + 2, q, q + 2, q + 3); } return this;
   }
   rect(w, d, x = 0, z = 0) { return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]; }
   /** flat lid over an outline; h(x, z) makes it wavy */
   lid(m, pts, y) { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))); return this.add(m, new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), 0, y, 0); }
   done() {
     const g = new THREE.Group(); for (const [m, l] of this.parts) { const q = l.length > 1 ? mergeGeometries(l) : l[0], o = new THREE.Mesh(q, m); o.castShadow = o.receiveShadow = true; g.add(o); }
-    const W = this.W; if (W.i.length) { const q = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', W.p, 3], ['normal', W.n, 3], ['uvw', W.u, 2], ['aK', W.k, 3], ['color', W.c, 3]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); q.setIndex(W.i); const o = new THREE.Mesh(q, this.wall); o.castShadow = o.receiveShadow = true; g.add(o); } return g;
+    const W = this.W; if (W.i.length) { const q = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', W.p, 3], ['normal', W.n, 3], ['uvw', W.u, 2], ['aK', W.k, 3], ['aR', W.r, 4], ['aQ', W.q, 4], ['color', W.c, 3]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); q.setIndex(W.i); const o = new THREE.Mesh(q, this.wall); o.castShadow = o.receiveShadow = true; g.add(o); } return g;
   }
 }
 const inset = (pts, d) => { let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / pts.length; cz += p[1] / pts.length; } return pts.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz) || 1; return [x - (x - cx) / l * d, z - (z - cz) / l * d]; }); };
