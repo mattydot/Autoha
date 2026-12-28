@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { resolve, corners } from './physics.js';
+import { treeLook, broadGeo, spruceGeo } from './trees.js';
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -153,21 +154,12 @@ export function courseMats() {
 
 /* ------------------------------ instanced trees ------------------------------ */
 // one InstancedMesh per part; positions (x, y, s), size and kind (0 deciduous, 1 conifer)
+let woods = null;
 export function forest(list) {
-  const m = courseMats(), out = new THREE.Group(); if (!list.length) return out;
-  const trunkG = new THREE.CylinderGeometry(0.18, 0.28, 1, 6); trunkG.translate(0, 0.5, 0);
-  const blobG = new THREE.IcosahedronGeometry(1, 1), coneG = new THREE.ConeGeometry(1, 1, 8); coneG.translate(0, 0.5, 0);
-  const dec = list.filter((t) => !t.kind), con = list.filter((t) => t.kind);
+  const out = new THREE.Group(); if (!list.length) return out; if (!woods) woods = { m: treeLook(new THREE.MeshLambertMaterial({ color: 0xffffff })), g: [broadGeo(), spruceGeo()] };
   const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
-  const trunks = new THREE.InstancedMesh(trunkG, m.trunk, list.length);
-  list.forEach((t, i) => trunks.setMatrixAt(i, mat.compose(v.set(t.x, t.y - 0.3, -t.s), q, sc.set(t.size, t.kind ? t.size * 2.2 : t.size * 3.2, t.size))));
-  out.add(trunks);
-  if (dec.length) { const b = new THREE.InstancedMesh(blobG, m.leaf, dec.length);
-    dec.forEach((t, i) => { b.setMatrixAt(i, mat.compose(v.set(t.x, t.y + t.size * 4.2, -t.s), q.setFromAxisAngle(UP, t.size * 7), sc.set(t.size * 2.4, t.size * 2.2, t.size * 2.4)));
-      b.setColorAt(i, col.setHSL(0.24 + (t.size * 13 % 1) * 0.07, 0.42, 0.22 + (t.size * 7 % 1) * 0.08)); }); q.identity(); out.add(b); }
-  if (con.length) { const c = new THREE.InstancedMesh(coneG, m.pine, con.length);
-    con.forEach((t, i) => { c.setMatrixAt(i, mat.compose(v.set(t.x, t.y + t.size * 1.2, -t.s), q, sc.set(t.size * 1.6, t.size * 6.5, t.size * 1.6))); c.setColorAt(i, col.setHSL(0.3, 0.35, 0.16 + (t.size * 11 % 1) * 0.06)); });
-    out.add(c); }
+  for (const k of [0, 1]) { const l = list.filter((t) => !!t.kind === !!k); if (!l.length) continue; const im = new THREE.InstancedMesh(woods.g[k], woods.m, l.length); im.userData.shared = true;
+    l.forEach((t, i) => { const h = t.size * (k ? 9.5 : 9); im.setMatrixAt(i, mat.compose(v.set(t.x, t.y + h * (k ? 0.2 : 0.62) - 0.3, -t.s), q.setFromAxisAngle(UP, t.size * 7), k ? sc.set(h * 0.22, h * 0.85, h * 0.22) : sc.set(h * 0.34, h * 0.4, h * 0.34))); im.setColorAt(i, col.setScalar(0.12 + (t.size * 13 % 1) * 0.2)); }); out.add(im); }
   for (const o of out.children) { o.frustumCulled = false; o.castShadow = false; }
   return out;
 }

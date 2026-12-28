@@ -10,6 +10,7 @@ import { Land } from './land.js';
 
 import { PACE } from './pace.js';
 import { bake } from './village.js';
+import { treeLook, broadGeo, spruceGeo } from './trees.js';
 export { PACE };
 export const LANES = [-3.75, 0, 3.75];           // left (fast) -> right (slow)
 export const ROAD = { left: -6.05, right: 8.2, mirror: -15.4 };
@@ -235,13 +236,13 @@ export class World {
   _scenery() {
     const N = 900; this.treeN = N; this.trees = [];
     const trunkG = new THREE.CylinderGeometry(0.18, 0.28, 1, 5); trunkG.translate(0, 0.5, 0);
-    const coneG = new THREE.ConeGeometry(1, 1, 7); coneG.translate(0, 0.5, 0);
-    const blobG = new THREE.IcosahedronGeometry(1, 1);
-    this.leafMat = this._snowy(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 0.6);
-    const trunkM = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
+    const coneG = spruceGeo();
+    const blobG = broadGeo();
+    this.leafMat = treeLook(this._snowy(new THREE.MeshLambertMaterial({ color: 0xffffff }), 0.6));
+    const trunkM = new THREE.MeshLambertMaterial({ color: 0x4a3a2a, visible: false });   // the trunk is in the picture
     // near trees in full shape; past TREE_NEAR the same trees in a simpler shape (too small to tell), past the
     // draw distance none. The lists are rebuilt every few metres, packed, so no hidden tree costs anything.
-    const farTrunk = new THREE.CylinderGeometry(0.18, 0.28, 1, 3).translate(0, 0.5, 0), farCone = new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0), farBlob = new THREE.IcosahedronGeometry(1, 0);
+    const farTrunk = new THREE.CylinderGeometry(0.18, 0.28, 1, 3).translate(0, 0.5, 0), farCone = coneG, farBlob = blobG;
     const inst = (g, m) => { const im = new THREE.InstancedMesh(g, m, N); im.frustumCulled = false; im.count = 0; im.setColorAt(0, new THREE.Color(0.2, 0.3, 0.15)); this.frame.add(im); return im; };
     this.treeSets = [[inst(trunkG, trunkM), inst(coneG, this.leafMat), inst(blobG, this.leafMat)], [inst(farTrunk, trunkM), inst(farCone, this.leafMat), inst(farBlob, this.leafMat)]];
     [this.trunks, this.cones, this.blobs] = this.treeSets[0];

@@ -12,6 +12,7 @@
 // Scenery lives in world.frame like everything else (x, y, z = -s).
 import * as THREE from 'three';
 import { Village, placeSign, bake } from './village.js';
+import { broadGeo, spruceGeo } from './trees.js';
 
 const STEP = 2;                          // centre-line sample spacing (m)
 // The road network is planned much further ahead than scenery is placed, so every side road, ramp and
@@ -231,10 +232,10 @@ export class Land {
     const W = this.world.m;
     this.leit = inst(new THREE.BoxGeometry(0.12, 1.0, 0.1).translate(0, 0.5, 0), W.white, 700);
     this.leitBand = inst(new THREE.BoxGeometry(0.125, 0.22, 0.105).translate(0, 0.78, 0), W.dark, 700);
-    const trunk = new THREE.CylinderGeometry(0.16, 0.26, 1, 5).translate(0, 0.5, 0), cone = new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), blob = new THREE.IcosahedronGeometry(1, 1);
+    const trunk = new THREE.CylinderGeometry(0.16, 0.26, 1, 5).translate(0, 0.5, 0), cone = spruceGeo(), blob = broadGeo();
     const leaf = this.world.leafMat;
     const NT = 5200;
-    this.tTrunk = inst(trunk, new THREE.MeshLambertMaterial({ color: 0x4a3a2a }), NT); this.tCone = inst(cone, leaf, NT); this.tBlob = inst(blob, leaf, NT);
+    this.tTrunk = inst(trunk, new THREE.MeshLambertMaterial({ color: 0x4a3a2a, visible: false }), NT); this.tCone = inst(cone, leaf, NT); this.tBlob = inst(blob, leaf, NT);
     for (const m of [this.tCone, this.tBlob]) for (let i = 0; i < NT; i++) m.setColorAt(i, new THREE.Color(0.2, 0.3, 0.15));
     // off-road: rocks (solid), puddles and mud (low grip), plus round hay bales on the fields
     this.rocks = inst(new THREE.DodecahedronGeometry(1, 0), this.world._snowy(new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.95, flatShading: true }), 0.6), 240);

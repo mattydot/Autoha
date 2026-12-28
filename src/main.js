@@ -49,7 +49,7 @@ import { initFit } from './fit.js';
 import { VIEW, setView, scaleView, pullIn } from './view.js';
 import { Country } from './country.js';
 import { Hamburg } from './hamburg.js';
-import { CityJobs, BASES, SIGHTS } from './cityjobs.js';
+import { CityJobs, startAt, SIGHTS } from './cityjobs.js';
 import { MiniMap } from './minimap.js';
 import { Ghost } from './ghost.js';
 import { StreetSprint, HighwayBattle, Drag, lineUp, repLevel, REP_LEVELS, STAKES, PINK_LEVEL, addNeon, neonLight, NEON_STYLES, NOS_STYLES, weekNo as streetWeek, weekLeft, leagueRows, racePoints, heatNow, heatAdd } from './street.js';
@@ -96,6 +96,13 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); console.warn('WebGL context lost'); });
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 setPointLimit(renderer);
+// the grade: less colour than the raw film curve, cool in the shadows, a little warm in the light; one place for every
+// quality level (Low applies it in each material, the others in the last pass)
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/(color = ACESOutputMat \* color;[\s\S]*?)return saturate\( color \);/, `$1color = saturate( color );
+	float gradeY = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+	color = mix( vec3( gradeY ), color, 0.84 );
+	color *= mix( vec3( 0.965, 0.995, 1.045 ), vec3( 1.02, 1.0, 0.965 ), smoothstep( 0.05, 0.75, gradeY ) );
+	return saturate( color );`);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 6000);
@@ -126,7 +133,7 @@ function dynRes(real) {
     else if (VIEW.auto) { VIEW.auto = false; setView(0); return; }
   }
   if (Math.abs(ns - dyn.s) < 0.02) return;
-  dyn.s = ns; applyRes();
+  dyn.s = ns; dyn.want = true;   // a new size empties the canvas: done right before the next frame is drawn, or the screen flashes black
 }
 // low graphics on a sharp screen: the scene is drawn at dyn.base into up.rt, then scaled up to the screen and sharpened
 let up = null;
@@ -405,11 +412,18 @@ function freeFuel(dt) {
   let at = false, txt = '';
   if (!course) { const km = veh.s / PACE / 1000, k = km % 12, inLane = veh.x > LANES[2] - 1.4; at = k > 11.2 && inLane && v * KMH < 80; txt = k > 11.2 ? (inLane ? 'below 80 to refuel' : 'REST STOP: right lane') : `rest stop ${(11.2 - k).toFixed(1)} km`; }
   else if (course === country) { const vil = country.VIL?.[country.loc.i]; at = vil >= 2 && v < 2; txt = vil >= 2 ? 'stop in town to refuel' : 'petrol in the next town'; }
+  else if (course === hamburg) { const d = hamburg.pumpDist(veh.x, veh.s); at = d < 7 && v < 2; txt = d < 7 ? 'stop at the pump to refuel' : d < 1500 ? `petrol station ${Math.round(d / 50) * 50} m` : 'petrol stations: orange dots on the map'; }
   if (at) { const add = Math.min(1 - run.fuel, dt * 0.25); run.fuel += add; run.fuelPaid = (run.fuelPaid || 0) + add * 90; txt = 'refuelling …'; }
   else if (run.fuelPaid > 1) { career.spend(Math.min(career.st.money, Math.round(run.fuelPaid))); toast('⛽ GETANKT', `−${Math.round(run.fuelPaid)} €`, 'good'); run.fuelPaid = 0; }
   if (run.fuel < 0.18 && !run.fuelLow) { run.fuelLow = true; toast('⛽ RESERVE', t('Fuel low') + ' · ' + txt, 'bad'); } if (run.fuel > 0.4) run.fuelLow = false;
   if (run.fuel < 0.25 && !run.event) run.event = { title: run.fuel <= 0 ? 'OUT OF FUEL' : '⛽ RESERVE', sub: `⛽ ${Math.round(run.fuel * 100)}% · ${txt}`, bar: run.fuel, kind: 'warn' };
   if (run.fuel <= 0 && v < 0.5) { run.towT = (run.towT || 0) + dt; if (run.towT > 3) { run.towT = 0; run.fuel = 0.3; career.spend(Math.min(career.st.money, 400)); toast('ABSCHLEPPDIENST', 'A tow truck brought fuel · −400 €', 'bad'); } } else run.towT = 0;
+}
+// every real petrol station in Hamburg has a workshop: stop at the pumps with a damaged car and it is put right, for money
+function cityService(dt) {
+  if (run.wreckT > 0 || veh.wrecked || veh.damage < 2 || veh.speed > 1 || hamburg.pumpDist(veh.x, veh.s) > 7) { run.svcT = 0; return; }
+  const cost = Math.max(40, Math.round(veh.damage * 1.5) * 10); run.svcT = (run.svcT || 0) + dt; if (!run.event) run.event = { title: 'WORKSHOP', sub: `${t('hold still')} · ${euro(cost)}`, bar: Math.min(1, run.svcT / 3), kind: 'info' };
+  if (run.svcT > 3) { run.svcT = 0; if (career.spend(cost)) { veh.damage = 0; loadDents(true); toast('WORKSHOP', `${t('as good as new')} · −${euro(cost)}`, 'good'); } else { run.svcT = -6; toast('NOT ENOUGH MONEY', euro(cost), 'bad'); } }
 }
 function startRun() {
   loadDents(); runDents = getDents(carMesh);
@@ -477,7 +491,7 @@ async function startCourse() {
     track.setVisible(false); country?.setVisible(false); hitch.reset(null); if (veh.spec.loaner) setCar(settings.car);
     mode = 'loading'; showLoading({ name: 'Hamburg', flag: '🇩🇪', country: 'Germany' });
     try {
-      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k)); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); hamburg.setVisible(true); hamburg.start(...BASES[BASES[variant] ? variant : '']);
+      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k)); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
       for (let k = 0; k < 400 && !hamburg.ready; k++) await new Promise((r) => setTimeout(r, 50));
     } catch (e) { console.error(e); hideLoading(); hamburg?.setVisible(false); hamburg = null; course = null; restoreAutobahn(); go('main'); toast('COULD NOT LOAD HAMBURG', 'Please try again', 'bad'); return; }
     hideLoading(); jobs.reset(hamburg, variant, driftKind === 'mob', settings.sights || (settings.sights = [])); minimap.setCity(hamburg);
@@ -502,7 +516,7 @@ async function startCourse() {
     }
   }
   const race = kind === '1' || kind === 'cup';
-  const p = gameMode === 'city' ? hamburg.place(...BASES[BASES[variant] ? variant : '']) : gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.wide = variant === 'drift', country.touge = (variant === 'drift' && driftKind === 'touge') || variant === 'hill', country.noTraffic = variant === 'attack' || variant === 'hill' || variant === 'duel' || (variant === 'drift' && driftKind === 'week'), country.start(variant === 'hill' ? hillSeed() : variant === 'attack' ? stageSeed() : variant === 'drift' && driftKind === 'week' ? dweekSeed() : undefined));
+  const p = gameMode === 'city' ? hamburg.place(...startAt(variant, driftKind)) : gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.wide = variant === 'drift', country.touge = (variant === 'drift' && driftKind === 'touge') || variant === 'hill', country.noTraffic = variant === 'attack' || variant === 'hill' || variant === 'duel' || (variant === 'drift' && driftKind === 'week'), country.start(variant === 'hill' ? hillSeed() : variant === 'attack' ? stageSeed() : variant === 'drift' && driftKind === 'week' ? dweekSeed() : undefined));
   if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else if (variant === 'hill') { ghost.begin('hill:' + hillSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; pace.last = ''; } else if (variant === 'drift' && driftKind === 'week') ghost.begin('dstage:' + dweekSeed(), true, challenge); else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
   veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
@@ -2538,7 +2552,7 @@ function simulate(dt) {
   if (mode === 'loading') { audio.update({ rpm: veh.spec.idle, throttle: 0, engineOn: false, bedsOn: false, speed: 0, wet: 0, rain: sky.cur.rain, scrape: 0 }); return; }
   nosUpdate(dt);
   comms.update(mode === 'play' ? dt : 0.1); if (mode !== 'play' && mode !== 'paused' && comms.cur) comms.stop();
-  if (mode === 'play') { physics(dt, true); rules(dt); if (fuelOn()) freeFuel(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; weatherEvents(dt); feel(dt); coachUpdate(dt); cevUpdate(); raceDrama(dt); }
+  if (mode === 'play') { physics(dt, true); rules(dt); if (fuelOn()) freeFuel(dt); if (gameMode === 'city' && course === hamburg) cityService(dt); thr = veh.thrAudio; engineOn = !veh.wrecked; weatherEvents(dt); feel(dt); coachUpdate(dt); cevUpdate(); raceDrama(dt); }
   else if (mode === 'over') { physics(dt, false); engineOn = false; }
   else { // menu / garage: the car idles or cruises for the camera
     const tv = mode === 'garage' ? 0 : 118 / KMH; veh.vs += (tv - veh.vs) * Math.min(1, dt * 0.9); veh.s += veh.vs * dt * PACE; veh.vx = 0;
@@ -2572,6 +2586,7 @@ function simulate(dt) {
   renderer.toneMappingExposure = (1.0 - sky.night * 0.1) * (1 - 0.42 * tun * (1 - sky.night));
 }
 function render() {
+  if (dyn.want) { dyn.want = false; applyRes(); }
   if (cockpit.group?.visible) cockpit.renderMirror(renderer, scene, carMesh);
   if (!course) { pullIn(world.hills, 2600, camera.position); pullIn(world.farLand, 4500, camera.position); }
   if (atmosPass) updateAtmos(atmosPass, camera, sky, mode === 'play' || mode === 'paused' || mode === 'replay');

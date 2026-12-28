@@ -3,7 +3,9 @@
 Coordinates: x = metres east, s = metres north of the Rathaus; true scale. (c) OpenStreetMap contributors, ODbL.
 
 The ground is one flat jigsaw: road surface, pavement, water and land never overlap, so nothing flickers and a
-junction is simply where the street surfaces have grown together. Only bridges and their ramps leave the plane."""
+junction is simply where the street surfaces have grown together. Only bridges and their ramps leave the plane.
+The game lays that jigsaw over the hills afterwards: terrain() packs a grid of ground heights every 50 m, made from the
+Copernicus GLO-30 elevation model (dem/N53_00_E009.tif and dem/N53_00_E010.tif in the data folder)."""
 import sys, os, json, struct, zlib, heapq, math, collections, multiprocessing as mp
 import numpy as np, shapely, pyarrow.parquet as pq, mapbox_earcut as earcut
 from shapely import STRtree
@@ -126,9 +128,128 @@ def heights(nodes, edges, rails):
     for e, ids in zip(edges, pid): e['h'] = h[ids]
     return h[:len(nodes)]
 
+# car parks: their asphalt, and the cars standing in rows on it
+_lots = None
+def lots():
+    global _lots
+    if _lots: return _lots
+    B = STRtree([b[0] for b in G['build']]); A = []; C = []; rng = np.random.default_rng(3)
+    for g, r in load('infrastructure', ['class']):
+        if r['class'] != 'parking' or g.geom_type != 'Polygon' or not 120 < g.area < 40000: continue
+        g = shapely.make_valid(g); on = sum(G['build'][k][0].intersection(g).area for k in B.query(g, predicate='intersects'))
+        if on > g.area * 0.25: continue
+        A.append(g); near = G['rt'].query_nearest(g, max_distance=6)
+        if len(near) and G['rg'][near[0]].intersection(g).length > 12: pass
+        m = np.array(g.minimum_rotated_rectangle.exterior.coords); a, b = m[1] - m[0], m[2] - m[1]; o = m[0]
+        if np.hypot(*b) > np.hypot(*a): o, a, b = m[1], b, m[3] - m[2] if False else -(m[1] - m[0])
+        L, Wd = float(np.hypot(*a)), float(np.hypot(*b)); a = a / L; b = b / Wd; inner = g.buffer(-0.4); full = 0.25 + 0.5 * rng.random(); y = 2.7
+        rows = []
+        while y < Wd - 2.4: rows.append(y); y += 5.1 if len(rows) % 2 == 0 else 11.4
+        for y in rows:
+            for x in np.arange(1.7, L - 1.4, 2.65):
+                if rng.random() > full: continue
+                c = o + a * x + b * y; car = Polygon([c + a * u + b * v for u, v in ((-1, -2.2), (1, -2.2), (1, 2.2), (-1, 2.2))])
+                if not inner.contains(car) or len(B.query(car, predicate='intersects')) or len(G['rt'].query(car, predicate='dwithin', distance=4.2)): continue
+                C.append((float(c[0]), float(c[1]), math.atan2(b[0], b[1]) + (math.pi if rng.random() < 0.4 else 0)))
+    print('car parks', len(A), 'cars', len(C)); _lots = (A, C); return _lots
+
+GRID = 50
+def terrain(water, B):
+    """ground height in decimetres every 50 m. The model measures roofs and tree tops: take those away, smooth what is left,
+    keep the harbour, the Alster and the marsh at the level of the quays (0), and no slope steeper than 10 %"""
+    import tifffile; from scipy.ndimage import gaussian_filter, distance_transform_edt, minimum_filter
+    dem = np.hstack([tifffile.imread(f'{SRC}/dem/N53_00_E0{k}.tif') for k in ('09', '10')]); st = 25; pad = 40
+    gx = np.arange(X0 - pad * st, X1 + pad * st + 1, st); gs = np.arange(S0 - pad * st, S1 + pad * st + 1, st); XX, SS = np.meshgrid(gx, gs)
+    r = (54 - (LAT0 + SS / KY)) * 3600; c = (LON0 + XX / KX - 9) * 2400; z = dem[np.clip(r.round().astype(int), 0, 3599), np.clip(c.round().astype(int), 0, 4799)].astype(float)
+    pts = shapely.points(XX.ravel(), SS.ravel()); w = np.ones(len(pts)); z = z.ravel()
+    w[np.unique(STRtree([b[0] for b in B]).query(pts, predicate='dwithin', distance=18)[0])] = 0
+    wood = [g for g, q in load('land', ['subtype']) if q['subtype'] == 'forest' and g.area > 400]; k = np.unique(STRtree(wood).query(pts, predicate='dwithin', distance=12)[0]); z[k] -= 15; w[k] *= 0.12
+    z = z.reshape(XX.shape); w = w.reshape(XX.shape); sm = None
+    for sg in (4, 3, 3):
+        a = gaussian_filter(z * w, sg) + 0.002 * gaussian_filter(z * w, 14); b = gaussian_filter(w, sg) + 0.002 * gaussian_filter(w, 14); sm = a / np.maximum(b, 1e-9); z = np.minimum(z, sm + 1.5)
+    big = [g for g in water if g.area > 15000]; wt = np.zeros(len(pts), bool); wt[np.unique(STRtree(big).query(pts, predicate='intersects')[0])] = True; d = distance_transform_edt(~wt.reshape(XX.shape)) * st
+    lvl = 6.5; h = sm - lvl; h = np.log1p(np.exp(np.clip(h * 1.4, -30, 60))) / 1.4; low = sm < 12; t = np.clip((d - 70) / 330, 0, 1); f = t * t * (3 - 2 * t); h = np.where(low | (d < 130), h * f, h * np.maximum(f, np.clip((d - 60) / 220, 0, 1))); h[h < 0.12] = 0
+    h = gaussian_filter(h, 1.2) * (d > 75); g = h[pad - 0::2, pad - 0::2][:(S1 - S0) // GRID + 1, :(X1 - X0) // GRID + 1].copy()
+    # a lake lies level: the corners round it come down to its lowest
+    for q in water:
+        if 2500 < q.area <= 15000:
+            x0, s0, x1, s1 = q.bounds; i0, i1, j0, j1 = int((x0 - X0) // GRID), int((x1 - X0) // GRID) + 1, int((s0 - S0) // GRID), int((s1 - S0) // GRID) + 1
+            if i0 >= 0 and j0 >= 0 and i1 < g.shape[1] and j1 < g.shape[0] and i1 - i0 < 9 and j1 - j0 < 9: g[j0:j1 + 1, i0:i1 + 1] = g[j0:j1 + 1, i0:i1 + 1].min()
+    mx = 0.1 * GRID
+    for _ in range(60): g = np.minimum(g, minimum_filter(g, footprint=[[0, 1, 0], [1, 1, 1], [0, 1, 0]]) + mx)
+    print('terrain', g.shape, 'highest', g.max().round(1), 'above 1 m', round((g > 1).mean(), 2), 'steepest', round(max(abs(np.diff(g, axis=0)).max(), abs(np.diff(g, axis=1)).max()) / GRID, 3)); return np.round(g * 10).astype(np.int64)
+
+# things that stand about: [kind, x, s, direction]; and long things: [kind, points]
+KIND = {'bench': 0, 'waste_basket': 1, 'bus_stop': 2, 'post_box': 4, 'recycling': 5, 'charging_station': 6, 'information': 7, 'vending_machine': 8, 'bollard': 9, 'street_cabinet': 10, 'fountain': 13, 'artwork': 14, 'bicycle_parking': 17, 'power_pole': 21, 'parking_entrance': 18}
+LINE = {'fence': 0, 'hedge': 1, 'wall': 2, 'guard_rail': 3, 'retaining_wall': 2}
+def furniture(water):
+    rt, rg, E = G['rt'], G['rg'], G['edges']; out = []; rng = np.random.default_rng(9); lines = []; W = STRtree(water); BT = G['bt']; sg = STRtree([Point(n) for n in G['signals']]); power = []; towers = []
+    def face(p, off=0):   # looks at the street next to it
+        n = rt.query_nearest(p, max_distance=45)
+        if not len(n): return rng.random() * 6.28, None, 99
+        l = rg[int(n[0])]; q = l.interpolate(l.project(p)); return math.atan2(q.x - p.x, q.y - p.y) + off, E[int(n[0])], q.distance(p)
+    for g, r in load('infrastructure', ['class']):
+        c = r['class']
+        if c in LINE and g.geom_type in ('LineString', 'Polygon'):
+            l = g if g.geom_type == 'LineString' else LineString(g.exterior.coords)
+            if l.length > 4: lines.append((LINE[c], l))
+        elif c == 'power_line' and g.geom_type == 'LineString': power.append([[round(x), round(y)] for x, y in g.coords])
+        elif c == 'power_tower' and g.geom_type == 'Point': towers.append(g)
+        elif c == 'crossing' and g.geom_type == 'Point':
+            a, e, d = face(g)
+            if e and d < 3 and e['cls'] in (3, 4, 5, 7) and e['urban'] and e['h'].max() == 0 and not len(sg.query(g, predicate='dwithin', distance=38)) and rng.random() < 0.3:
+                i = int(rt.query_nearest(g)[0]); l = rg[i]; k = l.project(g)
+                if 9 < k < l.length - 9: q = l.interpolate(k); u = l.interpolate(k + 1); out.append((15, q.x, q.y, math.atan2(u.x - q.x, u.y - q.y) + 0)); 
+        elif c in KIND:
+            p = g if g.geom_type == 'Point' else g.centroid; a, e, d = face(p)
+            if len(W.query(p, predicate='intersects')) or len(BT.query(p, predicate='intersects')): continue
+            if e and d < e['w'] / 2 + 0.7:   # mapped on the lane: move it to the kerb
+                if c == 'bollard' or d < 0.2 and c != 'bus_stop': continue
+                l = rg[int(rt.query_nearest(p)[0])]; k = l.project(p); q = l.interpolate(k); u = l.interpolate(min(l.length, k + 1)); u0 = l.interpolate(max(0, k - 1)); tx, ts = u.x - u0.x, u.y - u0.y; m = math.hypot(tx, ts) or 1; side = 1 if (p.x - q.x) * ts - (p.y - q.y) * tx >= 0 else -1; o = e['w'] / 2 + 1.1; p = Point(q.x + ts / m * o * side, q.y - tx / m * o * side); a, e, d = face(p)
+                if d < e['w'] / 2 + 0.6: continue
+            k = KIND[c]
+            if k == 2 and e and e['h'].max() > 0: continue
+            if k == 2 and e and e['urban'] and rng.random() < 0.6: k = 3
+            out.append((k, p.x, p.y, a))
+    gas = []
+    for g, r in load('place', ['basic_category']):
+        if r['basic_category'] in ('gas_station', 'fueling_station') and not any(g.distance(q) < 90 for q in gas):
+            n = rt.query_nearest(g, max_distance=70)
+            if not len(n) or E[int(n[0])]['cls'] < 1: continue
+            l = rg[int(n[0])]; e = E[int(n[0])]; k = l.project(g); done = False
+            if e['h'].max() > 0: continue
+            for dk in (0, 15, -15, 30, -30, 45, -45):
+                if done or not 14 < k + dk < l.length - 14: continue
+                q = l.interpolate(k + dk); u = l.interpolate(k + dk + 1); tx, ts = u.x - q.x, u.y - q.y; m = math.hypot(tx, ts) or 1
+                for side in (1, -1):
+                    o = e['w'] / 2 + 12; p = Point(q.x + ts / m * o * side, q.y - tx / m * o * side); a = math.atan2(q.x - p.x, q.y - p.y); f = Polygon([(p.x + math.sin(a) * v + math.cos(a) * w, p.y + math.cos(a) * v - math.sin(a) * w) for w, v in ((-9, -6), (9, -6), (9, 8), (-9, 8))])
+                    if len(BT.query(f, predicate='intersects')) or len(rt.query(f, predicate='dwithin', distance=3)) or len(W.query(f, predicate='intersects')): continue
+                    out.append((11, p.x, p.y, a)); gas.append(p); done = True; break
+    # railway crossings on the level
+    n19 = 0
+    for l, lev in G['rails']:
+        if lev: continue
+        for i in rt.query(l, predicate='crosses'):
+            e = E[int(i)]; x = rg[int(i)].intersection(l); 
+            for p in (x.geoms if hasattr(x, 'geoms') else [x]):
+                if p.geom_type != 'Point': continue
+                k = rg[int(i)].project(p); d = np.r_[0, np.cumsum(np.hypot(*np.diff(e['p'], axis=0).T))]
+                if np.interp(k, d, e['h']) > 0.05: continue
+                q = rg[int(i)].interpolate(max(0, k - 1)); u = rg[int(i)].interpolate(k + 1); out.append((19, p.x, p.y, math.atan2(u.x - q.x, u.y - q.y))); n19 += 1
+    # paths through parks and woods, dirt tracks between the fields
+    green = [g for k, c, g in G['land'] if c in (1, 2, 3, 4, 9)]; gt = STRtree(green); np1 = 0
+    for g, r in load('segment', ['subtype', 'class']):
+        if r['subtype'] != 'road' or g.geom_type != 'LineString' or g.length < 12: continue
+        c = r['class']
+        if c == 'track': lines.append((7, g))
+        elif c in ('path', 'footway', 'bridleway', 'cycleway'):
+            m = g.interpolate(0.5, normalized=True)
+            if any(green[k].area > 4000 for k in gt.query(m, predicate='intersects')): lines.append((6, g)); np1 += 1
+    towers = [[round(p.x), round(p.y)] for p in towers]; print('furniture', len(out), 'lines', len(lines), 'petrol stations', len(gas), 'level crossings', n19, 'paths', np1, 'power', len(power), len(towers)); return out, lines, power, towers
+
 GROUND = {'grass': 1, 'wood': 2, 'farm': 3, 'meadow': 4, 'yard': 5, 'paved': 6, 'sand': 7, 'rail': 8, 'garden': 9}
 def lands():
-    L = []
+    L = [(8, 10, g) for g in lots()[0]]
     for g, r in load('land_use', ['subtype', 'class']):
         if g.geom_type not in ('Polygon', 'MultiPolygon'): continue
         s, c = r['subtype'], r['class']
@@ -170,12 +291,17 @@ def style(x, s, cls, sub, area, h, rnd):
     return 3 if rnd < 0.45 else 5
 ROOF = {'gabled': 1, 'hipped': 2, 'half_hipped': 2, 'saltbox': 1, 'gambrel': 1, 'mansard': 3, 'pyramidal': 2, 'skillion': 0, 'flat': 0}
 
+# what the shop front says: 1 shop, 2 restaurant, 3 cafe or bakery, 4 supermarket, 5 bank, 6 chemist, 7 hotel, 8 clothes, 9 books, 10 flowers, 11 bar, 12 hairdresser, 13 electronics
+SHOP = [('pharmacy', 6), ('hotel', 7), ('restaurant', 2), ('casual_eatery', 2), ('cafe', 3), ('coffee', 3), ('bakery', 3), ('food_and_beverage_store', 4), ('grocery', 4), ('supermarket', 4), ('bank_or', 5), ('fashion', 8), ('books', 9), ('flowers', 10), ('bar', 11), ('personal_or_beauty', 12), ('electronics', 13), ('store', 1), ('shopping', 1)]
 def buildings(road_tree, road_geo):
     B = []; raw = [(g, r) for g, r in load('building', ['subtype', 'class', 'height', 'num_floors', 'roof_shape', 'min_height', 'names']) if g.geom_type in ('Polygon', 'MultiPolygon')]
     known = [(g.centroid, r['height'] or r['num_floors'] * 3.1 + 1.5) for g, r in raw if (r['height'] or r['num_floors']) and g.area > 80]
     kt = STRtree([k[0] for k in known]); kh = np.array([k[1] for k in known])
-    shops = [g for g, r in load('place', ['basic_category']) if any(k in (r['basic_category'] or '') for k in ('store', 'restaurant', 'eatery', 'cafe', 'bar', 'shopping', 'bank', 'pharmacy'))]
-    st = STRtree(shops); rng = np.random.default_rng(5); SKIP = {'carport', 'roof', 'static_caravan', 'hut'}
+    shops, sk = [], []
+    for g, r in load('place', ['basic_category']):
+        k = next((v for w, v in SHOP if w in (r['basic_category'] or '')), 0)
+        if k: shops.append(g); sk.append(k)
+    G['shops'] = shops; st = STRtree(shops); rng = np.random.default_rng(5); SKIP = {'carport', 'roof', 'static_caravan', 'hut'}
     for g, r in raw:
         if g.geom_type == 'MultiPolygon': g = max(g.geoms, key=lambda q: q.area)
         a = g.area; c = g.centroid; cl = r['class'] or ''
@@ -198,7 +324,7 @@ def buildings(road_tree, road_geo):
         sty = style(c.x, c.y, cl, r['subtype'] or '', a, h, rng.random())
         rf = ROOF.get(r['roof_shape'])
         if rf is None: rf = 1 if h < 11 and a < 420 and sty not in (7, 4, 11) and cl not in ('garage', 'garages') else 3 if sty in (2, 3, 0, 1, 8) and h > 11 and a < 1500 else 0
-        shop = h > 7 and len(st.query(g.buffer(3))) > 0
+        sh = [sk[k] for k in st.query(g, predicate='dwithin', distance=3)] if h > 3 and cl not in ('garage', 'garages', 'shed') else []; shop = max(set(sh), key=lambda k: (sh.count(k) + (k in (4, 7, 2)), -k)) if sh and (h > 7 or max(sh.count(k) for k in sh) > 0 and a > 90) else 0
         # an archway where a street runs through the block
         over = road_geo[near[0]]; arch = over.intersection(g).length > 4 and h > 9
         B.append((f, h, sty, rf, shop, arch, (r['names'] or {}).get('primary') or ''))
@@ -322,7 +448,7 @@ def tile(ti):
     # buildings whose middle is in this tile
     bs = [k for k in G['bt'].query(bx) if x0 <= G['bc'][k][0] < x0 + T and s0 <= G['bc'][k][1] < s0 + T]; put([len(bs)])
     for k in bs:
-        f, h, sty, rf, shop, arch, _ = G['build'][k]; c = q(np.array(f.exterior.coords)[:-1]); put([len(c), round(h * 10), sty | rf << 4 | shop << 7 | arch << 8]); put(np.diff(c, axis=0, prepend=np.zeros((1, 2), int)))
+        f, h, sty, rf, shop, arch, _ = G['build'][k]; c = q(np.array(f.exterior.coords)[:-1]); put([len(c), round(h * 10), sty | rf << 4 | (shop > 0) << 7 | arch << 8 | shop << 9]); put(np.diff(c, axis=0, prepend=np.zeros((1, 2), int)))
     tr = G['trees'][G['tt'].query(bx)]
     if len(tr): tr = tr[~shapely.contains_xy(road.buffer(0.6), tr)]; tr = tr[~shapely.contains_xy(water, tr)]
     tr = q(tr); tr = tr[np.lexsort((tr[:, 1], tr[:, 0]))] if len(tr) else tr; put([len(tr)]); put(np.diff(tr, axis=0, prepend=np.zeros((1, 2), int)))
@@ -333,10 +459,37 @@ def tile(ti):
             if u.geom_type == 'LineString' and u.length > 2: rl.append((lev, q(np.array(u.simplify(0.2).coords))))
     put([len(rl)])
     for lev, c in rl: put([lev, len(c)]); put(np.diff(c, axis=0, prepend=np.zeros((1, 2), int)))
+    # street furniture, fences and paths, cars on car parks
+    th = [k for k in G['tht'].query(bx) if x0 <= G['things'][k][1] < x0 + T and s0 <= G['things'][k][2] < s0 + T]; put([len(th)])
+    for k in th: t = G['things'][k]; put([t[0], *q((t[1], t[2])), round((t[3] % (2 * math.pi)) * 1000)])
+    ll = []; hard = road.buffer(0.7); soft = rw.buffer(0.3)
+    for k in G['llt'].query(bx, predicate='intersects'):
+        kd, l = G['lines'][k]; c = l.intersection(bx).difference(hard if kd < 6 else soft)
+        if kd == 6: c = c.difference(water)
+        for u in (c.geoms if hasattr(c, 'geoms') else [c]):
+            if u.geom_type == 'LineString' and u.length > 3: ll.append((kd, q(np.array(u.simplify(0.35).coords))))
+    put([len(ll)])
+    for kd, c in ll: put([kd, len(c)]); put(np.diff(c, axis=0, prepend=np.zeros((1, 2), int)))
+    pc = [k for k in G['pct'].query(bx) if x0 <= G['lotcars'][k][0] < x0 + T and s0 <= G['lotcars'][k][1] < s0 + T]; put([len(pc)])
+    for k in pc: c = G['lotcars'][k]; put([*q((c[0], c[1])), round((c[2] % (2 * math.pi)) * 1000)])
     a = np.concatenate(S); assert abs(a).max() < 32768, abs(a).max(); st = dict(road=road.area, tri=0, b=len(bs), t=len(tr))
     # low and high bytes apart: packs a good deal smaller
     u = (a.astype(np.int64) << 1 ^ a.astype(np.int64) >> 63).astype(np.uint32)
     return ti, len(a), zlib.compress((u & 255).astype(np.uint8).tobytes() + (u >> 8).astype(np.uint16).tobytes(), 9), st
+
+def towns(nodes, edges, places):
+    "the yellow signs where a village or a district begins"
+    adj = collections.defaultdict(list); [adj[n].append(k) for k, e in enumerate(edges) for n in (e['a'], e['b'])]; out = []; ok = [i for i, p in enumerate(places) if not any(w in (p[0] or '') for w in ('platz', 'Platz', 'Marina', 'Quartier', 'Gut ', '/', '-West', 'Mitte'))]; t = STRtree([Point(*places[i][1:]) for i in ok])
+    for k, e in enumerate(edges):
+        if not e['urban'] or not 2 <= e['cls'] <= 6 or e['h'].max() > 0: continue
+        for n, end in ((e['a'], 0), (e['b'], 1)):
+            o = [edges[j] for j in adj[n] if j != k and 2 <= edges[j]['cls'] <= 6]
+            if len(o) != 1 or o[0]['urban'] or LineString(o[0]['p']).length < 60 or (e['one'] and end): continue
+            p = e['p'][::-1] if end else e['p']; d = p[1] - p[0]; m = float(np.hypot(*d)) or 1; d = d / m; x, s = p[0] + d * 3 + np.array([d[1], -d[0]]) * (e['w'] / 2 + 1.3)
+            if math.hypot(x, s) < 4500 or any(math.hypot(x - q[0], s - q[1]) < 250 for q in out): continue
+            i = t.query_nearest(Point(x, s) if False else Point(*(p[0] + d * 250)), max_distance=2600)
+            if len(i): out.append([round(float(x), 1), round(float(s), 1), round(math.atan2(d[0], d[1]), 3), ok[int(i[0])]])
+    print('town signs', len(out)); return out
 
 def main():
     nodes, edges = roads(); print('nodes', len(nodes), 'edges', len(edges), 'km', round(sum(LineString(e['p']).length for e in edges) / 1000))
@@ -366,6 +519,8 @@ def main():
         if r['class'] == 'traffic_signals' and g.geom_type == 'Point':
             k = jt.query_nearest(g, max_distance=30)
             if len(k): sig.add(jn[int(k[0])])
+    G['signals'] = [nodes[n] for n in sig]; H50 = terrain(G['water'], b); th, ln, power, towers = furniture(G['water']); G['things'] = th; G['tht'] = STRtree([Point(t[1], t[2]) for t in th]); G['lines'] = ln; G['llt'] = STRtree([l[1] for l in ln]); G['lotcars'] = lots()[1]; G['pct'] = STRtree([Point(c[0], c[1]) for c in G['lotcars']])
+    sht = STRtree(G['shops']); busy = [min(15, round(len(sht.query(g, predicate='dwithin', distance=28)) / max(60, g.length) * 55 + (0.6 if e['urban'] else 0))) for e, g in zip(edges, geo)]
     names = sorted({e['name'] for e in edges}); ni = {n: i for i, n in enumerate(names)}
     # the road network, in one piece: routes are planned over the whole map
     A = [np.round(nodes * 10).astype(np.int64).ravel(), np.round(nh * 100).astype(np.int64)]; N = []; F = []
@@ -373,13 +528,13 @@ def main():
         p = np.round(e['p'] * 10).astype(np.int64); up = e['h'].max() > 0
         N += [e['a'], e['b'], e['cls'] | e['one'] << 4 | e['link'] << 5 | e['urban'] << 6 | up << 7, round(e['w'] * 10), e['lanes'], int(e['v']), ni[e['name']], len(p) - 2]
         F += list(np.diff(p, axis=0)[:-1].ravel());  F += list(np.round(e['h'][1:-1] * 100).astype(int)) if up else []
-    glob = np.concatenate([*A, np.array(N), np.array(F)]).astype('<i4').tobytes(); glob = zlib.compress(glob, 9)
+    glob = np.concatenate([*A, np.array(N), np.array(F), np.array(busy), np.diff(H50.ravel(), prepend=0)]).astype('<i4').tobytes(); glob = zlib.compress(glob, 9)
     marks = {}
     for f, h, sty, rf, shop, arch, name in b:
         if name and f.area > 150 and any(w in name for w in ('kirche', 'Kirche', 'Rathaus', 'Philharmonie', 'Hauptbahnhof', 'Chilehaus', 'Landungsbr', 'Museum', 'museum', 'Krankenhaus', 'Planetarium', 'Michaelis', 'Petri', 'Jacobi', 'Katharinen', 'Nikolai', 'Fernmeldeturm', 'Tower', 'theater', 'Theater')): c = f.centroid; marks[name] = [round(c.x), round(c.y), round(h), round(f.area)]
     with mp.get_context('fork').Pool(4) as pool: res = pool.map(tile, [(i, j) for j in range(NS) for i in range(NX)], chunksize=8)
     places = [[(r['names'] or {}).get('primary'), round(g.x), round(g.y)] for g, r in load('division', ['names', 'subtype']) if g.geom_type == 'Point' and r['subtype'] in ('neighborhood', 'macrohood', 'locality', 'borough', 'microhood')]
-    head = dict(x0=X0, s0=S0, tile=T, nx=NX, ns=NS, nodes=len(nodes), edges=len(edges), points=len(F), names=names, marks=marks3d, cranes=cranes(G['water']), places=places, signals=sorted(sig), glob=len(glob), tiles=[[n, len(z)] for _, n, z, _ in res], attribution='© OpenStreetMap contributors, Overture Maps Foundation')
+    head = dict(x0=X0, s0=S0, tile=T, nx=NX, ns=NS, nodes=len(nodes), edges=len(edges), points=len(F), names=names, marks=marks3d, cranes=cranes(G['water']), places=places, hg=[X0, S0, GRID, H50.shape[1], H50.shape[0]], power=power, towers=towers, towns=towns(nodes, edges, places), signals=sorted(sig), glob=len(glob), tiles=[[n, len(z)] for _, n, z, _ in res], attribution='© OpenStreetMap contributors, Overture Maps Foundation')
     os.makedirs(OUT, exist_ok=True); hj = zlib.compress(json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(), 9)
     with open(f'{OUT}/world.bin', 'wb') as f: f.write(b'HHW1' + struct.pack('<I', len(hj)) + hj + glob); [f.write(z) for _, _, z, _ in res]
     json.dump(marks, open(f'{SRC}/marks.json', 'w'), ensure_ascii=False, indent=0)

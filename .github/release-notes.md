@@ -1,5 +1,20 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.39.0: Hamburg comes alive**
+
+- **Real hills**: the ground now follows real height data, from the Elbe marsh to the Harburg hills at 43 m. Roads, houses, traffic and trees all sit on it, and hills show on the horizon.
+- **People**: they walk on the pavements and park paths, wait at bus stops and sit outside cafes. More in busy streets, fewer at night and in rain (with umbrellas). They jump clear if you come at them.
+- **Street life from the map**: bus shelters, benches, bins, bollards, zebra crossings, level crossings, fences, hedges, power lines, car parks, German road signs and yellow town signs, where the map data has them.
+- **Shop fronts that match**: restaurants, cafes, bakeries, chemists, banks, hotels and more, in the buildings where they really are. Balconies, porches and set-back windows on the houses.
+- **164 petrol stations**: orange dots on the map. Stop at the pumps with a damaged car and the workshop repairs it, for money. With the fuel setting on, you fill up there too.
+- **Traffic by area**: taxis in town, lorries in the port and on the Autobahn, tractors in the fields, parcel vans in the side streets.
+- **Four new starting points** under More modes, Country: A7 South, Harburg Hills, Elbe Dykes and The Port. It is one connected world: drive from the Autobahn through the villages to the Rathaus.
+- **More natural picture** in every mode: calmer colours, brighter city streets at night, and on Low the sky no longer turns dark blue.
+- **New trees** on the Autobahn, the country roads and the circuits (the old ones were balls, some of them black).
+- **Fixed**: a short black flash when the game changed its resolution.
+
+Terrain: © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
 **New in 1.38.0: Hamburg, the real city, as an open world**
 
 - **Hamburg as it really is**: one continuous world of 23 × 20 km at true scale, built from OpenStreetMap. 2,600 km of real streets and Autobahnen, 166,000 buildings on their real footprints, suburbs, the container harbour, fields and the half-timbered villages of the Vierlande. No loading screens once you are driving.

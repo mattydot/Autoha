@@ -1192,12 +1192,13 @@ export class TrafficFactory {
     if (u.L) addWetStreaks(t, u.L, u.W);   // lamp reflections on a wet road (hidden while it is dry)
     return (this.templates[kind] = t);
   }
-  create(kind, rng = Math.random) {
+  create(kind, rng = Math.random, colour = null) {
     const t = this._template(kind), u = t.userData;
     const paint = u.paint.clone(), tail = u.tail.clone(), boxM = u.boxM ? u.boxM.clone() : null;
     if (u.isTruck) { paint.color.setHex(TRUCK_COLORS[(rng() * TRUCK_COLORS.length) | 0]); boxM.color.setHex(rng() < 0.5 ? 0xe9e9e6 : TRUCK_COLORS[(rng() * TRUCK_COLORS.length) | 0]); }
     else if (u.colors) paint.color.setHex(u.colors[(rng() * u.colors.length) | 0]);
     else if (!u.isPolice) paint.color.setHex(TRAFFIC_COLORS[(rng() * TRAFFIC_COLORS.length) | 0]);
+    if (colour !== null) paint.color.setHex(colour);
     const blue = u.blue ? u.blue.map((m) => m.clone()) : null;
     // Object3D.clone() deep-copies userData through JSON, which would serialise
     // every mesh we keep handles to, so stash the handles while cloning.

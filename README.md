@@ -179,6 +179,8 @@ src/hamburg-build.js        turns packed map tiles into geometry (runs in src/ha
 src/landmarks.js            the famous buildings, bridge pylons and harbour cranes
 src/cityjobs.js             taxi, courier, sights and the sat-nav
 assets/hamburg/world.bin    the packed map: © OpenStreetMap contributors, via the Overture Maps Foundation (ODbL 1.0)
+src/trees.js                the trees of every mode
+src/citylife.js             people, road signs, fences, power lines and town signs in Hamburg
 tools/hamburg/              downloads the open map data and packs it (Python)
 src/country.js              Landstraße mode: endless country road, hills, villages, hairpins
 assets/tracks/              circuit data (from the TUMFTM racetrack-database, LGPL-3.0)
@@ -188,3 +190,17 @@ src/engine-worklet.js       engine synthesiser
 src/radio.js                composed music stations, user tracks
 vendor/                     three.js r170 (MIT, see vendor/THREE-LICENSE)
 ```
+
+## Hamburg map data: licences
+
+- `assets/hamburg/world.bin` is a database derived from © OpenStreetMap contributors (via the Overture Maps
+  Foundation) and is itself available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  Anyone may use, change and share it under the same licence. If you change it and publish the result, the changed
+  database has to be offered under the ODbL as well, with this attribution. The steps that produce it are in
+  `tools/hamburg/` (`fetch.py` downloads, `build.py` converts).
+- The share-alike rule covers the map database only, not the game's code, cars, sounds or drawings.
+- Ground heights: Copernicus DEM GLO-30. © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided
+  under COPERNICUS by the European Union and ESA; all rights reserved. Two tiles are needed for `build.py`:
+  `Copernicus_DSM_COG_10_N53_00_E009_00_DEM` and `..._E010_00_DEM` from the public `copernicus-dem-30m` bucket on
+  AWS, saved as `dem/N53_00_E009.tif` and `dem/N53_00_E010.tif`.
+- No Google Maps or Street View material is used.

@@ -63,6 +63,8 @@ void main(){
   col = mix(col, hor, smoothstep(0.06, -0.02, d.y));
   col += vec3(0.75, 0.8, 1.0) * flash * (0.35 + 0.65 * smoothstep(-0.1, 0.6, d.y));
   gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`;
 
 const rainVert = /* glsl */`
