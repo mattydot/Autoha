@@ -14,7 +14,7 @@ export class SkyEnv {
   /** sky: the game's Sky; call every frame, it works only when something has changed */
   update(sky, slow) {
     if (!this.on) return; const c = sky.cur, k = [sky.u.sunDir.value.y * (slow ? 9 : 18), c.cloud * 5, c.rain * 3, c.storm * 3, c.fog * 200, c.snow * 3]; if (this.key && k.every((v, i) => Math.abs(v - this.key[i]) < 1)) return; this.key = k; const u = this.u;
-    const calm = (v, k) => { const y = v.r * 0.25 + v.g * 0.6 + v.b * 0.15; return v.lerp(new THREE.Color(y * 1.06, y, y * 0.95), k); }; calm(u.zen.value.copy(sky.u.zen.value), 0.55).multiplyScalar(2.3); calm(u.hor.value.copy(sky.u.hor.value), 0.6).multiplyScalar(1.75); u.dir.value.copy(sky.u.sunDir.value); u.sun.value.copy(sky.sun.color).multiplyScalar(sky.daylight * (1 - c.cloud * 0.85)); u.gnd.value.copy(sky.u.hor.value).multiplyScalar(0.3).lerp(new THREE.Color(0.36, 0.33, 0.28), 0.6 * sky.daylight);
+    const calm = (v, k) => { const y = v.r * 0.25 + v.g * 0.6 + v.b * 0.15; return v.lerp(new THREE.Color(y * 1.06, y, y * 0.95), k); }; calm(u.zen.value.copy(sky.u.zen.value), 0.82).multiplyScalar(2.3); calm(u.hor.value.copy(sky.u.hor.value), 0.35).multiplyScalar(1.75); u.dir.value.copy(sky.u.sunDir.value); u.sun.value.copy(sky.sun.color).multiplyScalar(sky.daylight * (1 - c.cloud * 0.85)); u.gnd.value.copy(sky.u.hor.value).multiplyScalar(0.3).lerp(new THREE.Color(0.36, 0.33, 0.28), 0.6 * sky.daylight);
     const rt = this.gen.fromScene(this.own, 0, 0.1, 20); if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture;
   }
 }

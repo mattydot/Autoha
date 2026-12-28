@@ -101,8 +101,8 @@ setPointLimit(renderer);
 // quality level (Low applies it in each material, the others in the last pass)
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/(color = ACESOutputMat \* color;[\s\S]*?)return saturate\( color \);/, `$1color = saturate( color );
 	float gradeY = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
-	color = mix( vec3( gradeY ), color, 0.84 );
-	color *= mix( vec3( 0.965, 0.995, 1.045 ), vec3( 1.02, 1.0, 0.965 ), smoothstep( 0.05, 0.75, gradeY ) );
+	color = mix( vec3( gradeY ), color, 1.0 );
+	color *= mix( vec3( 0.985, 0.995, 1.02 ), vec3( 1.035, 1.0, 0.95 ), smoothstep( 0.05, 0.75, gradeY ) );
 	return saturate( color );`);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
@@ -492,7 +492,7 @@ async function startCourse() {
     track.setVisible(false); country?.setVisible(false); hitch.reset(null); if (variant === 'truck' || variant === 'police') setSpecial(variant); else if (veh.spec.loaner) setCar(settings.car);
     mode = 'loading'; showLoading({ name: 'Hamburg', flag: '🇩🇪', country: 'Germany' });
     try {
-      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
+      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); sky.golden = true; if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
       for (let k = 0; k < 400 && !hamburg.ready; k++) await new Promise((r) => setTimeout(r, 50));
     } catch (e) { console.error(e); hideLoading(); hamburg?.setVisible(false); hamburg = null; course = null; restoreAutobahn(); go('main'); toast('COULD NOT LOAD HAMBURG', 'Please try again', 'bad'); return; }
     hideLoading(); jobs.reset(hamburg, variant, driftKind === 'mob', settings.sights || (settings.sights = [])); minimap.setCity(hamburg);
@@ -2598,7 +2598,7 @@ function simulate(dt) {
     city: mode === 'play' && gameMode === 'city' && hamburg?.loc.e ? (hamburg.loc.e.urban ? 0.45 : 0.05) : mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, tunnel: mode === 'play' ? run.tunnel || 0 : 0, bridge: mode === 'play' ? run.bridge || 0 : 0, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
   if (bloom) bloom.strength = 0.35 + sky.night * 0.45 + sky.cur.fog * 20;
   const tun = !course && mode !== 'replay' ? world.tunnelAt(veh.s) : 0; run.tunnel = tun; run.bridge = !course ? world.bridgeAt(veh.s) : 0;
-  renderer.toneMappingExposure = (1.0 - sky.night * 0.1) * (1 - 0.42 * tun * (1 - sky.night));
+  renderer.toneMappingExposure = (course === hamburg && hamburg ? 1.12 : 1) * (1.0 - sky.night * 0.1) * (1 - 0.42 * tun * (1 - sky.night));
 }
 function render() {
   if (dyn.want) { dyn.want = false; applyRes(); }

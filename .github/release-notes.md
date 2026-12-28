@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.42.0: a second, bigger step for the look of Hamburg**
+
+- **No more grass down the middle of city streets**: main roads such as Amsinckstraße were treated like country roads, with grass strips and no pavement. They now have proper pavements, and the narrow strips between carriageways and along house fronts are paved.
+- **Houses that differ**: brick houses with pale stone window frames and gables, stone ground floors, round corner towers with pointed roofs, slate mansard roofs with dormers. Long fronts are split into separate houses, each in its own colour.
+- **Evening light**: the city now starts in warm evening sun, which lasts longer than before. You can still choose any time of day in the settings.
+- **Shops** have their lights on, and are calmer inside.
+- **Parked cars** near you are full models with lamps, plates and real wheels.
+- Darker asphalt, warmer paving, more natural leaves, richer colours.
+
 **New in 1.41.0: Hamburg rebuilt to look like a city**
 
 - **Buildings with depth**: windows are set back into the wall, with frames, glass and rooms or curtains behind them. Doors, steps, balconies, bay windows, cornices, gutters and drainpipes stand out from the front. 13 styles, from old brick and white townhouses to warehouses, offices and half-timbered houses.

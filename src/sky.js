@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { packFog } from './view.js';
 
 export const WEATHERS = {
-  clear:    { label: 'Clear',    icon: '☀', cloud: 0.12, fog: 0.00030, rain: 0, snow: 0, storm: 0 },
+  clear:    { label: 'Clear',    icon: '☀', cloud: 0.24, fog: 0.00030, rain: 0, snow: 0, storm: 0 },
   cloudy:   { label: 'Cloudy',   icon: '⛅', cloud: 0.55, fog: 0.00045, rain: 0, snow: 0, storm: 0 },
   overcast: { label: 'Overcast', icon: '☁', cloud: 0.95, fog: 0.00070, rain: 0, snow: 0, storm: 0 },
   rain:     { label: 'Rain',     icon: '🌧', cloud: 1.0,  fog: 0.0016,  rain: 0.6, snow: 0, storm: 0 },
@@ -24,7 +24,8 @@ const KEYS = [
   { h: -0.12, zen: C(0x070b22), hor: C(0x1c2244), sun: C(0x8fa8ff), sunI: 0.3, amb: 0.3 },
   { h: -0.02, zen: C(0x1b2a5e), hor: C(0xe0683a), sun: C(0xff7a3a), sunI: 0.9, amb: 0.75 },
   { h: 0.07,  zen: C(0x3565ad), hor: C(0xf7a85e), sun: C(0xffa25a), sunI: 2.3, amb: 1.0 },
-  { h: 0.22,  zen: C(0x2f6fd0), hor: C(0xc5d8ea), sun: C(0xffe2b8), sunI: 2.8, amb: 1.05 },
+  { h: 0.2,  zen: C(0x3f7ccc), hor: C(0xf6cf9c), sun: C(0xffc182), sunI: 3.3, amb: 0.85 },
+  { h: 0.42,  zen: C(0x3a72c4), hor: C(0xd8dcdc), sun: C(0xffdfb4), sunI: 3.3, amb: 1.0 },
   { h: 0.6,   zen: C(0x2468d6), hor: C(0xa8cbee), sun: C(0xfff6e8), sunI: 3.2, amb: 1.1 },
 ];
 
@@ -130,7 +131,7 @@ export class Sky {
   clockString() { const h = Math.floor(this.time), m = Math.floor((this.time - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
 
   update(dt, camera, speed, travel) {
-    if (this.timeMode === 'cycle') this.time = (this.time + dt * 24 / this.dayLength) % 24;
+    if (this.timeMode === 'cycle') this.time = (this.time + dt * 24 / this.dayLength * (this.golden && this.time > 17.5 && this.time < 20.2 ? 0.3 : 1)) % 24;   // golden: the evening light in the city lasts longer
     this.u.time.value += dt;
 
     // weather state machine

@@ -94,7 +94,7 @@ class Buf {
 const GC = [[98, 122, 66], [96, 132, 62], [62, 84, 44], [150, 138, 84], [112, 142, 66], [128, 124, 116], [142, 138, 130], [186, 168, 124], [112, 104, 96], [104, 132, 70], [104, 105, 108]];
 const FIELD = [[164, 146, 88], [120, 140, 66], [136, 112, 78], [186, 170, 82], [100, 128, 62]];
 // roof colours per style
-const ROOFC = [[74, 112, 96], [92, 64, 56], [104, 66, 54], [138, 72, 52], [92, 96, 102], [98, 98, 98], [150, 74, 52], [128, 132, 136], [78, 116, 100], [118, 84, 58], [74, 76, 82], [104, 104, 106], [132, 76, 58]];
+const ROOFC = [[74, 112, 96], [66, 66, 72], [62, 65, 72], [138, 72, 52], [92, 96, 102], [98, 98, 98], [150, 74, 52], [128, 132, 136], [78, 116, 100], [118, 84, 58], [74, 76, 82], [104, 104, 106], [132, 76, 58]];
 
 /** pictures on the sign sheet (drawn in citylife.js) */
 /** the haulier's yard in the port, on a plot that is empty in the real map: road point, heading of the road, yard to the right of it */
@@ -116,17 +116,17 @@ export function buildTile(net, a, x0, s0, T, low) {
   /* street, pavement with its kerb, water, land */
   const road = new Buf(), pave = new Buf(), water = new Buf(), ground = new Buf();
   const kerb = new Buf(), kn = [], kp = {}, kerbAt = (x, s) => { net.near(x, s, kn); for (const g of kn) { const e = net.edges[g]; if (net.proj(e, x, s, kp).dist < e.w / 2 + 2.5 && kp.h < 2) return true; } return false; };
-  flat(road, verts(), 0, 1 / 7); const pv = verts(); flat(pave, pv, 0.13, 1 / 2.4, [206, 204, 200]);
+  flat(road, verts(), 0, 1 / 7); const pv = verts(); flat(pave, pv, 0.13, 1 / 2.4, [158, 150, 138]);
   { const n = a[q++]; let k = 0; for (let r = 0; r < n; r++) { const m = a[q++]; for (let i = 0; i < m; i++) { const A = k + i, B = k + (i + 1) % m, ax = pv.X[A], as = pv.S[A], bx = pv.X[B], bs = pv.S[B], l = Math.hypot(bx - ax, bs - as);
     const edge = (v, o) => Math.abs(v - o) < 0.06 || Math.abs(v - o - T) < 0.06; if (l < 0.05 || (Math.abs(ax - bx) < 0.02 && edge(ax, x0)) || (Math.abs(as - bs) < 0.02 && edge(as, s0))) continue;
-    const nx = (bs - as) / l, ns = -(bx - ax) / l, c = [172, 170, 165], b = pave.count; pave.v(ax, -0.03, as, nx, 0, ns, 0, 0, c); pave.v(bx, -0.03, bs, nx, 0, ns, l / 2.4, 0, c); pave.v(bx, 0.13, bs, nx, 0, ns, l / 2.4, 0.07, c); pave.v(ax, 0.13, as, nx, 0, ns, 0, 0.07, c); pave.quad(b, b + 1, b + 2, b + 3); }
+    const nx = (bs - as) / l, ns = -(bx - ax) / l, c = [140, 134, 124], b = pave.count; pave.v(ax, -0.03, as, nx, 0, ns, 0, 0, c); pave.v(bx, -0.03, bs, nx, 0, ns, l / 2.4, 0, c); pave.v(bx, 0.13, bs, nx, 0, ns, l / 2.4, 0.07, c); pave.v(ax, 0.13, as, nx, 0, ns, 0, 0.07, c); pave.quad(b, b + 1, b + 2, b + 3); }
     if (m > 3) { const C = [196, 194, 188], O = [], ok = [], N = []; for (let i = 0; i < m; i++) { const A = k + i, B = k + (i + 1) % m, dx = pv.X[B] - pv.X[A], ds = pv.S[B] - pv.S[A], l = Math.hypot(dx, ds) || 1; N.push([ds / l, -dx / l, l]); ok.push(!(l < 0.02 || (Math.abs(dx) < 0.02 && (Math.abs(pv.X[A] - x0) < 0.06 || Math.abs(pv.X[A] - x0 - T) < 0.06)) || (Math.abs(ds) < 0.02 && (Math.abs(pv.S[A] - s0) < 0.06 || Math.abs(pv.S[A] - s0 - T) < 0.06))) && kerbAt((pv.X[A] + pv.X[B]) / 2 + ds / l * 0.35, (pv.S[A] + pv.S[B]) / 2 - dx / l * 0.35)); }
       for (let i = 0; i < m; i++) { const p = N[(i + m - 1) % m], n = N[i]; let u = p[0] + n[0], v = p[1] + n[1]; const h = Math.hypot(u, v) || 1; u /= h; v /= h; const w = 0.17 / Math.max(0.5, u * n[0] + v * n[1]); O.push([pv.X[k + i] - u * w, pv.S[k + i] - v * w]); }
       let run = 0; for (let i = 0; i < m; i++) { const j = (i + 1) % m, l = N[i][2]; if (ok[i]) { const b = kerb.count, A = k + i, B = k + j; kerb.v(pv.X[A], 0.136, pv.S[A], 0, 1, 0, run, 0, C); kerb.v(pv.X[B], 0.136, pv.S[B], 0, 1, 0, run + l, 0, C); kerb.v(O[j][0], 0.136, O[j][1], 0, 1, 0, run + l, 1, C); kerb.v(O[i][0], 0.136, O[i][1], 0, 1, 0, run, 1, C); kerb.quad(b, b + 1, b + 2, b + 3); } run += l; } }
     k += m; } }
   flat(water, verts(), -2.2, 1 / 16);
   const trees = []; const woods = []; const nc = a[q++];
-  for (let k = 0; k < nc; k++) { const c = a[q++], m = verts(); if (c === 11 || c === 6) { flat(pave, m, 0.09, 1 / 1.9, (x, s) => { const t = hash(Math.floor(x / 37), Math.floor(s / 37)) * 14; return [176 + t, 172 + t, 165 + t]; }); continue; } if (c === 10) { flat(road, m, 0.005, 1 / 7); continue; } flat(ground, m, 0, 1 / 4, c === 3 ? (x, s) => { const f = FIELD[hash(Math.floor((x * 0.8 + s * 0.6) / 90), Math.floor((s * 0.8 - x * 0.6) / 170)) * 5 | 0]; return f; } : GC[c]);
+  for (let k = 0; k < nc; k++) { const c = a[q++], m = verts(); if (c === 11 || c === 6) { flat(pave, m, 0.09, 1 / 1.9, (x, s) => { const t = hash(Math.floor(x / 37), Math.floor(s / 37)) * 14; return [140 + t, 132 + t, 120 + t]; }); continue; } if (c === 10) { flat(road, m, 0.005, 1 / 7); continue; } flat(ground, m, 0, 1 / 4, c === 3 ? (x, s) => { const f = FIELD[hash(Math.floor((x * 0.8 + s * 0.6) / 90), Math.floor((s * 0.8 - x * 0.6) / 170)) * 5 | 0]; return f; } : GC[c]);
     if (c === 2) for (let i = 0; i < m.I.length; i += 3) { const A = m.I[i], B = m.I[i + 1], C = m.I[i + 2], ar = Math.abs((m.X[B] - m.X[A]) * (m.S[C] - m.S[A]) - (m.X[C] - m.X[A]) * (m.S[B] - m.S[A])) / 2, n = ar / (low ? 130 : 75) + hash(A, i) | 0; for (let t = 0; t < n; t++) { let u = hash(i * 7 + t, A), v = hash(B + t, i * 3 + 1); if (u + v > 1) { u = 1 - u; v = 1 - v; } woods.push(m.X[A] + (m.X[B] - m.X[A]) * u + (m.X[C] - m.X[A]) * v, m.S[A] + (m.S[B] - m.S[A]) * u + (m.S[C] - m.S[A]) * v); } } }
   /* quay walls and railings */
   const stone = new Buf(), rail = new Buf(); const nl = a[q++];
@@ -151,8 +151,10 @@ export function buildTile(net, a, x0, s0, T, low) {
         const A = at(p, -1), B = at(p, 1), C = at(z, 1), D = at(z, -1); b = stone.count; for (const v of [A, B, C, D]) stone.v(v[0], ARCH, v[1], 0, -1, 0, v[0] / 3, v[1] / 3, dark); stone.quad(b, b + 1, b + 2, b + 3); stone.i.push(b, b + 2, b + 1, b, b + 3, b + 2); }
       p = z; } };
   for (let k = 0; k < nb; k++) {
-    const n = a[q++], h = a[q++] / 10, fl = a[q++], st = fl & 15; let rf = fl >> 4 & 7; const shop = fl >> 7 & 1, arch = fl >> 8 & 1, cat = fl >> 9 & 15, r0 = roof.count, X = [], S = []; let x = 0, s = 0, mx = 0, ms = 0;
+    const n = a[q++], h = a[q++] / 10, fl = a[q++]; let st = fl & 15, rf = fl >> 4 & 7; const shop = fl >> 7 & 1, arch = fl >> 8 & 1, cat = fl >> 9 & 15, r0 = roof.count, X = [], S = []; let x = 0, s = 0, mx = 0, ms = 0;
     for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; X.push(cx(x)); S.push(cs(s)); mx += X[i] / n; ms += S[i] / n; }
+    // the inner districts are mostly houses from around 1900: a share of the plain blocks there becomes one
+    if ((st === 3 || st === 5) && h > 11 && n < 40) { const g = Math.hypot(mx - 200, ms), z = hash(ms * 3, mx * 5); if (z < (g < 3200 ? 0.6 : g < 6500 ? 0.35 : 0.12)) { st = 2; if (rf === 0) rf = 3; } }
     const id = hash(mx * 10, ms * 10), rc = ROOFC[st], rk = 0.8 + 0.4 * hash(ms * 7, mx * 3), rcol = rc.map((v) => clamp(v * rk, 0, 255)), top = rf === 3 ? Math.max(3, h - 2.6) : h; let L = 0, tx = 1, ts = 0, u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
     if (rf === 1 || rf === 2) {   // gable or hip over the longest wall's direction, if the outline is near enough a rectangle
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(X[j] - X[i], S[j] - S[i]); if (l > L) { L = l; tx = (X[j] - X[i]) / l; ts = (S[j] - S[i]) / l; } }
@@ -161,11 +163,13 @@ export function buildTile(net, a, x0, s0, T, low) {
     let b = hills ? 1e9 : 0; if (hills) for (let i = 0; i < n; i++) b = Math.min(b, net.H(X[i], S[i])); const eaves = rf === 1 || rf === 2; through.clear();
     const trim = trimAt(X[0], S[0]), fr = facade({ wall, fine, trim, shop: shopB, fronts, seg: (ax, as, bx, bs) => seg(ax, as, bx, bs, 0) }, X, S, { st, h, top, cat: shop ? cat : 0, id, base: b, low, arch, eaves, open: inStreet, street: byStreet }), w0 = wall.count, tint = fr.tint;
     /** a triangle or dormer of the same wall, with its own window */
-    const extra = (pts, nx, ns, bw, fm, rect) => { const c = wall.count, K = [fr.sp.mat, fr.seed, rect ? 0 : -1]; for (const [x, y, s, u, v] of pts) { wall.v(x, y, s, nx, 0, ns, u, v, tint, K); wall.r.push(...(rect || [0, 0, 0, 0])); wall.q.push(Math.round(bw * 16), Math.round(fm * 16), 0, 17); } return c; };
+    const extra = (pts, nx, ns, bw, fm, rect, tone = tint) => { const c = wall.count, K = [fr.sp.mat, fr.seed, rect ? 0 : -1]; for (const [x, y, s, u, v] of pts) { wall.v(x, y, s, nx, 0, ns, u, v, tone, K); wall.r.push(...(rect || [0, 0, 0, 0])); wall.q.push(Math.round(bw * 16), Math.round(fm * 16), 0, 17); } return c; };
     if (arch) for (const g of through) passage(net.edges[g], X, S);
     // roof
     const face = (pts, col) => { const [A, B, C] = pts, ux = B[0] - A[0], uy = B[1] - A[1], uz = A[2] - B[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = A[2] - C[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const m = Math.hypot(nx, ny, nz) || 1, f = ny < 0 ? -1 : 1; nx *= f / m; ny *= f / m; nz *= f / m; const b = roof.count, L = Math.hypot(ux, uz) || 1;
       for (const p of pts) { const al = ((p[0] - A[0]) * ux + (A[2] - p[2]) * uz) / L, up = Math.hypot(p[0] - A[0] - ux / L * al, p[1] - A[1], A[2] - p[2] - uz / L * al); roof.v(p[0], p[1], p[2], nx, ny, -nz, al / 2, up / 2, col); } for (let i = 1; i < pts.length - 1; i++) f > 0 ? roof.i.push(b, b + i, b + i + 1) : roof.i.push(b, b + i + 1, b + i); };
+    // the pointed roof of a corner tower
+    for (const t of fr.turrets) for (let k = 0; k < 8; k++) { const p = (q, R, y) => { const a = Math.atan2(t.os, t.ox) + (q - 0.5) * Math.PI / 4; return [t.x + Math.cos(a) * R, y, t.s + Math.sin(a) * R]; }; face([p(k, t.r + 0.3, t.y1 + 0.05), p(k + 1, t.r + 0.3, t.y1 + 0.05), p(k + 1, t.r * 0.62, t.y1 + 1.9), p(k, t.r * 0.62, t.y1 + 1.9)], rcol); face([p(k, t.r * 0.62, t.y1 + 1.9), p(k + 1, t.r * 0.62, t.y1 + 1.9), [t.x, t.y1 + 5, t.s]], rcol); }
     if (eaves) { {
         const W = v1 - v0, rise = clamp(W * (st === 9 ? 0.55 : st === 7 ? 0.14 : id < 0.5 ? 0.42 : 0.34), 0.8, 7.5), o = 0.45, vm = (v0 + v1) / 2, dh = rise * o / (W / 2), P = (u, y, v) => [u * tx - v * ts, y, u * ts + v * tx], hip = rf === 2 ? Math.min(W / 2, (u1 - u0) / 2 - 0.2) : 0;
         const a1 = P(u0 - o, h - dh, v0 - o), b1 = P(u1 + o, h - dh, v0 - o), c1 = P(u1 + o, h - dh, v1 + o), d1 = P(u0 - o, h - dh, v1 + o), r0 = P(u0 - (hip ? -hip : o), h + rise, vm), r1 = P(u1 + (hip ? -hip : o), h + rise, vm);
@@ -186,6 +190,13 @@ export function buildTile(net, a, x0, s0, T, low) {
         if (ok) for (let i = 0; i < n; i++) { const j = (i + 1) % n; if ((inX[j] - inX[i]) * (X[j] - X[i]) + (inS[j] - inS[i]) * (S[j] - S[i]) <= 0) { ok = false; break; } }
         if (ok) { for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([[X[i], top, S[i]], [X[j], top, S[j]], [inX[j], h, inS[j]], [inX[i], h, inS[i]]], rcol); } RX = inX; RS = inS; } else y = top; }
       const c = flatR.count, g = st === 0 || st === 1 ? [96 * rk, 92 * rk, 88 * rk] : id < 0.4 ? [134 * rk, 130 * rk, 122 * rk] : [98 * rk, 99 * rk, 100 * rk]; for (let i = 0; i < n; i++) flatR.v(RX[i], y + b, RS[i], 0, 1, 0, RX[i] / 5, RS[i] / 5, g); for (const t of ears(RX, RS)) flatR.i.push(c + t);
+      if (ok && st !== 7) for (let i = 0; i < n; i++) {   // dormers along the slope
+        const j = (i + 1) % n, l = Math.hypot(X[j] - X[i], S[j] - S[i]); if (l < 6) continue; const ux = (X[j] - X[i]) / l, us = (S[j] - S[i]) / l, nx = us, ns = -ux; if (low && !byStreet((X[i] + X[j]) / 2, (S[i] + S[j]) / 2, nx, ns)) continue; const m = Math.max(1, Math.floor((l - 3) / 5.4)), at = (u, o) => [X[i] + ux * u + nx * o, S[i] + us * u + ns * o];
+        for (let k = 0; k < m; k++) { const u = l * (k + 0.5) / m, w = 0.8, y0 = top + 0.3, y1 = top + 1.75, A = at(u - w, -0.22), B = at(u + w, -0.22), rect = opening(1.05, 1.18, 0.14, 1.6, 1.45), wc = extra([[A[0], y0, A[1], 0, 1], [B[0], y0, B[1], 1, 1], [B[0], y1, B[1], 1, 2], [A[0], y1, A[1], 0, 2]], nx, ns, 1.6, 1.45, rect, fr.pale); wall.quad(wc, wc + 1, wc + 2, wc + 3);
+          fronts.push(A[0], A[1], ux, us, b + y0 - 1.45, 1.6, 1.45, 1, 1, 2, ...rect, 0, 17, 14869218, (fr.pale[0] | 0) * 65536 + (fr.pale[1] | 0) * 256 + (fr.pale[2] | 0), fr.seed + k, 4);
+          const e0 = at(u - w - 0.16, 0), e1 = at(u + w + 0.16, 0), g = at(u, 0.04), b0 = at(u - w - 0.16, -1.42), b1 = at(u + w + 0.16, -1.42), gb = at(u, -1.5); face([[e0[0], y1 - 0.02, e0[1]], [g[0], y1 + 0.62, g[1]], [gb[0], y1 + 0.62, gb[1]], [b0[0], y1 - 0.02, b0[1]]], rcol); face([[g[0], y1 + 0.62, g[1]], [e1[0], y1 - 0.02, e1[1]], [b1[0], y1 - 0.02, b1[1]], [gb[0], y1 + 0.62, gb[1]]], rcol);
+          const t = extra([[A[0], y1 - 0.02, A[1], 0, 0], [B[0], y1 - 0.02, B[1], 1, 0], [at(u, -0.22)[0], y1 + 0.55, at(u, -0.22)[1], 0.5, 1]], nx, ns, 1.6, 1, null, fr.pale); wall.i.push(t, t + 1, t + 2);
+          for (const sg of [-1, 1]) { const p0 = at(u + sg * w, -0.22), p1 = at(u + sg * w, -1.3), t2 = extra([[p0[0], y0, p0[1], 0, 0], [p0[0], y1, p0[1], 0, 1], [p1[0], y1, p1[1], 1, 1]], ux * sg, us * sg, 1.6, 1, null, rcol.map((v) => v * 0.6)); if (sg < 0) wall.i.push(t2, t2 + 1, t2 + 2); else wall.i.push(t2, t2 + 2, t2 + 1); } } }
       if (!low && h > 11 && n < 9 && id > 0.3) box(flatR, mx, ms, 1.4 + id * 1.6, 1.8, y + b, y + b + 2.3, id > 0.6 ? [120, 118, 114] : [84, 88, 92], tx, ts, true);
     }
     if (net.hg) dress(X, S, n, shop ? cat : 0, id, b); { if (b > 0.01) { for (let v = w0; v < wall.count; v++) wall.p[v * 3 + 1] += b; for (let v = r0; v < roof.count; v++) roof.p[v * 3 + 1] += b; } }

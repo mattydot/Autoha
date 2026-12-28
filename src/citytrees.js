@@ -6,12 +6,12 @@ import { canvasTex, rng } from './course.js';
 
 export const KINDS = 7;   // 0 lime, 1 maple, 2 oak, 3 hornbeam, 4 spruce, 5 birch, 6 pine
 const SPEC = [
-  { h: 8.0, bole: 0.24, r: 2.9, ry: 3.0, top: 0.6, limbs: 8, cards: 170, size: 1.5, leaf: 0, hue: [[84, 116, 48], [112, 142, 62]], bark: [92, 82, 70], girth: 0.21 },
-  { h: 7.7, bole: 0.26, r: 3.3, ry: 2.7, top: 0.62, limbs: 7, cards: 170, size: 1.65, leaf: 0, hue: [[96, 122, 46], [136, 152, 66]], bark: [104, 94, 80], girth: 0.2 },
-  { h: 7.4, bole: 0.2, r: 3.5, ry: 2.5, top: 0.6, limbs: 9, cards: 185, size: 1.4, leaf: 0, hue: [[62, 88, 38], [90, 114, 50]], bark: [78, 70, 62], girth: 0.29 },
-  { h: 8.1, bole: 0.16, r: 1.75, ry: 3.4, top: 0.57, limbs: 9, cards: 140, size: 1.2, leaf: 0, hue: [[74, 104, 42], [104, 128, 54]], bark: [110, 106, 98], girth: 0.16 },
+  { h: 8.0, bole: 0.24, r: 2.9, ry: 3.0, top: 0.6, limbs: 8, cards: 170, size: 1.5, leaf: 0, hue: [[74, 92, 44], [104, 116, 58]], bark: [92, 82, 70], girth: 0.21 },
+  { h: 7.7, bole: 0.26, r: 3.3, ry: 2.7, top: 0.62, limbs: 7, cards: 170, size: 1.65, leaf: 0, hue: [[84, 98, 42], [120, 124, 58]], bark: [104, 94, 80], girth: 0.2 },
+  { h: 7.4, bole: 0.2, r: 3.5, ry: 2.5, top: 0.6, limbs: 9, cards: 185, size: 1.4, leaf: 0, hue: [[58, 74, 38], [84, 96, 48]], bark: [78, 70, 62], girth: 0.29 },
+  { h: 8.1, bole: 0.16, r: 1.75, ry: 3.4, top: 0.57, limbs: 9, cards: 140, size: 1.2, leaf: 0, hue: [[68, 86, 40], [94, 106, 52]], bark: [110, 106, 98], girth: 0.16 },
   { h: 8.1, cone: 1, r: 2.2, cards: 170, size: 1.5, leaf: 2, hue: [[34, 58, 38], [54, 82, 50]], bark: [92, 66, 50], girth: 0.17 },
-  { h: 8.0, bole: 0.26, r: 2.1, ry: 3.0, top: 0.61, limbs: 9, cards: 120, size: 1.35, leaf: 1, hue: [[108, 134, 60], [146, 164, 84]], bark: [206, 204, 194], girth: 0.13, droop: 0.5 },
+  { h: 8.0, bole: 0.26, r: 2.1, ry: 3.0, top: 0.61, limbs: 9, cards: 120, size: 1.35, leaf: 1, hue: [[98, 112, 56], [130, 138, 74]], bark: [206, 204, 194], girth: 0.13, droop: 0.5 },
   { h: 8.0, bole: 0.55, r: 2.2, ry: 1.5, top: 0.8, limbs: 6, cards: 95, size: 1.5, leaf: 2, hue: [[52, 80, 48], [76, 102, 62]], bark: [148, 96, 66], girth: 0.17 },
 ];
 const lin = (v) => Math.pow(v / 255, 2.2);
@@ -49,7 +49,7 @@ export class CityTrees {
     const map = leaves(low ? 128 : 256); map.generateMipmaps = true; const geos = SPEC.map((_, k) => grow(k, low)); this.atlas = this._shoot(renderer, geos, map, low ? 128 : 256);
     const mat = this.mat = new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide }); mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = U.uTime; sh.uniforms.uDay = U.uDay;
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float uTime;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n { float w = smoothstep(2.0, 8.0, position.y) * 0.07, t = uTime * 1.3 + instanceMatrix[3].x; transformed.x += sin(t + position.y * 0.9 + position.z) * w; transformed.z += cos(t * 0.8 + position.x) * w; }');
-      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uDay;\nvoid main() {').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <opaque_fragment>', 'if (vMapUv.x < 0.5 || vMapUv.y > 0.5) outgoingLight = outgoingLight * 1.25 + diffuseColor.rgb * uDay * vec3(0.5, 0.52, 0.3); \n#include <opaque_fragment>'); };
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uDay;\nvoid main() {').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <opaque_fragment>', 'if (vMapUv.x < 0.5 || vMapUv.y > 0.5) outgoingLight = outgoingLight * 1.25 + diffuseColor.rgb * uDay * vec3(0.42, 0.44, 0.2); \n#include <opaque_fragment>'); };
     this.im = geos.map((g) => { const m = new THREE.InstancedMesh(g, mat, this.cap); m.count = 0; m.frustumCulled = false; m.castShadow = !low; m.receiveShadow = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); this.group.add(m); return m; }); this.x = 1e9;
   }
   /** a picture of every kind, side by side */

@@ -411,13 +411,22 @@ def poly(g):
     if g.geom_type in ('Polygon', 'MultiPolygon'): return g
     a = [q for q in getattr(g, 'geoms', []) if q.geom_type in ('Polygon', 'MultiPolygon')]
     return poly(shapely.unary_union(a)) if a else Polygon()
+def area2(v, t): a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; return np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])).sum() / 2
+def check(p, v, t):
+    "ear clipping silently gives up on some shapes with many holes (whole squares of the city had no road): measure, and do those another way"
+    if len(t) and abs(area2(v, t) - p.area) < max(0.5, p.area * 0.002): return t
+    at = {}
+    for i, (x, y) in enumerate(v): at.setdefault((x, y), i)
+    out = [[at.get(c) for c in q.exterior.coords[:3]] for q in shapely.constrained_delaunay_triangles(shapely.make_valid(p)).geoms]; bad = sum(None in q for q in out); out = np.array([q for q in out if None not in q])
+    a, b, c = v[out[:, 0]], v[out[:, 1]], v[out[:, 2]]; cw = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) < (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]); out[cw] = out[cw][:, ::-1]; e = abs(area2(v, out) - p.area)
+    print('mended a shape of', round(p.area), 'm2; was', round(area2(v, t)) if len(t) else 0, 'left over', round(e, 1), 'bad', bad, flush=True); return out
 def tri(geom):
     """-> vertices, indices, ring runs"""
     V, I, runs = [], [], []
     for p in ([geom] if geom.geom_type == 'Polygon' else [q for q in getattr(geom, 'geoms', []) if q.geom_type == 'Polygon']):
         if p.area < 0.4: continue
         rings = [np.array(r.coords)[:-1] for r in [p.exterior, *p.interiors]]; rings = [r for r in rings if len(r) > 2]
-        v = np.vstack(rings); idx = earcut.triangulate_float64(v, np.cumsum([len(r) for r in rings])); b = sum(len(q) for q in V); I.append(idx.reshape(-1, 3) + b); k = b
+        v = np.vstack(rings); idx = earcut.triangulate_float64(v, np.cumsum([len(r) for r in rings])); idx = check(p, v, idx.reshape(-1, 3)); b = sum(len(q) for q in V); I.append(idx.reshape(-1, 3) + b); k = b
         for r in rings: runs.append((k, len(r))); k += len(r)
         V.append(v)
     if not V: return np.zeros((0, 2)), np.zeros((0, 3), int), []
@@ -458,6 +467,11 @@ def tile(ti):
         if math.hypot(x0 + T / 2 - 200, s0 + T / 2) < 1500: court = rest
         else: court = poly(shapely.unary_union(pv).buffer(1.5).buffer(-1.5).simplify(0.3).intersection(rest)) if pv else Polygon()
         if court.area > 4: ground.append((11, court)); rest = poly(rest.difference(court))
+    if walk and not rest.is_empty:   # slivers of grass between carriageways and beside kerbs are paved; real greens stay
+        by_road = shapely.unary_union(walk).buffer(5); hs = shapely.unary_union([G['build'][k][0] for k in G['bt'].query(big)])   # houses count as edges: the strip along a front is paved too
+        for k in range(len(ground)):
+            if ground[k][0] in (1, 5, 9, 4): g = ground[k][1]; v = g.difference(hs); slim = poly(v.difference(v.buffer(-2.6).buffer(2.7)).intersection(by_road)); ground[k] = (ground[k][0], poly(g.difference(slim))); ground.append((11, slim))
+        v = rest.difference(hs); slim = poly(v.difference(v.buffer(-2.6).buffer(2.7)).intersection(by_road)); rest = poly(rest.difference(slim)); ground.append((11, slim))
     ground.append((0, rest)); by = collections.defaultdict(list)
     for c, g in ground: by[c].append(g)
     # railings and quay walls: the edge of the water where there is no street, and the edge of a street over water
@@ -571,7 +585,8 @@ def main():
     b = buildings(rt, geo); shapely.prepare(corridor); n0 = len(b); b = [k for k in b if not corridor.intersects(k[0])]; print('buildings in the way of the ring', n0 - len(b)); b = clear_roads(b, rt, geo, edges); marks3d, b = landmarks(b); print('buildings', len(b)); G['build'] = b; G['bt'] = STRtree([k[0] for k in b]); G['bc'] = [(k[0].centroid.x, k[0].centroid.y) for k in b]
     big = STRtree([Point(c) for c, k in zip(G['bc'], b) if k[0].area > 60])
     for e, g in zip(edges, geo):
-        n = len(big.query(g.buffer(45), predicate='intersects')); e['urban'] = int(n / max(g.length, 40) * 100 > 1.4 and e['cls'] > 1 and not e['link']); e['pave'] = 3.2 if e['cls'] in (2, 3) else 2.2
+        n = len(big.query(g.buffer(45), predicate='intersects')); c_ = g.interpolate(0.5, normalized=True); inner = math.hypot(c_.x, c_.y) < 7500 and 1 < e['cls'] < 6; m_ = len(big.query(g.buffer(130), predicate='intersects')) if inner and not n else n
+        e['urban'] = int(e['cls'] > 1 and ((not e['link'] and n / max(g.length, 40) * 100 > 0.9) or (inner and m_ > 1))); e['pave'] = 3.2 if e['cls'] in (2, 3) else 2.2
     G['land'] = lands(); G['lt'] = STRtree([l[2] for l in G['land']]); G['water'] = pontoons(W0, b); G['wt'] = STRtree(G['water'])
     tr = np.array([(g.x, g.y) for g, r in load('land', ['subtype', 'class']) if r['class'] == 'tree' and g.geom_type == 'Point']); pt = shapely.points(tr); k = np.unique(rt.query(pt, predicate='dwithin', distance=90)[0]); tr = tr[k]; G['trees'] = tr; G['tt'] = STRtree(shapely.points(tr)); print('trees', len(tr), 'land', len(G['land']))
     # traffic lights: at the junction nearest to each mapped light
