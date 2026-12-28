@@ -1,8 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
-**New in 1.35.0: start at the bottom, real cars, fair police**
+**New in 1.36.0: a story three times as long, and every voice re-recorded**
 
-(The much longer story and the re-recorded voices come in the next update.)
+- **A story three times as long**: a new prologue (arrive broke, drive night taxi fares, then a full lorry job for Spedition Bruno, from the depot to the parts warehouse and on to Jo), and after Der Schatten two new parts: *Unterwelt* (mob taxi fares, a hot load through a police check, a bank getaway, a manhunt) and *Imperium* (your own haulage yard, taxi firm and race team, which pay you every day). New characters Bruno, Frau Kaya and Herr Lenz, and two new backdrops.
+- **Underworld missions**: mob taxi fares that pay double and like it fast, smuggling runs where a police check means you keep driving, and getaways with the police on you from the first second.
+- **Your own company**: in the last part, the haulage yard, your drivers, a taxi firm and a race team pay you every day you play (up to a week at a time).
+- **Every voice re-recorded**: each character now keeps one steady accent from line to line, and words like "I", "my" and "died" are pronounced properly. The new characters (Bruno, Frau Kaya, Herr Lenz) have voices of their own.
+
+**New in 1.35.0: start at the bottom, real cars, fair police**
 
 - **Pick your first car**: new drivers choose one of three cheap starters: Wolfsburg Golfo 1.6 (101 PS, front-wheel drive), Bayern Drei 318i (143 PS, rear-wheel drive) or the Stuttgart 250 D diesel taxi (94 PS, takes half the damage). Existing players keep all their cars and get a free starter as a gift.
 - **A longer climb**: five new cars on the way up (Golfo GTI, Drei 330i, S-Vier Avant, C 32 Kompressor, M-Drei E46), and the fast cars cost much more: from 38,000 € up to 1,500,000 € for the W16.

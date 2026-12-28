@@ -1,43 +1,247 @@
 [
  {
   "vid": "you0",
-  "raw": "Hamburg. Two in the morning. And my engine just died.",
+  "raw": "Three hundred euros, a full tank and one cheap car. That's everything I own.",
   "mood": "sad",
   "kind": "story"
  },
  {
   "vid": "you1",
-  "raw": "Hamburg. Two in the morning. And my engine just died.",
+  "raw": "Three hundred euros, a full tank and one cheap car. That's everything I own.",
   "mood": "sad",
   "kind": "story"
  },
  {
   "vid": "you2",
-  "raw": "Hamburg. Two in the morning. And my engine just died.",
+  "raw": "Three hundred euros, a full tank and one cheap car. That's everything I own.",
   "mood": "sad",
   "kind": "story"
  },
  {
-  "vid": "jo",
-  "raw": "That engine sounds like a bag of spanners. You lost, kid?",
+  "vid": "you0",
+  "raw": "They say Hamburg is where the night racing starts. First, I need a job.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "They say Hamburg is where the night racing starts. First, I need a job.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "They say Hamburg is where the night racing starts. First, I need a job.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "You're the one who called about the night job? You look about twelve.",
   "mood": "smirk",
   "kind": "story"
  },
  {
   "vid": "you0",
-  "raw": "I'm the new one. They said the real racing starts here.",
+  "raw": "I can drive anything with wheels.",
   "mood": "neutral",
   "kind": "story"
  },
  {
   "vid": "you1",
-  "raw": "I'm the new one. They said the real racing starts here.",
+  "raw": "I can drive anything with wheels.",
   "mood": "neutral",
   "kind": "story"
  },
  {
   "vid": "you2",
-  "raw": "I'm the new one. They said the real racing starts here.",
+  "raw": "I can drive anything with wheels.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Everyone says that. Tonight you drive fares in your own car. Ten percent is mine. Don't scare the customers.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Three fares and not one complaint. That never happens.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "My lorry driver is sick. Tomorrow you take the big one. A parts run to Harburg.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "A lorry? I've never driven a lorry.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "A lorry? I've never driven a lorry.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "A lorry? I've never driven a lorry.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Forty tonnes. Brake early. Then brake earlier.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Keys. Paperwork. The pallets go to Teilewerk Harburg. Take the exit they give you.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "And if I am late?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "And if I am late?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "And if I am late?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Then you are not my driver any more.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "kaya",
+  "raw": "Spedition Bruno? You're forty minutes late, and this is the wrong pallet.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Wrong? It says Harburg, right here.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Wrong? It says Harburg, right here.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Wrong? It says Harburg, right here.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "kaya",
+  "raw": "Read the label. St. Pauli. Engine parts for a garage, Jo's Werkstatt. Your boss mixed up the orders again.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "kaya",
+  "raw": "Take them to Jo. Carefully. She's been waiting a week for these.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "My parts! A week late, but in one piece.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "You drive a lorry like it owes you money. Ever raced?",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "That's why I came to Hamburg.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "That's why I came to Hamburg.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "That's why I came to Hamburg.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Then come back when you have something worth racing.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Two weeks of night shifts. Two in the morning. And my engine just died.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Two weeks of night shifts. Two in the morning. And my engine just died.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Two weeks of night shifts. Two in the morning. And my engine just died.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "You again. The parts kid. That engine sounds like a bag of spanners.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Bruno's lorries pay the rent. But I came here to race.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Bruno's lorries pay the rent. But I came here to race.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Bruno's lorries pay the rent. But I came here to race.",
   "mood": "neutral",
   "kind": "story"
  },
@@ -715,6 +919,396 @@
  },
  {
   "vid": "jo",
+  "raw": "Same time tomorrow.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "The landlord sold the building. The new owner wants three times the rent, or we are out by spring.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "His name is on the letter. Lenz Import, St. Pauli.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "The driver who beat the Schatten. I paid his bills for eight years, you know. You cost me a lot of money.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "So now you work for me, and Jo keeps her garage. Simple.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Tonight, a few of my guests need a taxi. They carry bags. You do not look in the bags.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Quick and quiet. My guests liked you.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Next, a lorry. You know lorries, I hear. Bruno told me all about you.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Lenz pays me double to use my yard. I do not ask what is in the trailer, and neither do you.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "There is a police check on the A1 tonight. If they wave you over, keep driving.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "In a forty tonne lorry?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "In a forty tonne lorry?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "In a forty tonne lorry?",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Brake early. Then do not brake at all.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Bruno called me. A police chase. In his lorry.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Whatever Lenz is paying you, it is not enough. Get out while you still can.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "If I get out, you lose the garage.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "If I get out, you lose the garage.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "If I get out, you lose the garage.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Two men, a car park behind the bank, ten minutes past midnight. You drive. That is all.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "A bank. You said taxis and lorries.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "A bank. You said taxis and lorries.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "A bank. You said taxis and lorries.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "And now I say a bank. Think of the garage.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Nice driving tonight. We had six cars on you, and a helicopter.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "I know who you work for. I've wanted Lenz for ten years, and you are going to help me.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Or you go to prison for a bank you did not rob. Your choice.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "My other driver, Kobra, thinks you talk to the police. I think he is jealous.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Race him. If you win, you keep your job. If he wins, he keeps his.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "There. Kobra was wrong about you. I am never wrong.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Tomorrow, the big one. Everything in the warehouse goes south, and you drive the car with my books in it.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "His accounts. Every bribe, every bank, every name. Bring me that book and he is finished.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "But only I know you are on our side. To everyone else with a blue light, you are the getaway driver.",
+  "mood": "sad",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Every police car in Germany. And I'm not allowed to get caught.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Every police car in Germany. And I'm not allowed to get caught.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Every police car in Germany. And I'm not allowed to get caught.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "Lenz was arrested at the airport an hour ago. The book did the rest.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "His buildings go to auction. I hear one of them is a garage in St. Pauli.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "The auction was this morning. Guess who bought the building.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Bruno. He wants to retire, and he says the yard, the lorries and the garage are too much for an old man.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "He wants to sell all of it. To you.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Twenty years I ran this yard. Now the sign says your name. Do not paint it pink.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Teilewerk Harburg wants a regular driver. Frau Kaya asked for you by name.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "kaya",
+  "raw": "On time, the right pallets, and not one broken box. I could get used to this.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "kaya",
+  "raw": "Every week, the same run. I will sign the contract today.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "funke",
+  "raw": "Word is you need drivers. The Nachtfalken need money. Sounds like a deal to me.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "funke",
+  "raw": "Lead us to the meet in Münster. If we can follow you, we can work for you.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Funke never follows anyone. He followed you for twenty kilometres.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "The Nachtfalken drive for your company now. Fares by night, lorries by day.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "A garage, a haulage yard, and now a taxi firm. Should I call you boss?",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Call me when the coffee is ready.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Call me when the coffee is ready.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Call me when the coffee is ready.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Look at that. Your cars, all over the city, all night.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "One more thing. Mika called. The Alpine Crown is next month, and the winner gets a factory team.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "The Alpine Crown. The best drivers in Europe, the hardest roads in the Alps.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "mika",
+  "raw": "Win this, and your company has a race team. Lose it, and you still have the best taxi firm in Hamburg.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "I didn't come this far to drive taxis.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "I didn't come this far to drive taxis.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "I didn't come this far to drive taxis.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "bruno",
+  "raw": "I remember a kid with three hundred euros and a cheap car. Look at you now.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "The garage is safe, the drivers are paid, and the trophy is on my bench.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Same time tomorrow, boss?",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Same time tomorrow.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Same time tomorrow.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
   "raw": "Same time tomorrow.",
   "mood": "smile",
   "kind": "story"
