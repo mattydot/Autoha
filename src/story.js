@@ -54,7 +54,7 @@ export const CHAPTERS = [
         L('you', "A lorry? I've never driven a lorry.", 'sad'),
         L('bruno', 'Forty tonnes. Brake early. Then brake earlier.', 'smirk'),
       ] }] },
-    { id: 'pa3', ev: PRO('pa3', 'The Parts Run', 'autobahn', 'truck', 1, 'drops', 'Take the lorry from the depot to Teilewerk Harburg. Deliver at the exit.'), pay: 900,
+    { id: 'pa3', ev: PRO('pa3', 'The Parts Run', 'autobahn', 'truck', 1, 'drops', 'Take the lorry from the depot to Teilewerk Harburg. Deliver at the gate.'), pay: 900,
       intro: [{ bg: 'depot', mood: 'tense', left: 'bruno', right: 'you', lines: [
         L('bruno', 'Keys. Paperwork. The pallets go to Teilewerk Harburg. Take the exit they give you.', 'neutral'),
         L('you', 'And if I am late?', 'neutral'),
@@ -66,7 +66,7 @@ export const CHAPTERS = [
         L('kaya', "Read the label. St. Pauli. Engine parts for a garage, Jo's Werkstatt. Your boss mixed up the orders again.", 'smirk'),
         L('kaya', "Take them to Jo. Carefully. She's been waiting a week for these.", 'neutral'),
       ] }] },
-    { id: 'pa4', ev: PRO('pa4', 'Delivery for Jo', 'autobahn', 'truck', 1, 'drops', "Bring the engine parts to Jo's garage. Deliver at the exit."), pay: 1200,
+    { id: 'pa4', ev: PRO('pa4', 'Delivery for Jo', 'autobahn', 'truck', 1, 'drops', "Bring the engine parts to Jo's garage. Deliver at the gate."), pay: 1200,
       outro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
         L('jo', 'My parts! A week late, but in one piece.', 'smile'),
         L('jo', 'You drive a lorry like it owes you money. Ever raced?', 'smirk'),

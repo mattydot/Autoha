@@ -21,6 +21,8 @@ export function signSheet() {
     at(SIGN.prio, () => { const d = (r) => [[0, -r], [r, 0], [0, r], [-r, 0]]; poly(d(62), '#fff'); poly(d(56), '#111'); poly(d(53), '#fff'); poly(d(38), '#f5c211'); });
     at(SIGN.noentry, () => { disc(61, '#fff'); disc(58, '#c1121f'); box(84, 22, '#fff'); });
     at(SIGN.oneway, () => { box(124, 50, '#fff'); box(118, 44, '#14509b'); poly([[-54, -14], [28, -14], [28, -21], [56, 0], [28, 21], [28, 14], [-54, 14]], '#fff'); txt('Einbahnstraße', 19, '#14509b', 0, 86, 700); });
+    at(SIGN.round, () => { disc(61, '#fff'); disc(58, '#14509b'); g.strokeStyle = '#fff'; g.lineWidth = 9; for (let i = 0; i < 3; i++) { const a = i * 2.094 - 0.5; g.beginPath(); g.arc(0, 0, 30, a, a - 1.35, true); g.stroke(); g.save(); g.rotate(a - 1.35); g.translate(30, 0); poly([[-13, 3], [13, 3], [0, -19]], '#fff'); g.restore(); } });
+    at(SIGN.exit, () => { box(124, 92, '#fff'); box(116, 84, '#14509b'); txt('Ausfahrt', 31, '#fff', -20, 104); g.strokeStyle = '#fff'; g.lineWidth = 11; g.beginPath(); g.moveTo(-22, 34); g.lineTo(20, 6); g.stroke(); poly([[34, -3], [10, 0], [24, 20]], '#fff'); });
     at(SIGN.zone, () => { box(112, 122, '#fff'); g.save(); g.translate(0, -14); g.scale(0.68, 0.68); ring(30)(); g.restore(); txt('ZONE', 32, '#111', 44); });
     for (const [k, d] of [[SIGN.left, -1], [SIGN.right, 1]]) at(k, () => { box(122, 122, '#fff'); g.strokeStyle = '#c1121f'; g.lineWidth = 30; g.beginPath(); g.moveTo(-26 * d, -70); g.lineTo(24 * d, 0); g.lineTo(-26 * d, 70); g.stroke(); });
     at(SIGN.fuel, () => { box(122, 126, '#1d2023'); [['Super', '1.75⁹'], ['E10', '1.69⁹'], ['Diesel', '1.62⁹']].forEach(([a, b], i) => { g.font = '700 21px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#eee'; g.fillText(a, -54, -38 + i * 38, 52); g.textAlign = 'right'; g.fillStyle = '#ffcf40'; g.fillText(b, 56, -38 + i * 38, 60); }); });
@@ -67,23 +69,28 @@ export class People {
   /** round the corner without stepping on the road: the next street on the side one walks */
   _corner(p) {
     const N = this.c.net, n = p.dir > 0 ? p.e.b : p.e.a, o = N.at(p.e, p.dir > 0 ? p.e.len - 1 : 1, this.o), h = Math.atan2(o.tx * p.dir, o.ts * p.dir); let best = null, b = 99;
-    for (const k of N.adj[n]) { const f = N.edges[k]; if (f === p.e && N.adj[n].length > 1) continue; for (const d of [1, -1]) { if ((d > 0 ? f.a : f.b) !== n) continue; const q = N.at(f, d > 0 ? 1 : f.len - 1, this.o), a = Math.atan2(q.tx * d, q.ts * d) - h, t = (((Math.PI - p.sd * a) % 6.28318) + 6.28318) % 6.28318; if (t < b) { b = t; best = { e: f, d }; } } }
+    for (const k of N.adj[n]) { const f = N.edges[k]; if ((f === p.e && N.adj[n].length > 1) || (f.rb && N.adj[n].some((q) => q !== k && !N.edges[q].rb && N.edges[q] !== p.e))) continue; for (const d of [1, -1]) { if ((d > 0 ? f.a : f.b) !== n) continue; const q = N.at(f, d > 0 ? 1 : f.len - 1, this.o), a = Math.atan2(q.tx * d, q.ts * d) - h, t = (((Math.PI - p.sd * a) % 6.28318) + 6.28318) % 6.28318; if (t < b) { b = t; best = { e: f, d }; } } }
     if (!best || best.e.up || !best.e.urban || best.e.cls < 2 || (best.e === p.e)) { p.dir = -p.dir; p.sd = -p.sd; p.d = Math.max(0, p.e.len - p.d); return; }
     p.e = best.e; p.dir = best.d; p.d = Math.min(p.e.len * 0.45, N.trim(p.e, n)); p.off = this._off(p.e, p.z);
   }
   _off(e, z) { const w = this._pave(e); return w > 3 ? 1.5 + z * 1.4 : 1.55 + z * 0.5; }
   _wall(x, s) { const t = this.c._tileAt(x, s); if (!t) return true; const l = t.grid.get(this.c._ck(x, s)); if (!l) return false; const S = t.S; for (const q of l) { if (S[q + 4] === 1) continue; const ax = S[q], as = S[q + 1], vx = S[q + 2] - ax, vs = S[q + 3] - as, u = clamp(((x - ax) * vx + (s - as) * vs) / (vx * vx + vs * vs || 1), 0, 1); if (Math.hypot(x - ax - vx * u, s - as - vs * u) < (S[q + 4] === 2 ? 0.95 : 0.35)) return true; } return false; }
+  /** farm hands: green overalls, straw hat */
+  _farmer(p) { p.c1 = [0.24, 0.32, 0.5]; p.c2 = [0.16, 0.3, 0.16]; p.c3 = [0.72, 0.58, 0.28]; p.st = true; p.sit = 0; return p; }
+  /** depot staff: orange high-visibility jacket and helmet */
+  _hand(p) { p.c1 = [0.9, 0.32, 0.03]; p.c2 = [0.08, 0.1, 0.16]; p.c3 = [0.86, 0.74, 0.1]; p.st = true; p.sit = 0; p.big = 0.98; return p; }
   _look(p) { const r = Math.random, C = (k, l, v = 0.25) => { this.col.setHex(l[r() * l.length | 0]); const m = 1 - v / 2 + r() * v; p[k] = [this.col.r * m, this.col.g * m, this.col.b * m]; }; C('c0', SKIN, 0.1); C('c1', TOP); C('c2', LEG); C('c3', HAIR); p.big = 0.9 + r() * 0.17; if (r() < 0.1) p.big = 0.62 + r() * 0.16; p.z = r(); p.ph = r() * 6; p.um = r(); return p; }
   _spawn(veh, first) {
     const N = this.c.net, r = Math.random, a = r() * 6.283, R = first ? 12 + r() * 150 : 95 + r() * 75, x = veh.x + Math.sin(a) * R, s = veh.s + Math.cos(a) * R, T = this.c._tileAt(x, s); if (!T) return; let k = r();
-    if (k < 0.22 && T.spots.length) { const i = (r() * T.spots.length / 4 | 0) * 4, X = T.spots[i], S = T.spots[i + 1]; if (Math.hypot(X - veh.x, S - veh.s) < 170 && !this.l.some((q) => Math.hypot(q.x - X, q.s - S) < 0.6)) return void this.l.push(this._look({ x: X, s: S, psi: T.spots[i + 2], st: true, sit: T.spots[i + 3], v: 0 })); }
+    if (k < 0.22 && T.spots.length) { const i = (r() * T.spots.length / 4 | 0) * 4, X = T.spots[i], S = T.spots[i + 1]; if (T.spots[i + 3] < 2 && Math.hypot(X - veh.x, S - veh.s) < 170 && !this.l.some((q) => Math.hypot(q.x - X, q.s - S) < 0.6)) return void this.l.push(this._look({ x: X, s: S, psi: T.spots[i + 2], st: true, sit: T.spots[i + 3], v: 0 })); }
     if (k < 0.5 && T.walks.length) { const w = T.walks[r() * T.walks.length | 0], i = r() * (w.length / 2) | 0, X = w[i * 2], S = w[i * 2 + 1]; if (w.length > 5 && Math.hypot(X - veh.x, S - veh.s) < 170) return void this.l.push(this._look({ x: X, s: S, psi: 0, way: w, i, di: r() < 0.5 ? 1 : -1, v: r() < 0.12 ? 2.9 : 1.05 + r() * 0.5 })); }
-    const l = N.near(x, s); let e = null, w = 0; for (const q of l) { const f = N.edges[q]; if (!f.urban || f.up || f.cls < 2 || f.len < 16 || f.link) continue; const z = 0.35 + f.busy; w += z; if (r() * w < z) e = f; } if (!e || r() * 5 > 0.7 + e.busy) return;
+    const l = N.near(x, s); let e = null, w = 0; for (const q of l) { const f = N.edges[q]; if (!f.urban || f.rb || f.up || f.cls < 2 || f.len < 16 || f.link) continue; const z = 0.35 + f.busy; w += z; if (r() * w < z) e = f; } if (!e || r() * 5 > 0.7 + e.busy) return;
     const p = this._look({ e, dir: r() < 0.5 ? 1 : -1, sd: r() < 0.5 ? 1 : -1, d: r() * e.len, v: 1.05 + r() * 0.55, psi: 0 }); p.off = this._off(e, p.z); const o = this._aim(p, this.o); if (this._wall(o.X, o.S) || Math.hypot(o.X - veh.x, o.S - veh.s) < 10) return; p.x = o.X; p.s = o.S; p.psi = Math.atan2(o.tx * p.dir, o.ts * p.dir); this.l.push(p);
   }
   update(dt, veh, sky, low) {
     const e0 = this.c.loc.e, night = sky?.night || 0, rain = sky?.cur?.rain || 0; this.uRain.value = rain > 0.25 ? 1 : 0; this.bz = (this.bz ?? 3) + ((e0 ? (e0.urban ? 2.2 + e0.busy : 0.6) : 1) - (this.bz ?? 3)) * Math.min(1, dt * 0.3);
     const cap = Math.min(this.max, (low ? 34 : 120) * clamp(0.1 + this.bz * 0.13, 0.08, 1) * (1 - 0.6 * night) * (1 - 0.45 * Math.min(1, rain))) | 0, first = !this.l.length;
+    if ((this.ft = (this.ft || 0) - dt) < 0) { this.ft = 1; for (const T of this.c.tiles.values()) if (Math.abs(T.cx - veh.x) < 420 && Math.abs(T.cs - veh.s) < 420) for (let i = 0; i < T.spots.length; i += 4) if (T.spots[i + 3] > 1) { const X = T.spots[i], S = T.spots[i + 1]; if (Math.hypot(X - veh.x, S - veh.s) < 175 && this.l.length < this.max - 4 && !this.l.some((q) => q.home === X)) this.l.push((T.spots[i + 3] === 3 ? this._hand : this._farmer)(this._look({ x: X, s: S, psi: T.spots[i + 2], home: X, v: 0 }))); } }
     for (let i = 0; i < (first ? cap * 6 : 4) && this.l.length < cap; i++) this._spawn(veh, first); const vs = Math.hypot(veh.vx || 0, veh.vs || 0), O = this.o; let n = 0; const A = this.at;
     for (const p of this.l) {
       const dx = p.x - veh.x, ds = p.s - veh.s, dist = Math.hypot(dx, ds); if (dist > 185) { p.gone = true; continue; } let mv = 0;
@@ -97,7 +104,7 @@ export class People {
       p.ph += dt * (mv > 0.1 ? 3.2 + mv * 2.6 : 0); if (n >= this.max) continue;
       this.M.compose(this.V.set(p.x, this.c.net.H(p.x, p.s) + (p.way ? 0.03 : 0.13), -p.s), this.Q.setFromAxisAngle(this.U, Math.PI - p.psi), this.S.set(p.big, p.big, p.big)); this.mesh.setMatrixAt(n, this.M); A.aA.setXYZW(n, p.ph, mv > 0.1 ? Math.min(0.95, 0.36 + mv * 0.16) : 0, p.sit ? 1 : 0, p.um); if (p.slot !== n) { p.slot = n; for (const k of ['c0', 'c1', 'c2', 'c3']) { A[k].setXYZ(n, ...p[k]); A[k].needsUpdate = true; } } n++;
     }
-    if (this.l.some((p) => p.gone)) this.l = this.l.filter((p) => !p.gone); if (this.l.length > cap + 6) { const i = this.l.findIndex((p) => Math.hypot(p.x - veh.x, p.s - veh.s) > 110); if (i >= 0) this.l.splice(i, 1); }
+    if (this.l.some((p) => p.gone)) this.l = this.l.filter((p) => !p.gone); if (this.l.length > cap + 6) { const i = this.l.findIndex((p) => !p.home && Math.hypot(p.x - veh.x, p.s - veh.s) > 110); if (i >= 0) this.l.splice(i, 1); }
     this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true; A.aA.needsUpdate = true;
   }
 }

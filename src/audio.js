@@ -166,6 +166,8 @@ export class GameAudio {
     const d = 0.18 + Math.random() * 0.35, n = Math.random() < 0.4 ? 2 : 1; g.gain.value = 0; for (let k = 0; k < n; k++) { const t0 = t + k * (d + 0.12); g.gain.setTargetAtTime(0.035, t0, 0.01); g.gain.setTargetAtTime(0, t0 + d, 0.02); }
     for (const f of [380 + Math.random() * 60, 470 + Math.random() * 60]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + n * (d + 0.12) + 0.2); }
     g.connect(lp).connect(p).connect(this.sfxGain); }
+  /** the double clang of a tram bell */
+  tramBell() { for (const d of [0, 0.24]) setTimeout(() => { this._tone(1180, 0.32, 'sine', 0.05); this._tone(1770, 0.2, 'sine', 0.022); }, d * 1000); }
   click() { this._tone(520, 0.045, 'sine', 0.1); }   // soft and low: a high triangle blip was shrill on phones
   bonus() { this._tone(494, 0.1, 'sine', 0.16); setTimeout(() => this._tone(659, 0.16, 'sine', 0.16), 70); }
   tuning() { this._burst({ dur: 0.18, type: 'bandpass', f0: 3000, f1: 800, q: 4, gain: 0.12 }); }

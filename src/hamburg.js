@@ -3,7 +3,7 @@
 // in 500 m tiles round the car. It answers the same questions as a race track or the Landstrasse (grip, height,
 // walls, traffic), so the car, cameras and weather are the game's own. Map data (c) OpenStreetMap contributors.
 import * as THREE from 'three';
-import { Net, inflate, decode, buildTile } from './hamburg-build.js';
+import { Net, inflate, decode, buildTile, DEPOT, yardAt, inYard } from './hamburg-build.js';
 import { canvasTex, clamp, lerp, rng } from './course.js';
 import { sat, resolve } from './physics.js';
 import { everyday } from './country.js';
@@ -12,6 +12,9 @@ import { asphaltNormal } from './gfx.js';
 import { VIEW } from './view.js';
 import { treeTex } from './trees.js';
 import { People, signSheet, fenceSheet, powerLines, townSign } from './citylife.js';
+import { Trams } from './tram.js';
+import { Farms } from './farm.js';
+import { Cops } from './citycops.js';
 import { landmark, pylon, craneParts, BOXES } from './landmarks.js';
 
 const KMH = 3.6, wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
@@ -77,7 +80,7 @@ export class Hamburg {
     const buf = new Uint8Array(await res.arrayBuffer()); progress?.(0.5); if (String.fromCharCode(...buf.subarray(0, 4)) !== 'HHW1') throw new Error('Hamburg map: wrong file');
     const hl = new DataView(buf.buffer).getUint32(4, true), H = this.head = JSON.parse(new TextDecoder().decode(await inflate(buf.subarray(8, 8 + hl)))), glob = buf.slice(8 + hl, 8 + hl + H.glob);
     let o = 8 + hl + H.glob; this.pack = H.tiles.map(([n, len]) => { const r = [n, o, len]; o += len; return r; }); this.buf = buf;
-    this.net = new Net(H, await inflate(glob)); progress?.(0.75); this._mats(); this._worker(glob); this._marks(); this._signals(); this.glow = new THREE.AmbientLight(0xffd2a6, 0); this.group.add(this.glow); this.people = new People(this); this.wires = powerLines(H, this.net); this.group.add(this.wires); this.town = new Map(); progress?.(1);
+    this.net = new Net(H, await inflate(glob)); progress?.(0.75); this._mats(); this._worker(glob); this._marks(); this._signals(); this.glow = new THREE.AmbientLight(0xffd2a6, 0); this.group.add(this.glow); this.people = new People(this); this.trams = new Trams(this); this.farms = new Farms(this); this.cops = new Cops(this); this._depot(); this.wires = powerLines(H, this.net); this.group.add(this.wires); this.town = new Map(); progress?.(1);
   }
   _worker(glob) {
     this.wait = new Map(); try { this.w = new Worker(new URL('./hamburg-worker.js', import.meta.url), { type: 'module' }); const h = { ...this.head, tiles: null };
@@ -179,7 +182,7 @@ export class Hamburg {
       for (let i = 0; i < n; i++) { const s = Math.sin(l[i * 4 + 2]) * 2, c = Math.cos(l[i * 4 + 2]) * 2; segs.push(l[i * 4] - s, l[i * 4 + 1] - c, l[i * 4] + s, l[i * 4 + 1] + c, 2); } }
     // everything one can drive into, by 20 m squares
     const S = new Float32Array(segs), grid = new Map(); this._grid(S, grid);
-    this.group.add(g); g.updateMatrixWorld(true); this._kt = 0; this.tiles.set(key, { g, S, grid, park: parkIm && { l: R.parked, im: parkIm }, pumps: R.pumps || [], walks: R.walks || [], spots: R.spots || [], mid: g.children.filter((o) => o.material === M.pole || o.material === M.lamp || o.material === M.mark || (this.low && (o.material === M.stone || o.material === M.rail || o.material === M.hedge))), near: g.children.filter((o) => near.includes(o) || o.material === M.car || o.isInstancedMesh && (o.geometry === this.geoCar || o.geometry === this.geoPost || o.geometry === this.geoPool)), cx: this.head.x0 + (+key.split(',')[0] + 0.5) * this.head.tile, cs: this.head.s0 + (+key.split(',')[1] + 0.5) * this.head.tile });
+    this.group.add(g); g.updateMatrixWorld(true); this._kt = 0; this.tiles.set(key, { g, S, grid, park: parkIm && { l: R.parked, im: parkIm }, pumps: R.pumps || [], walks: R.walks || [], spots: R.spots || [], farm: R.farm, mid: g.children.filter((o) => o.material === M.pole || o.material === M.lamp || o.material === M.mark || (this.low && (o.material === M.stone || o.material === M.rail || o.material === M.hedge))), near: g.children.filter((o) => near.includes(o) || o.material === M.car || o.isInstancedMesh && (o.geometry === this.geoCar || o.geometry === this.geoPost || o.geometry === this.geoPool)), cx: this.head.x0 + (+key.split(',')[0] + 0.5) * this.head.tile, cs: this.head.s0 + (+key.split(',')[1] + 0.5) * this.head.tile });
   }
   _grid(S, grid) { for (let i = 0; i < S.length; i += 5) { const n = Math.max(1, Math.ceil(Math.hypot(S[i + 2] - S[i], S[i + 3] - S[i + 1]) / 10)); let last = -1; for (let t = 0; t <= n; t++) { const k = this._ck(lerp(S[i], S[i + 2], t / n), lerp(S[i + 1], S[i + 3], t / n)); if (k === last) continue; last = k; let l = grid.get(k); if (!l) grid.set(k, (l = [])); if (l[l.length - 1] !== i) l.push(i); } } }
   _ck(x, s) { return (Math.floor(x / 20) + 2000) * 4096 + Math.floor(s / 20) + 2000; }
@@ -193,6 +196,18 @@ export class Hamburg {
       const R = rng(11), bl = []; for (const [x, s, r] of H.cranes) for (let a = -1; a <= 1; a++) for (let b = 0; b < 3; b++) { const u = a * 28, w = -(34 + b * 17), px = x + Math.cos(r) * u + Math.sin(r) * w, ps = s - Math.sin(r) * u + Math.cos(r) * w; if (this.net.near(px, ps).some((k) => this.net.proj(this.net.edges[k], px, ps).dist < this.net.edges[k].w / 2 + 14)) continue; for (let c = 0; c < 4; c++) { const n = 1 + (R() * 4 | 0); for (let y = 0; y < n; y++) bl.push([px + Math.cos(r) * (c * 2.6 - 4), y * 2.6, ps - Math.sin(r) * (c * 2.6 - 4), r, R() * BOXES.length | 0]); } }
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.44, 2.59, 12.2).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.2 }), bl.length), col = new THREE.Color(); bl.forEach(([x, y, s, r, c], i) => { im.setMatrixAt(i, m.compose(v.set(x, y + this.net.H(x, s), -s), q.setFromAxisAngle(up, -r), one)); im.setColorAt(i, col.setHex(BOXES[c])); }); im.computeBoundingSphere(); this.harbour.add(im); this.group.add(this.harbour); }
   }
+
+  /** what stands in the haulier's yard besides the hall: lorries at the docks and the firm's name */
+  _depot() {
+    const D = DEPOT, segs = [], G = this.depot = new THREE.Group(), put = (o, u, v, r) => { const [x, s] = yardAt(u, v); o.position.set(x, this.net.H(x, s) + 0.06, -s); o.rotation.y = -(D.psi + r); G.add(o); return [x, s]; };
+    for (const u of [-6.9, 15.9]) { const m = this.factory.create('truck'); put(m, u, 31.2, -Math.PI / 2); const [a, b] = yardAt(u, 23.5), [c, d] = yardAt(u, 38.8); segs.push(a, b, c, d, 2); lodFor(m, 40); }
+    const t = canvasTex(1024, 160, (g, w, q) => { g.fillStyle = '#b92c20'; g.fillRect(0, 0, w, q); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 92px system-ui, sans-serif'; g.fillText('SPEDITION NORD', w / 2, q * 0.54); }, false), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.6 });
+    put(new THREE.Mesh(new THREE.BoxGeometry(0.12, 2, 12.8), m), 5, 40.2, 0).length; G.children[G.children.length - 1].position.y += 6.1; const b = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.15, 0.2), m); put(b, 27, 4.4, 0); b.position.y += 3.2; for (const v of [2.2, 6.6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 8), this.M.pole); put(p, 27, v, 0); p.position.y += 1.6; }
+    this.group.add(G); { const S = new Float32Array([...this.mTile.S, ...segs]), grid = new Map(); this._grid(S, grid); this.mTile = { S, grid }; }
+  }
+  /** a lorry's start: in the yard, alongside the street */
+  yard() { const [x, s] = yardAt(-7, 10); return { x, s, psi: DEPOT.psi }; }
+  tramCars() { return this._tc || []; }
 
   /* ------------------------------ where am I, how high, what do I hit ------------------------------ */
   _tileAt(x, s) { const H = this.head; return this.tiles.get(Math.floor((x - H.x0) / H.tile) + ',' + Math.floor((s - H.s0) / H.tile)); }
@@ -210,14 +225,14 @@ export class Hamburg {
     for (const k of l) { const e = this.net.edges[k]; if (!e.up) continue; this.net.proj(e, x, s, P); if (P.h > h && P.h < y + 1.3 && P.dist < e.w / 2 + 0.9) h = P.h; } return h;
   }
   _onRoad(x, s, m = 0) { const l = this.net.near(x, s, this._g || (this._g = [])), P = this._gp || (this._gp = {}); for (const k of l) { const e = this.net.edges[k]; this.net.proj(e, x, s, P); if (P.dist < e.w / 2 + m && Math.abs(P.h - this.y) < 2) return e; } return null; }
-  grip(x, s) { const e = this._onRoad(x, s, 0.1); if (e) return 1; return this._onRoad(x, s, 3) ? 0.93 : 0.66; }
-  drag(x, s) { return this._onRoad(x, s, 3.2) ? 0 : 0.14; }
+  grip(x, s) { if (inYard(x, s)) return 1; const e = this._onRoad(x, s, 0.1); if (e) return 1; return this._onRoad(x, s, 3) ? 0.93 : 0.66; }
+  drag(x, s) { return inYard(x, s) || this._onRoad(x, s, 3.2) ? 0 : 0.14; }
   walls(veh) {
     let best = null; const t = this._tileAt(veh.x, veh.s);
     const hit = (ax, as, bx, bs, th) => { const L = Math.hypot(bx - ax, bs - as); if (L < 0.05) return; WALL.x = (ax + bx) / 2; WALL.s = (as + bs) / 2; WALL.psi = Math.atan2(bx - ax, bs - as); WALL.L = L; WALL.W = th; const h = sat(veh, WALL); if (!h) return; const j = resolve(veh, WALL, h, 0.15, 0.32); if (!best || j > best.j) best = { j, n: h.n, p: h.p }; };
-    if (this.y < 2.2) { const seen = this._seen || (this._seen = new Set()); seen.clear(); const R = this.head.tile;
+    if (this.y < 2.2) { const seen = this._seen || (this._seen = new Set()); seen.clear(); const m0 = veh.L / 2 + 1.7;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = veh.x + i * 20, s = veh.s + j * 20, k = this._ck(x, s);
-        for (const T of new Set([t, this._tileAt(x, s), this._tileAt(x - 10, s), this._tileAt(x, s - 10), this.mTile])) { if (!T) continue; const l = T.grid.get(k); if (!l) continue; for (const q of l) { const id = T.S[q] * 7 + T.S[q + 1] * 3 + q; if (seen.has(id)) continue; seen.add(id); const S = T.S; if (Math.max(S[q], S[q + 2]) < veh.x - 4 || Math.min(S[q], S[q + 2]) > veh.x + 4 || Math.max(S[q + 1], S[q + 3]) < veh.s - 4 || Math.min(S[q + 1], S[q + 3]) > veh.s + 4) continue; hit(S[q], S[q + 1], S[q + 2], S[q + 3], S[q + 4] === 2 ? 1.7 : 0.4); } } } }
+        for (const T of new Set([t, this._tileAt(x, s), this._tileAt(x - 10, s), this._tileAt(x, s - 10), this.mTile])) { if (!T) continue; const l = T.grid.get(k); if (!l) continue; for (const q of l) { const id = T.S[q] * 7 + T.S[q + 1] * 3 + q; if (seen.has(id)) continue; seen.add(id); const S = T.S; if (Math.max(S[q], S[q + 2]) < veh.x - m0 || Math.min(S[q], S[q + 2]) > veh.x + m0 || Math.max(S[q + 1], S[q + 3]) < veh.s - m0 || Math.min(S[q + 1], S[q + 3]) > veh.s + m0) continue; hit(S[q], S[q + 1], S[q + 2], S[q + 3], S[q + 4] === 2 ? 1.7 : 0.4); } } } }
     // on a bridge or its ramp: the parapets
     if (this.y > 0.8) { const L = this.loc, e = L.e; if (e && e.up) { const P = this._w || (this._w = {}); for (const sd of [-1, 1]) for (const f of [-1, 1]) { const sn = Math.sin(veh.psi), c = Math.cos(veh.psi), x = veh.x + sn * f * veh.L / 2 + c * sd * veh.W / 2, s = veh.s + c * f * veh.L / 2 - sn * sd * veh.W / 2; if (this._onRoad(x, s, 0.45)) continue; this.net.proj(e, x, s, P); if (P.dist < e.w / 2 + 0.3 || P.dist > e.w / 2 + 5) continue; const g = Math.sign(P.lat) || 1, n = [P.ts * g, -P.tx * g]; WALL.x = x + n[0]; WALL.s = s + n[1]; const j = resolve(veh, WALL, { n, depth: Math.min(0.6, P.dist - e.w / 2 - 0.3), p: [x, s] }, 0.15, 0.32); if (!best || j > best.j) best = { j, n, p: [x, s] }; } } }
     const b = this.head, m = 30; if (veh.x < b.x0 + m) veh.x = b.x0 + m; if (veh.s < b.s0 + m) veh.s = b.s0 + m; if (veh.x > b.x0 + b.nx * b.tile - m) veh.x = b.x0 + b.nx * b.tile - m; if (veh.s > b.s0 + b.ns * b.tile - m) veh.s = b.s0 + b.ns * b.tile - m;
@@ -226,11 +241,11 @@ export class Hamburg {
   limit() { return this.loc.e && this.loc.dist < this.loc.e.w / 2 + 3 ? this.loc.e.lim : 0; }
   biome() { return 'city'; }
   roadHeading() { const l = this.loc; if (!l.e) return 0; return l.dir > 0 ? Math.atan2(l.tx, l.ts) : Math.atan2(-l.tx, -l.ts); }
-  recover(veh) { const l = this.locate(veh.x, veh.s, veh.psi, this.y, this.loc.i) || this.loc, e = l.e, dir = e.one ? 1 : this.loc.dir || 1, o = this.net.at(e, clamp(l.d, 6, e.len - 6)), lat = e.one ? 0 : e.w / 4 * dir; veh.reset(o.x + o.ts * lat, o.s - o.tx * lat, 0); veh.psi = Math.atan2(o.tx * dir, o.ts * dir); this.y = o.h; for (const c of this.cars) if (Math.hypot(c.x - veh.x, c.s - veh.s) < 14) c.done = true; }
+  recover(veh) { const l = this.locate(veh.x, veh.s, veh.psi, this.y, this.loc.i) || this.loc, e = l.e, dir = e.one ? 1 : this.loc.dir || 1, o = this.net.at(e, clamp(l.d, 6, e.len - 6)), lat = this._lane(e, dir, e.lanes - 1) * dir; veh.reset(o.x + o.ts * lat, o.s - o.tx * lat, 0); veh.psi = Math.atan2(o.tx * dir, o.ts * dir); this.y = o.h; for (const c of this.cars) if (Math.hypot(c.x - veh.x, c.s - veh.s) < 14) c.done = true; }
   /** put the car on the street nearest to a place */
-  place(x, s) { let l = null; for (let r = 0; r < 12 && !l; r++) for (let k = 0; k < 8 && !l; k++) l = this.locate(x + Math.cos(k * 0.785) * r * 40, s + Math.sin(k * 0.785) * r * 40); const e = l.e, o = this.net.at(e, clamp(l.d, Math.min(8, e.len / 2), Math.max(e.len - 8, e.len / 2))), lat = e.one ? 0 : e.w / 4; return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: e.id, h: o.h }; }
-  start(x = 60, s = -60) {
-    for (const c of this.cars) this._free(c); this.cars.length = 0; this.people?.clear(); const p = this.place(x, s); this.px = p.x; this.ps = p.s; this.y = p.h; this.dist = 0; this.loc = { ...this.locate(p.x, p.s, p.psi, p.h), dir: 1, along: 0 }; this.lx = p.x; this.ls = p.s; this._stream(true); return p;
+  place(x, s, ring) { let l = null; if (ring === 1) { let b = 1e9; for (const e of this.net.edges) if (e.ring && !e.link) { const o = this.net.at(e, e.len / 2, {}), d = Math.hypot(o.x - x, o.s - s); if (d < b) { b = d; l = { e, d: e.len / 2 }; } } const o = this.net.at(l.e, l.d), lat = this._lane(l.e, 1, l.e.lanes - 1); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: l.e.id, h: o.h }; } for (let r = 0; r < 12 && !l; r++) for (let k = 0; k < 8 && !l; k++) l = this.locate(x + Math.cos(k * 0.785) * r * 40, s + Math.sin(k * 0.785) * r * 40); const e = l.e, o = this.net.at(e, clamp(l.d, Math.min(8, e.len / 2), Math.max(e.len - 8, e.len / 2))), lat = this._lane(e, 1, e.lanes - 1); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: e.id, h: o.h, lat }; }
+  start(x = 60, s = -60, ring = 0) {
+    for (const c of this.cars) this._free(c); this.cars.length = 0; this.people?.clear(); this.cops?.reset(); this.farms?.clear(); this._tc = []; const p = this.place(x, s, ring); this.trams?.clear(p.x, p.s); this.px = p.x; this.ps = p.s; this.y = p.h; this.dist = 0; this.loc = { ...this.locate(p.x, p.s, p.psi, p.h), dir: 1, along: 0 }; this.lx = p.x; this.ls = p.s; this._stream(true); return p;
   }
   /** metres to the nearest petrol pump in the tiles that are there */
   pumpDist(x, s) { let b = 1e9; for (const t of this.tiles.values()) for (let i = 0; i < t.pumps.length; i += 3) b = Math.min(b, Math.hypot(t.pumps[i] - x, t.pumps[i + 1] - s)); return b; }
@@ -242,7 +257,7 @@ export class Hamburg {
     const l = this.locate(veh.x, veh.s, veh.psi, this.y, this.loc.i); if (l) { l.dir = l.e.one ? 1 : Math.sin(veh.psi) * l.tx + Math.cos(veh.psi) * l.ts >= 0 ? 1 : -1; const d = Math.hypot(veh.x - this.lx, veh.s - this.ls); if (d < 60) this.dist += d; l.along = this.dist; l.lat2 = l.lat; l.lat = l.dist > l.e.w / 2 + 8 ? 10 : l.lat * l.dir; if (l.e.name && l.e.name !== this.street && l.dist < l.e.w / 2 + 2) { this.street = l.e.name; ev.push({ type: 'street', name: l.e.name }); } this.loc = l; }
     this.lx = veh.x; this.ls = veh.s; this.y = this.deckAt(veh.x, veh.s); if (Math.abs((this._st || 0) - this.clock) > 0.25) { this._st = this.clock; this._stream(); }
     if ((this._pt = (this._pt || 0) - dt) <= 0) { this._pt = 2; let b = 1e9, n = ''; for (const [nm, x, s] of this.head.places) { const d = Math.hypot(x - veh.x, s - veh.s); if (d < b) { b = d; n = nm; } } if (n !== this.quarter) { this.quarter = n; ev.push({ type: 'quarter', name: n }); } }
-    this._lights(); if (!this.noTraffic) { this._traffic(dt, veh); this.people.update(dt, veh, sky, this.low); }
+    this._lights(); if (!this.noTraffic) { this._traffic(dt, veh); if (this.trams.update(dt, veh, this.cars)) ev.push({ type: 'bell' }); this._tc = this.trams.near.flatMap((t) => t.sec); this.farms.update(dt, veh); this.people.update(dt, veh, sky, this.low); }
     if ((this._tt = (this._tt || 0) - dt) <= 0) { this._tt = 1; (this.head.towns || []).forEach((t, i) => { const d = Math.hypot(t[0] - veh.x, t[1] - veh.s), o = this.town.get(i); if (d < 420 && !o) { const g = townSign(this.head.places[t[3]][0], this.net, t); this.town.set(i, g); this.group.add(g); } else if (o && d > 700) { this.group.remove(o); o.traverse((m) => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); this.town.delete(i); } }); }
     return ev;
   }
@@ -290,6 +305,7 @@ export class Hamburg {
   }
   _kind(e) {
     const r = this.R(), hx = this.px, ind = e.cls < 2 ? 0.16 : e.busy < 1 && e.cls < 5 && !e.urban ? 0.1 : hx < -500 && this.ps < -900 ? 0.24 : 0.025; if (r < ind) return 'truck'; const q = this.R();
+    if (!this.noCops && this.R() < (e.urban ? 0.035 : 0.022) && this.cars.filter((c) => c.kind === 'police').length < 2) return 'police';
     if (e.urban && e.cls > 1) { if (q < 0.03 + Math.min(0.1, e.busy * 0.012)) return 'taxi'; if (q < 0.2 && e.cls < 5 && this.R() < 0.4) return 'bus'; if (q < 0.27) return this.R() < 0.4 ? 'post' : 'van'; } else if (!e.urban && e.cls > 2 && q < 0.05) return 'tractor'; else if (q < 0.14) return 'van'; return everyday(this.R);
   }
   _free(c) { this.group.remove(c.mesh); (this.pool[c.kind] || (this.pool[c.kind] = [])).push(c.mesh); }
@@ -305,28 +321,32 @@ export class Hamburg {
   }
   /** position on the street, or on the curve through the junction */
   _where(c, dt) {
-    const N = this.net, A = this._a || (this._a = {}), B = this._b || (this._b = {}); let x, s, h, tx, ts; const len = c.e.len, d = c.dir > 0 ? c.p : len - c.p, o = N.at(c.e, d, A), lat = this._lane(c.e, c.dir, c.k); x = o.x + o.ts * c.dir * lat; s = o.s - o.tx * c.dir * lat; h = o.h; tx = o.tx * c.dir; ts = o.ts * c.dir;
-    const bend = (e1, d1, k1, e2, d2, k2, t) => { const pt = (e, dr, p, k, out) => { const q = N.at(e, dr > 0 ? p : e.len - p, out), la = this._lane(e, dr, k); return [q.x + q.ts * dr * la, q.s - q.tx * dr * la, q.tx * dr, q.ts * dr, q.h]; }; const r1 = Math.min(e1.len * 0.45, c.tr || 7), r2 = Math.min(e2.len * 0.45, c.tr || 7), P = pt(e1, d1, e1.len - r1, k1, A), Q = pt(e2, d2, r2, k2, B), den = P[2] * Q[3] - P[3] * Q[2]; let cx, cs; if (Math.abs(den) > 0.15) { const u = ((Q[0] - P[0]) * Q[3] - (Q[1] - P[1]) * Q[2]) / den; const w = clamp(u, 0, r1 * 2.2); cx = P[0] + P[2] * w; cs = P[1] + P[3] * w; } else { cx = (P[0] + Q[0]) / 2; cs = (P[1] + Q[1]) / 2; } const i = 1 - t; x = i * i * P[0] + 2 * i * t * cx + t * t * Q[0]; s = i * i * P[1] + 2 * i * t * cs + t * t * Q[1]; tx = i * (cx - P[0]) + t * (Q[0] - cx); ts = i * (cs - P[1]) + t * (Q[1] - cs); h = lerp(P[4], Q[4], t); };
+    const N = this.net, A = this._a || (this._a = {}), B = this._b || (this._b = {}); let x, s, h, tx, ts; const len = c.e.len, d = c.dir > 0 ? c.p : len - c.p, o = N.at(c.e, d, A), lat = this._lane(c.e, c.dir, c.k) + (c.sl || 0); x = o.x + o.ts * c.dir * lat; s = o.s - o.tx * c.dir * lat; h = o.h; tx = o.tx * c.dir; ts = o.ts * c.dir;
+    const bend = (e1, d1, k1, e2, d2, k2, t) => { const pt = (e, dr, p, k, out) => { const q = N.at(e, dr > 0 ? p : e.len - p, out), la = this._lane(e, dr, k) + (c.sl || 0); return [q.x + q.ts * dr * la, q.s - q.tx * dr * la, q.tx * dr, q.ts * dr, q.h]; }; const r1 = Math.min(e1.len * 0.45, c.tr || 7), r2 = Math.min(e2.len * 0.45, c.tr || 7), P = pt(e1, d1, e1.len - r1, k1, A), Q = pt(e2, d2, r2, k2, B), den = P[2] * Q[3] - P[3] * Q[2]; let cx, cs; if (Math.abs(den) > 0.15) { const u = ((Q[0] - P[0]) * Q[3] - (Q[1] - P[1]) * Q[2]) / den; const w = clamp(u, 0, r1 * 2.2); cx = P[0] + P[2] * w; cs = P[1] + P[3] * w; } else { cx = (P[0] + Q[0]) / 2; cs = (P[1] + Q[1]) / 2; } const i = 1 - t; x = i * i * P[0] + 2 * i * t * cx + t * t * Q[0]; s = i * i * P[1] + 2 * i * t * cs + t * t * Q[1]; tx = i * (cx - P[0]) + t * (Q[0] - cx); ts = i * (cs - P[1]) + t * (Q[1] - cs); h = lerp(P[4], Q[4], t); };
     const n = c.nx; if (n) { const r1 = Math.min(len * 0.45, c.tr || 7), r2 = Math.min(n.e.len * 0.45, c.tr || 7); if (c.p > len - r1) bend(c.e, c.dir, c.k, n.e, n.dir, c.k, (c.p - len + r1) / (r1 + r2)); } if (c.pv) { const r1 = Math.min(c.pv.e.len * 0.45, c.tr0 || 7), r2 = Math.min(len * 0.45, c.tr0 || 7); if (c.p < r2) { const t = c.tr; c.tr = c.tr0; bend(c.pv.e, c.pv.dir, c.pv.k, c.e, c.dir, c.k, (r1 + c.p) / (r1 + r2)); c.tr = t; } else c.pv = null; }
     h += N.H(x, s); const m = Math.hypot(tx, ts) || 1; tx /= m; ts /= m; if (dt > 0) { c.vx = (x - c.x) / dt; c.vs = (s - c.s) / dt; } c.x = x; c.s = s; c.pitch = Math.atan2(h - c.h, Math.max(0.5, c.v * dt)) * (dt > 0 && c.v > 1 ? 1 : 0); c.h = h; const want = Math.atan2(tx, ts); c.psi += dt > 0 ? wrap(want - c.psi) * Math.min(1, dt * 9) : want - c.psi;
   }
   _traffic(dt, veh) {
     const N = this.net, cap = Math.round((this.low ? 14 : 26) * (this.dens = (this.dens ?? 1) + ((this.loc.e ? this.loc.e.cls < 2 ? 1 : this.loc.e.urban ? 0.72 + Math.min(0.5, this.loc.e.busy * 0.06) : 0.5 : 0.7) - (this.dens ?? 1)) * Math.min(1, dt * 0.2))), G = this.npcG ?? 1; this.sT = (this.sT || 0) - dt; if (this.sT <= 0) { this.sT = 0.12; if (this.cars.length < cap) this._spawn(veh); }
-    const vp = veh.speed, by = this._by || (this._by = new Map()); by.clear(); for (const c of this.cars) if (!c.crashed) { let l = by.get(c.e.id); if (!l) by.set(c.e.id, (l = [])); l.push(c); }
+    const blue = this.cops.active && this.cops.phase === 'chase' ? this.cops.l : this.siren ? [veh] : []; const vp = veh.speed, by = this._by || (this._by = new Map()); by.clear(); for (const c of this.cars) if (!c.crashed) { let l = by.get(c.e.id); if (!l) by.set(c.e.id, (l = [])); l.push(c); }
     for (const c of this.cars) {
       if (c.crashed) { const sp = Math.hypot(c.vx, c.vs); if (sp > 0.05) { const q = Math.min(sp, 7 * G * dt); c.vx -= c.vx / sp * q; c.vs -= c.vs / sp * q; } c.r *= Math.exp(-dt * 2); c.psi += c.r * dt; c.x += c.vx * dt; c.s += c.vs * dt; c.dead = (c.dead || 0) + dt; if (c.dead > 40) c.done = true; }
       else {
         const e = c.e, left = e.len - c.p, node = c.dir > 0 ? e.b : e.a, tr = N.trim(e, node); c.tr = Math.max(4, tr); let vt = e.v * c.want * (0.7 + 0.3 * G), stop = 1e9, lead = 1e9, lv = 0;
         const turn = c.nx ? Math.abs(c.nx.turn) : 1.5; if (turn > 0.35) vt = Math.min(vt, Math.sqrt((turn > 0.9 ? 5.2 : 10) ** 2 * G + 2 * 2.6 * G * Math.max(0, left - tr)));
-        if (c.pv && c.pvT > 0.5 && c.p < 8) vt = Math.min(vt, 7);
+        if (c.pv && c.pvT > 0.5 && c.p < 8) vt = Math.min(vt, 7); if (e.rb) vt = Math.min(vt, 8.3); if (c.fast) vt = Math.min(vt * c.fast, turn > 0.35 && left < 60 ? vt * 1.25 : 40);
+        // blue lights behind: over to the right and slower
+        { let y = !!c.pull; for (const o of blue) { const dx = c.x - o.x, ds = c.s - o.s, d = Math.hypot(dx, ds); if (d < 55 && Math.cos(wrap(o.psi - c.psi)) > 0.6 && dx * Math.sin(o.psi) + ds * Math.cos(o.psi) > 0) y = true; } if (y || c.sl) { c.sl = clamp((c.sl || 0) + (y ? 1 : -1) * dt * 0.9, 0, 0.95); if (y) vt *= 0.6; } if (c.pull) vt = 0; }
         // whoever is in front, here or on the next street
         for (const o of by.get(e.id) || []) if (o !== c && o.dir === c.dir && o.p > c.p && (o.k === c.k || o.p - c.p < 0)) { const g = o.p - c.p - (o.L + c.L) / 2; if (g < lead) { lead = g; lv = o.v; } }
         if (c.nx && left < 60) for (const o of by.get(c.nx.e.id) || []) if (o !== c && o.dir === c.nx.dir && o.k === Math.min(c.k, c.nx.e.lanes - 1)) { const g = left + o.p - (o.L + c.L) / 2; if (g < lead) { lead = g; lv = o.v; } }
         const see = (ox, os, oL, ov) => { const dx = ox - c.x, ds = os - c.s, f = dx * Math.sin(c.psi) + ds * Math.cos(c.psi), la = dx * Math.cos(c.psi) - ds * Math.sin(c.psi); if (f > 0 && f < 45 && Math.abs(la) < 1.9) { const g = f - (oL + c.L) / 2; if (g < lead) { lead = g; lv = Math.max(0, ov); } } };
         see(veh.x, veh.s, veh.L, vp * Math.cos(wrap(veh.psi - c.psi))); for (const o of this.cars) if (o !== c && (o.crashed || o.e !== e)) { if (Math.abs(o.x - c.x) + Math.abs(o.s - c.s) < 40 && Math.abs(wrap(o.psi - c.psi)) < 2.2 && Math.abs(o.h - c.h) < 2) see(o.x, o.s, o.L, o.crashed ? 0 : o.v * Math.cos(wrap(o.psi - c.psi))); }
+        for (const o of this._tc) if (Math.abs(o.x - c.x) + Math.abs(o.s - c.s) < 60 && Math.abs(o.h - c.h) < 2) see(o.x, o.s, o.L, o.v * Math.cos(wrap(o.psi - c.psi)));
         // red light, or giving way to the bigger street
-        const line = left - tr - 1.2 - c.L / 2; if (line > (c.v < 2.5 ? -5 : -1.5) && line < 60) { if (N.sig.has(node)) { const ph = this.phase(node, e); if (ph >= 2 || (ph === 1 && line > c.v * c.v / 7)) stop = line; }
-          else if (N.deg(node) > 2 && line < 25) { const big = Math.min(...N.adj[node].map((k) => N.edges[k].cls)); if (e.cls > big && c.wait < 7) { const X = N.NX[node], S = N.NS[node], busy = (x, s, v, psi) => { const d = Math.hypot(X - x, S - s); return d < 7 + v * 2.6 && (d < 7 || ((X - x) * Math.sin(psi) + (S - s) * Math.cos(psi)) > 0) && v > 1.5; }; if (busy(veh.x, veh.s, vp, veh.psi) || this.cars.some((o) => o !== c && o.e !== e && o.e.cls < e.cls && busy(o.x, o.s, o.v, o.psi))) { stop = line; } else if (line < 3 && c.v > 6) vt = Math.min(vt, 6); } } }
+        const line = left - tr - 1.2 - c.L / 2; if (line > (c.v < 2.5 ? -5 : -1.5) && line < 60) { if (N.sig.has(node) && !c.fast) { const ph = this.phase(node, e); if (ph >= 2 || (ph === 1 && line > c.v * c.v / 7)) stop = line; }
+          else if (!e.rb && N.isRound(node)) { if (line < 25 && c.wait < 14) { const X = N.NX[node], S = N.NS[node], b = (o, v) => { const dx = X - o.x, ds = S - o.s, d = Math.hypot(dx, ds); return d < 5 || (d < 6 + v * 2.2 && v > 1 && dx * Math.sin(o.psi) + ds * Math.cos(o.psi) > -1); }, p0 = this.loc.e; if ((p0?.rb && b(veh, vp)) || this.cars.some((o) => o !== c && o.e.rb && !o.crashed && b(o, o.v))) stop = line; else if (line < 6) vt = Math.min(vt, 7); } }
+          else if (N.deg(node) > 2 && line < 25 && !e.rb) { const big = Math.min(...N.adj[node].map((k) => N.edges[k].cls)); if (e.cls > big && c.wait < 7) { const X = N.NX[node], S = N.NS[node], busy = (x, s, v, psi) => { const d = Math.hypot(X - x, S - s); return d < 7 + v * 2.6 && (d < 7 || ((X - x) * Math.sin(psi) + (S - s) * Math.cos(psi)) > 0) && v > 1.5; }; if (busy(veh.x, veh.s, vp, veh.psi) || this.cars.some((o) => o !== c && o.e !== e && o.e.cls < e.cls && busy(o.x, o.s, o.v, o.psi))) { stop = line; } else if (line < 3 && c.v > 6) vt = Math.min(vt, 6); } } }
         // a light behind a short street has to be seen from the street before it
         if (stop > 1e8 && c.nx && left < 60) { const f = c.nx.e, n2 = c.nx.dir > 0 ? f.b : f.a, l2 = left + f.len - N.trim(f, n2) - 1.2 - c.L / 2; if (N.sig.has(n2) && l2 < 60 && l2 > left - 3) { const ph = this.phase(n2, f); if (ph >= 2 || (ph === 1 && l2 > c.v * c.v / 7)) stop = l2; } }
         if (c.v < 0.4) c.wait += dt; else c.wait = Math.max(0, c.wait - dt * 2);
@@ -341,10 +361,10 @@ export class Hamburg {
     }
     if (this.cars.some((c) => c.done)) this.cars = this.cars.filter((c) => (c.done ? (this._free(c), false) : true));
   }
-  collide(veh, onHit) { const y0 = this.y + this.net.H(veh.x, veh.s); for (const c of this.cars) { if (Math.abs(c.x - veh.x) > 9 || Math.abs(c.s - veh.s) > 9 || Math.abs(c.h - y0) > 2.5) continue; const hit = sat(veh, c); if (!hit) continue; const pre = Math.hypot(veh.vx - c.vx, veh.vs - c.vs), ox = c.x, os = c.s, j = resolve(veh, c, hit, 0.15, 0.35);
-      if (j > 0 && !c.crashed && (j / c.m > 2 || pre > 6)) c.crashed = c.brake = true;
-      if (!c.crashed) { veh.x -= c.x - ox; veh.s -= c.s - os; c.x = ox; c.s = os; c.v = 0; c.vx = c.vs = c.r = 0; c.hold = 1.5; }   // a nudge: it stands on its brakes, our car is the one moved clear
-      if (j > 0 && this.clock - (c.hitAt ?? -9) > 0.5) { c.hitAt = this.clock; onHit(c, j, pre); } } }
+  collide(veh, onHit) { const y0 = this.y + this.net.H(veh.x, veh.s), rr = veh.L / 2 + 7; for (const c of [...this.cars, ...this.cops.l, ...this._tc || []]) { if (Math.abs(c.x - veh.x) > rr || Math.abs(c.s - veh.s) > rr || Math.abs(c.h - y0) > 2.5) continue; const hit = sat(veh, c); if (!hit) continue; const cv = c.v || 0, mv = Math.hypot(veh.vx, veh.vs), pre = Math.hypot(veh.vx - c.vx, veh.vs - c.vs), ox = c.x, os = c.s, j = resolve(veh, c, hit, 0.15, 0.35), tram = c.kind === 'tram';
+      if (j > 0 && !c.crashed && !tram && !c.police && (j / c.m > 2 || pre > 6)) c.crashed = c.brake = true;
+      if (!c.crashed) { veh.x -= c.x - ox; veh.s -= c.s - os; c.x = ox; c.s = os; c.v = 0; c.vx = c.vs = c.r = 0; c.hold = c.police ? 0.5 : 1.5; if (tram) { c.t.hold = 3; c.t.v = 0; } }   // a nudge: it stands on its brakes, our car is the one moved clear
+      if (j > 0 && this.clock - (c.hitAt ?? -9) > 0.5) { c.hitAt = this.clock; onHit(c, j, pre); if (!this.noCops && !c.police && !tram && pre > 2.5 && mv > cv + 1) { const w = this.cops.witness(150); if (w || pre > 13) this.cops.trigger('UNFALLFLUCHT', 2, w); } if (c.police && this.cops.phase === 'stop' && pre > 5) this.cops.t = 99; } } }
   passes() { return []; }
 
   /* ------------------------------ finding the way ------------------------------ */
