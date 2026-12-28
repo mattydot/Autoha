@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.37.0: fixed country roads, smarter rivals, faster starters**
+
+- **Country roads fixed**: no more green strips across the road (they were holes in the road surface), no more roads running into a hillside, and the road never crosses or overlaps itself.
+- **Rivals think for themselves**: new driver AI for street races and boss duels. Each rival looks ahead, picks a line, brakes for the bend and the weather, waits for a gap before overtaking, and has their own temper, so they no longer bunch up.
+- **Rain and snow affect everyone**: traffic, rivals, police and circuit opponents now lose grip just like you do.
+- **Faster starter cars**: Golfo 1.8T (180 PS, 7.8 s to 100), Drei 325i (192 PS, 7.2 s) and 300 D Turbo (177 PS, 8.7 s). The GTI and 330i are quicker too. If you already own one, it is upgraded for free.
+- **Damage no longer carries over**: every run starts with a sound car.
+
 **New in 1.36.0: a story three times as long, and every voice re-recorded**
 
 - **A story three times as long**: a new prologue (arrive broke, drive night taxi fares, then a full lorry job for Spedition Bruno, from the depot to the parts warehouse and on to Jo), and after Der Schatten two new parts: *Unterwelt* (mob taxi fares, a hot load through a police check, a bank getaway, a manhunt) and *Imperium* (your own haulage yard, taxi firm and race team, which pay you every day). New characters Bruno, Frau Kaya and Herr Lenz, and two new backdrops.

@@ -264,7 +264,7 @@ export class Track {
   /** opts: laps, drivers (a fixed field for a championship: [{ name, kind, skill }]), wet (a rain race: the AI drives to the grip) */
   start(race, playerSpec, opts = {}) {
     for (const c of this.npcs) this.group.remove(c.mesh); this.npcs = [];
-    const nAi = opts.drivers ? opts.drivers.length : 7, wet = opts.wet ? 0.66 : 1;
+    const nAi = opts.drivers ? opts.drivers.length : 7, wet = opts.wet ? 0.66 : 1; this.planG = wet;
     this.race_ = race; this.laps = race ? opts.laps || 3 : 0;
     // elimination: each time the leader crosses the line (before the last lap) the last cars are out
     this.elim = race && !!opts.elim; this.outCars = []; this.elimAt = 2; this.elimN = opts.elimN || 2; this.lap = 0; this.cross = 0; this.lapStart = null; this.lapTimes = []; this.best = null; this.sectors = 0; this.finished = false; this.lastAlong = null;
@@ -383,7 +383,9 @@ export class Track {
         if (gap < safe) vt = Math.min(vt, lead * clamp(gap / safe, 0, 1));
       } else if (c.passT <= 0) c.latT += (c.bias + 0.9 * Math.sin(ua * 5 + c.ph[2]) - c.latT) * Math.min(1, dt * 0.5);   // back to its own line
       if (push) c.lat += clamp(push, -3, 3) * dt * 1.5;
-      const acc = clamp((vt - c.v) * 2.2, -11 * c.skill, 7);
+      // the weather now against the weather the lap was planned for: rain that sets in slows the field like it slows you
+      const wk = clamp((this.npcG ?? 1) / this.planG, 0.45, 1); vt *= Math.sqrt(wk);
+      const acc = clamp((vt - c.v) * 2.2, -11 * c.skill * wk, 7 * wk);
       c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -2;
       c.d = (c.d + c.v * dt) % Lr;
       c.lat += (c.latT - c.lat) * Math.min(1, dt * 1.2);

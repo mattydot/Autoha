@@ -160,7 +160,7 @@ export class AutobahnEvents {
     if (c.pull) c.vd = Math.max(0, c.vd - (c.lane === 2 ? 7 : 2.5) * dt);   // caught by the police: over to the right and stop
     let vt = c.vd; const gm = g / PACE;
     vt = Math.min(vt, gm < 8 ? lv * clamp(gm / 8, 0, 1) : lv + Math.sqrt(2 * 7 * (gm - 8)));
-    const acc = clamp((vt - c.vs) * 1.5, -11, 4.2);
+    const acc = clamp((vt - c.vs) * 1.5, -11 * (T?.G ?? 1), 4.2 * (T?.G ?? 1));
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.5 ? 1 : 0; c.s += c.vs * dt * PACE;
     // lane changes: quick, into the lane with the most room
     const x0 = c.x;
@@ -207,7 +207,7 @@ export class AutobahnEvents {
     let oBlock = false; for (const o of T.cars) if (o !== c && !o.gone && blocks(o.x, o.W, o.s, o.L)) { oBlock = true; break; }
     if (pBlock || oBlock) vt = 0;
     if (e && e.type === 'stau') { if (pBlock && c.s < player.s) { e.blockT += dt; if (!e.honked && e.blockT > 1.5) { e.honked = true; this.msgs.push({ title: 'MACH PLATZ!', sub: 'You are blocking the ambulance', kind: 'bad', pts: 0 }); } } }
-    const acc = clamp((vt - c.vs) * 2, -9, 2.5); c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1 ? 1 : 0;
+    const acc = clamp((vt - c.vs) * 2, -9 * (T?.G ?? 1), 2.5 * (T?.G ?? 1)); c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1 ? 1 : 0;
     c.s += c.vs * dt * PACE; c.x += (gx - c.x) * Math.min(1, dt * 2); c.vx = 0; c.psi = 0; c.r = 0;
     const u = c.mesh.userData, k = ((performance.now() / 60) | 0) % 8;
     if (u.blue) { u.blue[0].emissiveIntensity = k === 0 || k === 2 ? 10 : 0.2; u.blue[1].emissiveIntensity = k === 4 || k === 6 ? 10 : 0.2; }

@@ -226,7 +226,7 @@ export class Drift {
       this.msgs.push({ title: 'TANDEM', sub: 'Follow the lead car · slide right behind it, same angle', kind: 'good' }); }
     const L = this.lead, gap = L.d - here - 4.5;
     let k = 0; for (let q = 0; q <= 64; q += 8) k = Math.max(k, Math.abs(P.K[C._idx(L.d + q)]));
-    let vt = clamp(Math.sqrt(4.0 / Math.max(k, 1e-4)), 13, 30);
+    let vt = clamp(Math.sqrt(4.0 * (C.npcG ?? 1) / Math.max(k, 1e-4)), 9, 30);
     if (gap > 40) vt *= clamp(1 - (gap - 40) / 50, 0.3, 1); else if (gap < -2) vt = Math.max(vt, veh.speed + 7); else if (gap < 5) vt += 3;   // passed: he takes the lead back
     L.v += clamp(vt - L.v, -6 * dt, (gap < -2 ? 6 : 3.2) * dt); L.d += L.v * dt;
     const i = C._idx(L.d), dh = ((P.heading(Math.min(P.n - 1, i + 4)) - P.heading(Math.max(0, i - 4)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
@@ -545,7 +545,7 @@ export class Convoy {
       }
     }
     vt = Math.min(vt, me.g < 6 ? me.lv * clamp(me.g / 6, 0, 1) : me.lv + Math.sqrt(2 * 7 * (me.g - 6)));
-    const acc = clamp((vt - c.vs) * 1.5, -10, 5.5);
+    const acc = clamp((vt - c.vs) * 1.5, -10 * (T?.G ?? 1), 5.5 * (T?.G ?? 1));
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.5 ? 1 : 0; c.s += c.vs * dt * PACE;
     if (this.phase === 'out') c.ind = 1;
     const x0 = c.x;
@@ -559,7 +559,7 @@ export class Convoy {
     let vt = on === ex ? (ex.limitAt(c.s) || 80) / KMH : 50 / KMH;
     if (c.s > park - 60) { vt = Math.max(0, (park - c.s) / 60) * 50 / KMH; if (this.phase !== 'park') this.phase = 'park'; }
     const gap = (c.s - p.s) / PACE; if (gap > 150 && this.phase !== 'park') vt *= 0.75;   // gives you a chance to catch up on the ramp
-    const acc = clamp((vt - c.vs) * 1.4, -7, 3); c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.2 ? 1 : 0; c.s += c.vs * dt * PACE;
+    const acc = clamp((vt - c.vs) * 1.4, -7 * (this.T?.G ?? 1), 3 * (this.T?.G ?? 1)); c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.2 ? 1 : 0; c.s += c.vs * dt * PACE;
     const x0 = c.x, side = on === ex ? 0 : 2.2 + (this.phase === 'park' ? clamp((c.s - park + 60) / 40, 0, 1) * 2.6 : 0);
     if (c.rx0 === undefined) { c.rx0 = c.x; c.rt = 0; } c.rt += dt; const m = clamp(c.rt / 1.6, 0, 1), e = m * m * (3 - 2 * m);   // ease over onto the ramp, then follow it exactly
     c.x = c.rx0 + (on.xAt(c.s) + side - c.rx0) * e; c.lane = 2; c.toLane = 2; c.lc = 0; c.ind = this.phase === 'park' ? (Math.floor(performance.now() / 400) % 2 ? 1 : -1) : 1;

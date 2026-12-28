@@ -75,6 +75,8 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
   - **Pink slip** (from Known): 3 km against a crew boss; the winner keeps the loser's car. Only bought cars can be put up.
   - **Nitrous** and **underglow neon** are garage options (NITROUS and NEON rows).
 - **Career** (CAREER on the main menu, `src/campaign.js`): a map of Germany with 21 events in real cities (Hamburg, Berlin, Köln, Nürburg, Dresden, Stuttgart, München, Garmisch and more). Each event runs one of the modes with a target score (or a finishing position on a circuit) and pays a prize. Stars from the modes plus events won open the rest of the map.
+- **Rival drivers** (`src/racer.js`): each rival has a brain of its own. It finds the smoothest line through the bends ahead, works out its braking points from the grip there is, and several times a second plays about seventy ways of going on four seconds ahead against the traffic, the other racers and you, then drives the best one. Four tempers (attacker, smooth, patient, blocker) brake, wait and overtake differently, so a pack spreads out.
+- **Weather for everyone**: rain and snow take the same share of grip from traffic, rivals, police and circuit opponents as from you: they brake earlier, corner slower and keep a longer gap.
 - **Boss duels** (`src/rivals.js`): four rivals on the career map (Der Kapitän in Kiel, Fräulein Turbo in Düsseldorf, Der Baron in Magdeburg, Die Gämse in Berchtesgaden) race you head to head over 3 km of country road. Beat one and their car is yours.
 - **Sponsors**: sign with one of four fictional sponsors in the CLUB tab; each pays a bonus when a run meets its goal (near misses, drifting, distance or clean driving), with goals that grow as you level up.
 - **Weekly boards**: each career event shows this week's top five. These are local, against AI rival scores generated from the week number; there is no online leaderboard.
@@ -88,7 +90,7 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
 
 ## What is in it
 
-- **Start at the bottom**: a new driver picks one of three cheap starters (Golfo 1.6 hatchback, Drei 318i rear-drive saloon, 250 D diesel taxi that takes half the damage), then climbs through five more affordable cars before the fast ones (38,000 € up to 1,500,000 €). Prices and the starter list are in `src/career.js`; the starter picker is `src/starter.js`.
+- **Start at the bottom**: a new driver picks one of three cheap starters (Golfo 1.8T hatchback, Drei 325i rear-drive saloon, 300 D Turbo diesel taxi that takes half the damage), then climbs through five more affordable cars before the fast ones (38,000 € up to 1,500,000 €). Prices and the starter list are in `src/career.js`; the starter picker is `src/starter.js`.
 - **Tuning parts** (`src/career.js` `TUNE`): intake and exhaust, ECU remap (bigger gain on turbo cars), a two-stage turbo kit, short gearbox, weight reduction, tyres and brakes, each changing the car's real power, weight, gearing or grip.
 - **Real performance**: every car is calibrated (`cal` in `src/specs.js`) so the game car matches the real car's 0–100 km/h, 0–200 km/h and top speed.
 - **Garage** with twenty-two cars, each with its own body, paint options, gearing, handling and engine: a twin-turbo inline-6 sport sedan, a biturbo V8 super wagon, a V12 luxury limousine, V10 and V12 mid-engine supercars, a quad-turbo W16 hypercar, a Stage 3 modded VR6 hot hatch, a blacked-out V8 saloon with straight pipes, a boxy portal-axle V8 off-roader (spare wheel, roof rack, all-terrain tyres), two performance SUVs, a raised rally 911, a rear-drive 911 GT3 RS with a swan-neck wing, and a rear-drive front-mid V8 Black Series coupé. Original low-poly designs in the spirit of the real things, with fictional names. **Style**: per car, rims (black, gold, bronze, white), a ducktail or a GT wing, and liveries (stripes, a wide stripe, side stripes), bought in the garage. Rear-wheel-drive cars hold power slides and swing round on trail-braking; all-wheel-drive cars stay planted.
@@ -113,7 +115,7 @@ Play in landscape or upright; the camera and the menus adapt to how you hold the
 - **Pause button** on screen in every mode.
 - **Fuel** (Settings > Fuel in free runs, off by default): the tank drains with speed; fill up at the rest stops every 12 km on the Autobahn (right lane, below 80 km/h) or in the villages on the Landstraße. Run dry and a tow truck brings fuel (400 €).
 - **Manual gearbox** (Settings > Gearbox): shift with X / Z, RB / LB on a gamepad, or the ▲ ▼ buttons on a phone. A rev limiter, a clutch that slips when you pull away in too high a gear, and a refusal to drop a gear that would over-rev.
-- **Visible damage**: dents pushed in where the car was hit (bolt-on parts move with them), scraped paint around each dent, a hanging bumper after a hard end hit, and a spiderweb crack in the windscreen from a hard front or roof hit. A bent front corner makes the car pull. Damage stays on your car after the run until the BODY SHOP in the garage repairs it.
+- **Visible damage**: dents pushed in where the car was hit (bolt-on parts move with them), scraped paint around each dent, a hanging bumper after a hard end hit, and a spiderweb crack in the windscreen from a hard front or roof hit. A bent front corner makes the car pull. Damage belongs to the run it happened in: every run starts with a sound car.
 - **Tunnels and bridges** on the Autobahn: the light drops in a tunnel, the engine echoes and the radio crackles; bridges sound open.
 - **Showroom test drive**: TEST DRIVE in the garage gives you 60 seconds on the Autobahn in a car you don't own yet, in factory spec, and then brings you back to it in the garage.
 - **Seasons** (Settings > Seasons): with the real date, snow lies on the verges in winter and the leaves turn in autumn; or keep it always summer.
@@ -166,6 +168,7 @@ src/pace.js                 how much faster than the speedometer the world goes 
 src/speedfx.js              wind streaks and radial blur at speed
 src/traffic.js              traffic AI
 src/course.js               shared pieces for the closed courses (path, road strips, materials, walls)
+src/racer.js                driver AI for street and boss rivals: racing line, braking points, planned overtakes, tempers
 src/track.js                race track mode: circuits, grid, lights, laps, AI rivals
 src/minimap.js              track map in the race HUD
 src/ghost.js                time-trial ghost: records and replays the best lap

@@ -8,6 +8,7 @@ import { LANES } from './world.js';
 import { PACE } from './pace.js';
 import { sat, resolve } from './physics.js';
 import { CARS } from './specs.js';
+import { RacerBrain } from './racer.js';
 
 const KMH = 3.6, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -55,8 +56,8 @@ export class StreetSprint {
     this.cars = this.racers.map((r, k) => {
       const mesh = factory.create(r.car); mesh.userData.paint?.color.setHex(r.col); mesh.rotation.order = 'YXZ'; C.group.add(mesh);
       const [dd, side] = slots[k] || [-16 - k * 8, k % 2 ? 1 : -1];
-      return { info: r, mesh, r: 0, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
-        vmax: carV(r, veh.spec), a0: carA(r, veh.spec), launch: rand(0.08, 0.3), done: false, t: 0, wantLat: side * this.lane, bump: 0, kick: 0, spin: 0, out: false };
+      return { info: r, k, brain: null, mesh, r: 0, d: this.d0 + dd, lat: side * this.lane, v: 0, x: 0, s: 0, psi: 0, vx: 0, vs: 0, L: mesh.userData.L || 4.6, W: mesh.userData.W || 1.9, m: 1600, I: 9000,
+        vmax: carV(r, veh.spec), a0: carA(r, veh.spec), launch: rand(0.1, 0.45), done: false, t: 0, wantLat: side * this.lane, bump: 0, kick: 0, spin: 0, out: false };
     });
     this._veh = veh;
   }
@@ -82,54 +83,17 @@ export class StreetSprint {
     const traffic = C.cars;
     for (const b of this.cars) {
       if (b.done || b.out) { b.v = Math.max(0, b.v - (b.out ? 14 : 6) * dt); b.d += b.v * dt; b.lat += b.kick * dt; b.kick *= Math.max(0, 1 - dt * 3); this._place(b, dt); continue; }
-      const him = b.d - this.d0;
-      // corner speed from the bends ahead
-      // corner speed: the slowest of the bends ahead, each reached by braking hard from here (brakes late, like a driver)
-      const sk = b.info.skill, latG = 19.5 * sk, dec = 8.5 * sk; let vt = b.vmax;
-      for (let q = 0; q <= 160; q += 5) { const kq = Math.abs(P.K[C._idx(b.d + q)]); if (kq > 1e-4) vt = Math.min(vt, Math.sqrt(latG / kq + 2 * dec * q)); }
-      // a little rubber band so it stays a race: the ones behind push harder, a leader hardly waits
-      vt *= 1 + clamp((me - him) / 200, -0.04, 0.12);
-      if (this.time < b.launch) vt = 0;
-      if (b.spin > 0) { b.spin -= dt; vt = Math.min(vt, b.v * 0.5); }   // knocked sideways: it scrubs off speed and gathers itself
-      // traffic: a slower car ahead in my lane means overtake if the other lane is clear for long enough, else
-      // sit behind it; back over once there is room in front of the car just passed, or when someone is coming
-      let ahead = 1e9, aheadV = 0, onc = 1e9, oncV = 25, room = true;
-      const mine = b.lat > 0 ? 1 : -1;
-      for (const o of traffic) {
-        const g = o.d - b.d;
-        if (Math.abs(o.dir * LN - (b.wantLat > 0 ? LN : -LN)) < 0.5 && g > -1 && g - (o.L + b.L) / 2 < ahead && (o.dir > 0 || mine < 0)) { ahead = g - (o.L + b.L) / 2; aheadV = o.dir > 0 && !o.crashed ? o.v : 0; }
-        if (o.dir < 0 && g > -8 && g < onc) { onc = g; oncV = o.v; }
-        if (o.dir > 0 && g > -(o.L + b.L) / 2 - 7 - b.v * 0.25 && g < (o.L + b.L) / 2 + 4) room = false;   // a car beside the gap in our lane
-      }
-      const need = (b.v + oncV) * 5.5 + 40;   // the oncoming car closes at both speeds: about five seconds of road
-      if (b.wantLat > 0) {
-        if (ahead < 30 + b.v * 1.6 && aheadV < vt - 2) {
-          if (onc > need) b.wantLat = -LN; else vt = Math.min(vt, aheadV + Math.max(0, ahead - 10) * 0.35);
-        }
-      } else {
-        if (onc < need * 0.55 || (ahead < 25 + b.v && onc < need)) { if (room) b.wantLat = LN; else vt = Math.min(vt, b.v * 0.6); }   // someone coming: back in, braking to drop behind if need be
-        else if (room && Math.random() < dt * 1.5) b.wantLat = LN;
-        if (ahead < 12 + b.v * 0.6) vt = Math.min(vt, aheadV);
-      }
-      // the inside of the bend when the road is clear
-      const kk = P.K[C._idx(b.d + 14)], line = clamp(-Math.sign(kk) * Math.min(1.1, Math.abs(kk) * 200), -1.1, 1.1);
-      let target = b.wantLat + (Math.abs(b.wantLat - LN) < 0.1 ? Math.min(0, line) : 0);
-      // the other racers: do not drive through each other
-      for (const o of this.cars) if (o !== b && Math.abs(o.d - b.d) < 7 && Math.abs(o.lat - target) < 2) { if (o.d > b.d) { target = o.lat > 0 ? -LN : LN; vt = Math.min(vt, o.v + 0.5); } }
-      // the player
-      { const pd = here - b.d, pl = C.loc.lat; if (pd > 0 && pd < 9 && Math.abs(pl - target) < 2) { if (onc > 120 || pl < 0) target = pl > 0 ? -LN : LN; else vt = Math.min(vt, veh.speed); }
-        if (Math.abs(pd) < 6 && Math.abs(pl - target) < 2.4) target = b.lat > pl ? Math.max(target, pl + 2.4) : Math.min(target, pl - 2.4); }   // side by side: no leaning on you
-      // last check before steering: the oncoming lane only when it is clear; caught out there, he swerves back in and
-      // brakes to tuck in behind whoever is in the way, rather than meeting the oncoming car
-      let latRate = 3.2;
-      if (target < LN * 0.3 && onc < need * 0.6) { target = LN; if (b.lat < LN * 0.5) { latRate = 5.5; if (!room) vt = Math.min(vt, b.v * 0.8); } }
-      // and by where the car really is (after a swerve or a knock): never into the back of a car, never head-on
-      for (const o of traffic) { const g = (o.d - b.d) - (o.L + b.L) / 2; if (g < -1 || Math.abs(o.dir * LN - b.lat) > 1.9) continue;
-        if (o.dir > 0 && g < 8 + b.v * 0.5) vt = Math.min(vt, (o.crashed ? 0 : o.v) * (g < 3 ? 0.8 : 1));
-        else if (o.dir < 0 && g < (b.v + o.v) * 1.3 + 12) { target = LN; latRate = 6; } }
-      const acc = clamp(vt - b.v, -dec * 1.15 * dt, b.a0 * (0.85 + 0.2 * sk) * Math.max(0.06, 1 - (b.v / b.vmax) ** 2.2) * dt);
-      b.brake = acc < -2 * dt; b.v = Math.max(0, b.v + acc); b.d += b.v * dt;
-      const lv0 = b.lat; b.lat += clamp(target - b.lat, -latRate * dt, latRate * dt) + b.kick * dt; b.kick *= Math.max(0, 1 - dt * 2.5); b.lat = clamp(b.lat, -C.hw + 1, C.hw - 1); b.latV = (b.lat - lv0) / Math.max(dt, 1e-4);
+      const him = b.d - this.d0; if (!b.brain) b.brain = new RacerBrain({ skill: b.info.skill, vmax: b.vmax, a0: b.a0, k: b.k });
+      if (this.time < b.launch) { this._place(b, dt); continue; }
+      if (b.spin > 0) b.spin -= dt;   // knocked sideways: he scrubs off speed and gathers himself
+      const ag = this._ag || (this._ag = []); ag.length = 0;
+      for (const o of traffic) { const g = o.d - b.d; if (g > -40 && g < 420) ag.push({ d: o.d, lat: o.crashed ? (o.lat ?? o.dir * LN) : o.dir * LN, v: o.crashed ? 0 : o.v * o.dir, L: o.L, W: o.W, lv: 0 }); }
+      for (const o of this.cars) if (o !== b && Math.abs(o.d - b.d) < 80) ag.push({ d: o.d, lat: o.lat, v: o.out ? 0 : o.v, L: o.L, W: o.W, lv: o.latV || 0, racer: !o.out });
+      if (Math.abs(here - b.d) < 80) ag.push({ d: here, lat: C.loc.lat, v: Math.max(0, veh.speed * Math.cos(veh.psi - P.heading(C.loc.i))), L: veh.L, W: veh.W, lv: clamp((C.loc.lat - (this._pl ?? C.loc.lat)) / Math.max(dt, 1e-3), -4, 4), racer: true });
+      const road = this._road || (this._road = { K: (d) => P.K[C._idx(d)], hw: C.hw, home: LN * 0.55, oncoming: true, grip: 1 }); road.hw = C.hw; road.grip = C.npcG ?? 1;
+      const lv0 = b.lat;
+      b.brain.drive(b, dt, road, ag, (1 + clamp((me - him) / 400, -0.02, 0.05)) * (b.spin > 0 ? 0.75 : 1)); b.brake = b.brain.brake;
+      if (b.kick) { b.brain.bump(b.kick); b.kick = 0; } b.latV = (b.lat - lv0) / Math.max(dt, 1e-4);
       // traffic: a car going the same way is a hard bump (speed lost, knocked aside); a head-on with oncoming
       // traffic wrecks both and ends his race
       for (const o of traffic) if (Math.abs(o.d - b.d) < (o.L + b.L) / 2 && Math.abs(o.dir * LN - b.lat) < 1.6) {
@@ -147,6 +111,11 @@ export class StreetSprint {
         if (big > 11) { b.out = true; this.msgs.push({ title: `${b.info.name} WRECKED`, sub: 'Out of the race', kind: 'good' }); } } }
       if (him >= this.len) { b.done = true; b.t = this.time; this.finished.push(b.info.name); }
     }
+    this._pl = C.loc.lat;
+    // two rivals touching: doors bang, they part, and the one behind loses the place
+    for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) { const a = this.cars[i], b = this.cars[j]; if (a.out || b.out) continue;
+      const need = (a.W + b.W) / 2, dl = a.lat - b.lat, dd = a.d - b.d; if (Math.abs(dd) > (a.L + b.L) / 2 || Math.abs(dl) > need) continue;
+      const push = Math.min(2.5 * dt, (need - Math.abs(dl)) / 2) * (dl >= 0 ? 1 : -1); a.lat += push; b.lat -= push; const back = dd > 0 ? b : a, front = dd > 0 ? a : b; back.v = Math.min(back.v, Math.max(0, front.v - 1.5)); }
     // positions
     const ahead = this.cars.filter((b) => b.done || b.d - this.d0 > me).length; this.pos = ahead + 1;
     if (this.cars.every((b) => b.done || b.out) && this.cars.some((b) => b.done) && me < this.len) {   // everyone else is home: a little while to limp in, then it is over
@@ -200,8 +169,8 @@ export class HighwayBattle {
         if (this.weaveT <= 0) this.weaveT = 2 + Math.random() * 4;
       }
     }
-    vt = Math.min(vt, me.g < 6 ? me.lv * clamp(me.g / 6, 0, 1) : me.lv + Math.sqrt(2 * 8 * (me.g - 6)));
-    const top = clamp(1 - c.vs / (this.vcap * 1.05), 0.12, 1), acc = clamp((vt - c.vs) * 1.6, -11, 8.2 * top * this.r.skill);
+    vt = Math.min(vt, me.g < 6 ? me.lv * clamp(me.g / 6, 0, 1) : me.lv + Math.sqrt(2 * 8 * (T.G ?? 1) * (me.g - 6)));
+    const top = clamp(1 - c.vs / (this.vcap * 1.05), 0.12, 1), acc = clamp((vt - c.vs) * 1.6, -11 * (T.G ?? 1), 8.2 * top * this.r.skill * (T.G ?? 1));
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.5 ? 1 : 0; c.s += c.vs * dt * PACE;
     const x0 = c.x;
     if (c.lc > 0) { c.lc -= dt; const k = clamp(1 - c.lc / c.lcDur, 0, 1), e = k * k * (3 - 2 * k); c.x = LANES[c.lane] + (LANES[c.toLane] - LANES[c.lane]) * e; if (c.lc <= 0) { c.lane = c.toLane; c.x = LANES[c.lane]; c.ind = 0; } }
@@ -254,7 +223,7 @@ export class Drag {
   _drive(c, dt) {
     const R = this.rv;
     if (this.phase === 'run' || this.phase === 'end') {
-      R.t += dt; if (R.t > R.rt) { const a = R.a0 * Math.max(0.05, 1 - Math.pow(R.v / R.V, 1.7)) * (R.d < DRAG_M ? 1 : -0.6); R.v = Math.max(0, R.v + a * dt); R.d += R.v * dt; }
+      R.t += dt; if (R.t > R.rt) { const a = R.a0 * (0.35 + 0.65 * (this.T.G ?? 1)) * Math.max(0.05, 1 - Math.pow(R.v / R.V, 1.7)) * (R.d < DRAG_M ? 1 : -0.6); R.v = Math.max(0, R.v + a * dt); R.d += R.v * dt; }
       if (R.d >= DRAG_M && this.rET === null) this.rET = R.t;
     }
     c.vs = R.v; c.s = this.s0 + R.d * PACE; c.x = LANES[0]; c.vx = 0; c.psi = 0; c.r = 0; c.brake = R.d > DRAG_M ? 1 : 0;

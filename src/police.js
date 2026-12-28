@@ -282,7 +282,7 @@ export class Police {
     const pg = player.s - player.L / 2 - (c.s + c.L / 2); if (pg > -2 && pg < gap && Math.abs(player.x - c.x) < (player.footW + c.W) / 2 + 0.1) { gap = pg; lead = player.v; }
     gap /= PACE; const safe = 2.5 + c.vs * 0.14;
     if (lead !== null && gap < safe * 2) vt = Math.min(vt, gap < safe ? lead * Math.max(0, gap / safe) : lead + 2);
-    const acc = clamp((vt - c.vs) * 4, -12, c.vs < 40 ? 8 : 5);
+    const acc = clamp((vt - c.vs) * 4, -12 * (traffic?.G ?? 1), (c.vs < 40 ? 8 : 5) * (traffic?.G ?? 1));
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -2 ? 1 : 0; c.s += c.vs * dt * PACE;
     // follow the road's centre line exactly, easing only the lane offset (so they never cut across the grass)
     const x0 = c.x;
@@ -341,7 +341,7 @@ export class Police {
     if (lead !== null && gap < safe * 2) vt = Math.min(vt, gap < safe ? lead * Math.max(0, gap / safe) : lead + 2);
     // closing too fast for the gap: brake now
     if (lead !== null && c.vs > lead && (c.vs - lead) ** 2 / (2 * Math.max(0.5, gap - safe * 0.6)) > 3.5) vt = Math.min(vt, lead - 2);
-    const acc = clamp((vt - c.vs) * 4, gap < 8 ? -14 : -11, c.vs < 50 ? 9 : c.vs < 75 ? 6 : 3.5);
+    const acc = clamp((vt - c.vs) * 4, (gap < 8 ? -14 : -11) * (traffic?.G ?? 1), (c.vs < 50 ? 9 : c.vs < 75 ? 6 : 3.5) * (traffic?.G ?? 1));
     c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -2 ? 1 : 0; c.s += c.vs * dt * PACE;
     // sideways: move over only when the target lane is clear next to us
     const x0 = c.x, dir = Math.sign(tx - c.x);

@@ -3,7 +3,7 @@
 import { CARS } from './specs.js';
 
 // what each car costs. You start with one of the three starters (picked free); the fast cars are a long climb.
-export const PRICES = { golfo: 2500, drei: 3500, d250: 2000, gti: 9000, drei330: 14000, s4: 19000, c32: 26000, e46: 34000,
+export const PRICES = { golfo: 4500, drei: 5500, d250: 4000, gti: 10000, drei330: 14000, s4: 19000, c32: 26000, e46: 34000,
   r6: 38000, m3: 45000, rs6: 70000, m5b: 85000, kay: 90000, xm: 100000, dakar: 110000, g4: 120000, maybach: 150000, gt3: 160000, gtb: 180000,
   v10: 220000, v12: 350000, w16: 1500000 };
 export const STARTERS = ['golfo', 'drei', 'd250'];

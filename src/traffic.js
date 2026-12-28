@@ -10,6 +10,7 @@ function everyday() { let r = Math.random() * EVERY_SUM; for (const [k, w] of EV
 // fast cars in the left lane: mostly sporty saloons and estates, now and then a tuned or blacked-out one (no supercars)
 const FAST = ['m3', 'm3', 'rs6', 'rs6', 'maybach', 'r6', 'm5b', 'kay', 'xm', 'g4', 'gtb'];
 import { sat, resolve } from './physics.js';
+import { npcGrip } from './racer.js';
 
 const KMH = 1 / 3.6;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -123,7 +124,7 @@ export class Traffic {
     this.spawnT -= dt;
     if (civil < target && this.spawnT <= 0) { this._spawn(player, active); this.spawnT = 0.05; }
     if (this.oncoming.length < 12 * this.density) this._spawnOncoming(player);
-    const wetSlow = 1 - 0.14 * sky.wet - 0.2 * sky.snowCover;
+    const G = this.G = npcGrip(sky), wetSlow = 1 - 0.14 * sky.wet - 0.2 * sky.snowCover;
     const police = this.cars.filter((c) => c.police && !c.crashed);
 
     // country roads: a few cars each way on the road the player is on (and the Landstraße)
@@ -148,10 +149,10 @@ export class Traffic {
       const lim = world.limitAt(c.s);
       let vt = (lim ? Math.min(c.vd, (lim + 6) * KMH * (c.kind === 'truck' ? 0.7 : 1)) : c.vd) * wetSlow;
       vt = Math.max(vt, lead === 0 ? 0 : 50 * KMH);
-      const safe = (this.density > 0.8 ? 4 + c.vs * 0.62 : 6 + c.vs * 0.9) * PACE;   // dense traffic runs on short gaps
+      const safe = (this.density > 0.8 ? 4 + c.vs * 0.62 : 6 + c.vs * 0.9) * PACE * (2 - G);   // dense traffic runs on short gaps
       if (lead !== null && gap < safe * 1.6) vt = Math.min(vt, gap < safe ? lead * Math.max(0, gap / safe) : lead);
       if (lead === 0 && gap < 12 * PACE) vt = 0;
-      const acc = clamp((vt - c.vs) * 1.2, gap < 8 ? -9 : -6, c.kind === 'truck' ? 0.6 : 2.2);
+      const acc = clamp((vt - c.vs) * 1.2, (gap < 8 ? -9 : -6) * G, c.kind === 'truck' ? 0.6 : 2.2 * G);
       c.vs = Math.max(0, c.vs + acc * dt); c.brake = acc < -1.2 ? 1 : 0;
       c.s += c.vs * dt * PACE;
 
@@ -238,7 +239,7 @@ export class Traffic {
   _landDrive(c, dt, player, active) {
     let r = c.land;
     const look = c.s + c.dir * 35, k = r.has(look) ? Math.abs(r.curv(look)) : 0;
-    const vCurve = k > 2e-4 ? Math.sqrt(3.2 / (k * PACE)) : 99;
+    const vCurve = k > 2e-4 ? Math.sqrt(3.2 * (this.G ?? 1) / (k * PACE)) : 99;
     let vt = Math.min(c.vd, vCurve, (r.limitAt(c.s) || 100) / 3.6 + 1);
     let gap = 1e9, lead = null; const lx = (s) => r.xAt(s) + c.dir * this._laneOff(r);
     for (const o of this.cars) { if (o === c || !o.land || o.land !== r || o.dir !== c.dir) continue; const g = (o.s - c.s) * c.dir - (o.L + c.L) / 2; if (g > -2 && g < gap) { gap = g; lead = o.crashed ? 0 : o.speed; } }
@@ -246,7 +247,7 @@ export class Traffic {
     if (active && Math.abs(player.x - lx(player.s)) < 4.6) { const g = (player.s - c.s) * c.dir - (player.L + c.L) / 2; if (g > -2 && g < gap) { gap = g; lead = Math.max(0, player.v * c.dir); } }
     const safe = (5 + c.speed * 0.8) * PACE;
     if (lead !== null && gap < safe * 1.6) vt = Math.min(vt, gap < safe ? lead * Math.max(0, gap / safe) : lead);
-    const acc = clamp((vt - c.speed) * 1.1, gap < 8 ? -9 : -5, c.kind === 'tractor' ? 0.5 : 2);
+    const acc = clamp((vt - c.speed) * 1.1, (gap < 8 ? -9 : -5) * (this.G ?? 1), c.kind === 'tractor' ? 0.5 : 2);
     c.speed = Math.max(0, c.speed + acc * dt); c.brake = acc < -1.2 ? 1 : 0;
     c.s += c.dir * c.speed * dt * PACE;
     if (!r.has(c.s)) { if (r.joins && r.joins.has(c.s)) c.land = r = r.joins; else { c.gone = true; return; } }

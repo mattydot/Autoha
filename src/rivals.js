@@ -2,6 +2,7 @@
 // sponsors who pay a bonus when a run meets their goal, and a weekly board per career event.
 // All names are fictional. The boards are local: the other names are AI rivals, not other players.
 import { sat, resolve } from './physics.js';
+import { RacerBrain } from './racer.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const DUEL_M = 3000;
@@ -33,18 +34,16 @@ export class Duel {
       if (this.count <= 0) this.msgs.push({ title: 'GO!', sub: `${this.boss.name} · first to 3 km`, kind: 'good', beep: true }); }
     else {
       this.time += dt;
-      // corner speed from the bends ahead, a little rubber band so it stays a race
-      let k = 0; for (let q = 0; q <= 90; q += 6) k = Math.max(k, Math.abs(P.K[C._idx(b.d + q)]));
-      let vt = Math.min(this.vmax, Math.sqrt(19 * this.boss.skill / Math.max(k, 1e-4)));
-      vt *= 1 + clamp((me - him) / 150, -0.12, 0.1);
-      b.v += clamp(vt - b.v, -11 * dt, this.acc * this.boss.skill * dt); b.d += b.v * dt;
-      // the inside of the bend, but out of the player's way when he is alongside
-      const kk = P.K[C._idx(b.d + 12)], want = clamp(-Math.sign(kk) * Math.min(1.6, Math.abs(kk) * 260), -1.8, 1.8);
-      b.lat += (want - b.lat) * Math.min(1, dt * 1.2);
+      // the same driver AI as the street racers (racer.js), with a little catching up so it stays a race
+      if (!b.brain) b.brain = new RacerBrain({ skill: this.boss.skill, vmax: this.vmax, a0: this.acc, temper: this.boss.temper || 'attacker' });
+      const LN = C.hw > 5 ? 2.9 : 1.85, ag = [];
+      for (const o of C.cars || []) { const g = o.d - b.d; if (g > -40 && g < 420) ag.push({ d: o.d, lat: o.dir * LN, v: o.crashed ? 0 : o.v * o.dir, L: o.L, W: o.W, lv: 0 }); }
+      const pl = C.loc.lat; if (Math.abs(me - him) < 80) ag.push({ d: C.loc.along, lat: pl, v: Math.max(0, veh.speed * Math.cos(veh.psi - P.heading(C.loc.i))), L: veh.L, W: veh.W, lv: clamp((pl - (this._pl ?? pl)) / Math.max(dt, 1e-3), -4, 4), racer: true }); this._pl = pl;
+      const l0 = b.lat; b.brain.drive(b, dt, { K: (d) => P.K[C._idx(d)], hw: C.hw, home: LN * 0.55, oncoming: true, grip: C.npcG ?? 1 }, ag, 1 + clamp((me - him) / 300, -0.05, 0.06)); b.brake = b.brain.brake; b.latV = (b.lat - l0) / Math.max(dt, 1e-4);
     }
     const p = C._pt(b.d, b.lat), m = b.mesh, px = p.x, ps = p.s;
     if (dt > 0) { b.vx = (px - b.x) / dt; b.vs = (ps - b.s) / dt; }
-    b.x = px; b.s = ps; b.psi = p.head; m.position.set(p.x, p.y, p.z); m.rotation.y = -p.head;
+    b.x = px; b.s = ps; b.psi = p.head + Math.atan2(b.latV || 0, Math.max(b.v, 4)); m.position.set(p.x, p.y, p.z); m.rotation.y = -b.psi; if (m.userData.tail) m.userData.tail.emissiveIntensity = b.brake ? 6 : 1.2;
     const u = m.userData; if (u.wheels) for (const w of u.wheels) w.rotation.z -= b.v * dt / (u.wheelR || 0.33);
     if (Math.abs(b.x - veh.x) < 6 && Math.abs(b.s - veh.s) < 6) { const hit = sat(veh, b); if (hit) { resolve(veh, b, hit, 0.15, 0.3); b.v *= 0.9; } }
     if (me >= DUEL_M || him >= DUEL_M) {

@@ -62,6 +62,7 @@ export class Country {
     this.gen = { x: 0, s: 0, th: 0, h: 0, d: 0, k: 0, thG: 0, queue: [], vName: 0, grade: 0 };
     this.loc = { i: 0 }; this.built = 0; this.village_i = (this.R() * VILLAGES.length) | 0;
     this.bucket = new Map(); this._farC = new Map(); this.gLo = 0;
+    this.stale = new Set();
     this._plan(this.touge ? 'mountain' : 'fields', 300);
     this._extend(1400);
   }
@@ -110,7 +111,7 @@ export class Country {
     const sinceMtn = this.gen.d - (this.gen.lastMtn ?? -1e9);
     let b = sinceMtn > 3500 && prev !== 'mountain' && R() < 0.75 ? 'mountain' : opts[(R() * opts.length) | 0];
     if (b === 'mountain') this.gen.lastMtn = this.gen.d;
-    this.gen.biome = b; this.gen.thG = clamp(this.gen.thG + (R() - 0.5) * 0.8, -0.8, 0.8);
+    this.gen.biome = b; this.gen.thG = clamp(this.gen.thG + (R() - 0.5) * 0.7, -0.5, 0.5); if (b === 'mountain') this.gen.thG = 0;   // switchbacks swing 75 degrees each way: only round straight on do they stay clear of themselves
     this._plan(b, b === 'village' ? 400 : 900 + R() * 900);
   }
   // walk the plan, one point every STEP metres
@@ -122,7 +123,9 @@ export class Country {
       let k = lerp(c.k0, c.k1, f);
       if (c.turnTo !== undefined) { const left = c.turnTo - G.th, l2 = left - Math.round(left / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(l2) < STEP / c.r) { G.th = c.turnTo; k = 0; G.t = c.len; } }
       G.k += (k - G.k) * (c.hairpin ? 0.7 : 0.35);                      // a little easement everywhere
-      G.th += G.k * STEP;
+      // the heading never passes 80 degrees either way: the road always makes ground forwards, so it cannot cross itself
+      if (G.k * G.th > 0 && Math.abs(G.th) > 1.05 && c.turnTo === undefined) G.k *= clamp((1.35 - Math.abs(G.th)) / 0.3, 0, 1);
+      G.th = clamp(G.th + G.k * STEP, -1.4, 1.4);
       G.x += Math.sin(G.th) * STEP; G.s += Math.cos(G.th) * STEP; G.d += STEP;
       // height: ease towards the section's grade, never steeper than 10 %
       const gt = clamp(c.grade ?? 0, -0.1, 0.1) * (G.h > 700 ? (c.grade > 0 ? 0.3 : 1.3) : G.h < -50 ? (c.grade < 0 ? 0.3 : 1.3) : 1);
@@ -135,7 +138,8 @@ export class Country {
     }
     if (pts.length) {
       const n0 = P.n; P.add(pts);
-      for (let i = n0; i < P.n; i += 3) { const key = Math.floor(P.X[i] / 60) + ',' + Math.floor(P.S[i] / 60); let l = this.bucket.get(key); if (!l) this.bucket.set(key, (l = [])); l.push(i); }
+      for (let i = n0; i < P.n; i += 3) { const key = Math.floor(P.X[i] / 60) + ',' + Math.floor(P.S[i] / 60); let l = this.bucket.get(key); if (!l) this.bucket.set(key, (l = [])); l.push(i);
+        for (const a of [-240, -80, 80, 240]) for (const b of [-240, -80, 80, 240]) { const tk = Math.floor((P.X[i] + a) / 160) + ',' + Math.floor((P.S[i] + b) / 160); if (this.tiles.has(tk)) this.stale.add(tk); } }
     }
   }
   _near(x, s, r) { const out = [], R = Math.ceil(r / 60), cx = Math.floor(x / 60), cs = Math.floor(s / 60); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const l = this.bucket.get((cx + a) + ',' + (cs + b)); if (l) for (const i of l) out.push(i); } return out; }
@@ -149,20 +153,27 @@ export class Country {
    *  Only the road from gLo on counts (the stretch around the car and ahead): road left far behind can
    *  pass close by at a very different height, and must not lift or sink the ground here. */
   groundAt(x, s) {
-    const P = this.path, lo = this.gLo; let ws = 0, hs = 0, dmin = 1e9, hn = 0, bi = 0, cut = 1e9;
+    const P = this.path, lo = this.gLo; let ws = 0, hs = 0, dmin = 1e9, hn = 0, bi = 0, cut = 1e9; const near = this._nl || (this._nl = []); near.length = 0;
     // the weights fade out towards the edge of the search radius, so nothing jumps where a road point drops out of it
-    for (const i of this._near(x, s, 240)) { if (i < lo) continue; const d = Math.hypot(P.X[i] - x, P.S[i] - s); if (d > 240) continue; const w = clamp((240 - d) / 90, 0, 1) / (d * d + 100); ws += w; hs += w * P.H[i]; if (d < dmin) { dmin = d; hn = P.H[i]; bi = i; }
-      // the road is cut into the hillside: within 10 m of any road the ground stays below it, then a gentle
-      // bank (about 22°, so you can see across the inside of a bend) out to 40 m, and a steep mountainside beyond
-      cut = Math.min(cut, P.H[i] - 0.6 + clamp(d - 10, 0, 30) * 0.4 + Math.max(0, d - 40) * 1.2); }
+    for (const i of this._near(x, s, 240)) { if (i < lo) continue; const d = Math.hypot(P.X[i] - x, P.S[i] - s); if (d > 240) continue; if (d < 60) near.push(i); const w = clamp((240 - d) / 90, 0, 1) / (d * d + 100); ws += w; hs += w * P.H[i]; if (d < dmin) { dmin = d; hn = P.H[i]; bi = i; }
+    }
+    // the road is cut into the hillside: within 12 m of any road the ground stays below it, then a gentle bank
+    // (about 22 degrees, so you can see across the inside of a bend) out to 40 m, and a steep mountainside beyond.
+    // Distances and heights come from the road's own line between points, so a slope leaves no steps in the grass
+    let best = 1e9;
+    for (const i0 of near) for (let i = Math.max(lo, i0 - 2); i <= Math.min(P.n - 2, i0 + 1); i++) {
+      const ax = P.X[i], as = P.S[i], vx = P.X[i + 1] - ax, vs = P.S[i + 1] - as, t = clamp(((x - ax) * vx + (s - as) * vs) / (vx * vx + vs * vs || 1), 0, 1);
+      const d = Math.hypot(ax + vx * t - x, as + vs * t - s), rh = lerp(P.H[i], P.H[i + 1], t);
+      if (d < best) { best = d; dmin = Math.min(dmin, d); hn = rh; bi = i; }
+      cut = Math.min(cut, rh - 0.95 + clamp(d - 12, 0, 28) * 0.4 + Math.max(0, d - 40) * 1.2); }
     if (dmin > 1e8) { const f = this._far(x, s); dmin = f.d; hn = P.H[f.i]; bi = f.i; }
     const w0 = 0.15 / (240 * 240); hs += w0 * hn; ws += w0;
     const base = hs / ws, biome = this.B[bi] || 'fields';
     const amp = biome === 'mountain' ? 70 : biome === 'hills' ? 16 : biome === 'forest' ? 10 : 5;
     const n = Math.sin(x / 170 + 1.1) * Math.sin(s / 210 + 0.3) + 0.6 * Math.sin(x / 73 - s / 91) + 0.3 * Math.sin(x / 31 + s / 37);
     let h = base + amp * n * clamp((dmin - 20) / 160, 0, 1) + (biome === 'mountain' ? 40 * clamp((dmin - 60) / 300, 0, 1) : 0);
-    if (this.VIL[bi]) return { h: lerp(hn - 0.15, h, clamp((dmin - (this.VIL[bi] === 3 ? 50 : 34)) / 16, 0, 1)), dmin, biome, i: bi };   // villages sit on level ground at the road's height
-    if (dmin < 26) h = lerp(hn - 0.5, h, clamp((dmin - 9) / 17, 0, 1));
+    if (this.VIL[bi]) return { h: lerp(hn - 0.35, h, clamp((dmin - (this.VIL[bi] === 3 ? 50 : 34)) / 16, 0, 1)), dmin, biome, i: bi };   // villages sit on level ground at the road's height
+    if (dmin < 26) h = lerp(hn - 0.95, h, clamp((dmin - 12) / 14, 0, 1));
     h = Math.min(h, cut);
     return { h, dmin, biome, i: bi };
   }
@@ -172,7 +183,7 @@ export class Country {
   _chunk(a, b) {
     const P = this.path, g = new THREE.Group(), M = this.mat, R = this.R;
     const gnd = (i, lat) => { const x = P.X[i] + P.TS[i] * lat, s = P.S[i] - P.TX[i] * lat; return this.groundAt(x, s).h; };
-    const roadG = P.strip(a, b, (i) => -HW, () => HW, { vScale: 18, skip: (i) => this.SOLID[i] }), roadS = P.strip(a, b, () => -HW, () => HW, { vScale: 18, skip: (i) => !this.SOLID[i] });
+    const roadG = P.strip(a, b, (i) => -HW, () => HW, { vScale: 18, skip: (i) => this.SOLID[i] }), roadS = P.strip(a, b, () => -HW, () => HW, { vScale: 18, skip: (i) => !(this.SOLID[i] || this.SOLID[i - 1] || this.SOLID[i + 1]) });   // the solid strip reaches one point into the dashed one, or the piece between them is a hole in the road
     for (const [geo, m] of [[roadG, M.road], [roadS, M.roadSolid]]) { const me = new THREE.Mesh(geo, m); me.receiveShadow = true; g.add(me); }
     // on the inside of a hairpin a wide strip would reach past the bend's centre and fold over itself (a zigzag
     // edge): offsets on the inside are kept within 70 % of the local radius
@@ -325,7 +336,7 @@ export class Country {
     const P = this.path, i = this.loc.i, px = P.X[i], ps = P.S[i];
     this.gLo = Math.max(this.gLo, i - 300);      // road more than ~1.2 km behind no longer shapes the ground
     // keep the road generated well ahead in a straight line (switchbacks fold a lot of road into little distance)
-    let guard = 0; while (Math.hypot(P.X[P.n - 1] - px, P.S[P.n - 1] - ps) < 1300 && guard++ < 50) this._extend(this.gen.d + 400);
+    let guard = 0; while (Math.hypot(P.X[P.n - 1] - px, P.S[P.n - 1] - ps) < 1500 && guard++ < 50) this._extend(this.gen.d + 400);
     // road chunks up to ~1 km of road ahead, dropped ~400 m behind
     let budget = all ? 99 : 1;
     while (budget-- > 0 && this.built < P.n - 2 && P.D[this.built] < P.D[i] + 1100) { const b = Math.min(P.n - 2, this.built + 60); this.chunks.push(this._chunk(this.built, b)); this.built = b; }
@@ -334,6 +345,9 @@ export class Country {
     const T = 160, cx = Math.floor(px / T), cs = Math.floor(ps / T), RAD = 5; let made = all ? 999 : 2;
     for (let r = 0; r <= RAD && made > 0; r++) for (let a = -r; a <= r && made > 0; a++) for (let b = -r; b <= r && made > 0; b++) {
       if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const key = (cx + a) + ',' + (cs + b); if (this.tiles.has(key)) continue; this.tiles.set(key, this._tile(cx + a, cs + b)); made--; }
+    // tiles laid before the road came near them: rebuilt to its shape, nearest to the car first
+    if (this.stale.size) { const dist = (k) => { const [a, b] = k.split(',').map(Number); return Math.max(Math.abs(a - cx), Math.abs(b - cs)); }, list = [...this.stale].sort((a, b) => dist(a) - dist(b));
+      for (const key of all ? list : list.slice(0, 2)) { this.stale.delete(key); const old = this.tiles.get(key); if (!old) continue; const [a, b] = key.split(',').map(Number); this.tiles.set(key, this._tile(a, b)); this.group.remove(old); old.geometry.dispose(); } }
     for (const [key, m] of this.tiles) { const [a, b] = key.split(',').map(Number); if (Math.abs(a - cx) > RAD + 1 || Math.abs(b - cs) > RAD + 1) { this.group.remove(m); m.geometry.dispose(); this.tiles.delete(key); } }
   }
   update(dt, veh) {
@@ -356,7 +370,7 @@ export class Country {
   _get(kind) { const p = this.pool[kind] || (this.pool[kind] = []); const m = p.pop() || this.factory.create(kind); m.visible = true; this.group.add(m); m.rotation.order = 'YXZ'; return m; }
   _release(c) { this.group.remove(c.mesh); (this.pool[c.kind] || (this.pool[c.kind] = [])).push(c.mesh); }
   _traffic(dt, veh) {
-    const P = this.path, R = this.R, here = this.loc.along;
+    const P = this.path, R = this.R, here = this.loc.along, G = this.npcG ?? 1;   // G: what the weather leaves of the grip
     this.spawnT = (this.spawnT || 0) - dt;
     if (this.spawnT <= 0 && this.cars.length < (this.wide ? 6 : 10)) {
       this.spawnT = this.wide ? 1.4 : 0.8; const dir = R() < (this.wide ? 0.25 : 0.6) ? -1 : 1, d = here + (dir < 0 ? 500 + R() * 400 : 250 + R() * 300);
@@ -370,12 +384,12 @@ export class Country {
     for (const c of this.cars) {
       if (!c.crashed) {
         // speed: the bend ahead, the limit, whoever is in front in the same lane, the player
-        const ia = this._idx(c.d + c.dir * 40), k = Math.abs(P.K[ia]) + 1e-5, vCurve = Math.sqrt(3.4 / k), lim = (this.LIM[ia] || 100) / KMH + 1.5;
+        const ia = this._idx(c.d + c.dir * 40), k = Math.abs(P.K[ia]) + 1e-5, vCurve = Math.sqrt(3.4 * G / k), lim = ((this.LIM[ia] || 100) / KMH + 1.5) * (0.62 + 0.38 * G);
         let vt = Math.min(c.vd, vCurve, lim), gap = 1e9, lead = 0;
         for (const o of this.cars) if (o !== c && o.dir === c.dir) { const g = (o.d - c.d) * c.dir - (o.L + c.L) / 2; if (g > -2 && g < gap) { gap = g; lead = o.crashed ? 0 : o.v; } }
         const pg = (here - c.d) * c.dir - (veh.L + c.L) / 2; if (pg > -2 && pg < gap && Math.abs(this.loc.lat - c.dir * LANE) < 2.6) { gap = pg; lead = Math.max(0, veh.speed * Math.cos(veh.psi - P.heading(this.loc.i)) * c.dir); }
-        const safe = 6 + c.v * 0.9; if (gap < safe * 1.6) vt = Math.min(vt, gap < safe ? lead * clamp(gap / safe, 0, 1) : lead);
-        const acc = clamp((vt - c.v) * 1.1, -8, c.kind === 'tractor' ? 0.6 : 2); c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -1.2;
+        const safe = 6 + c.v * 0.9 / G; if (gap < safe * 1.6) vt = Math.min(vt, gap < safe ? lead * clamp(gap / safe, 0, 1) : lead);
+        const acc = clamp((vt - c.v) * 1.1, -8 * G, c.kind === 'tractor' ? 0.6 : 2 * G); c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -1.2;
         c.d += c.dir * c.v * dt;
         const i = this._idx(c.d), j = Math.min(P.n - 1, i + 1), t = clamp((c.d - P.D[i]) / Math.max(1e-3, P.D[j] - P.D[i]), 0, 1), lat = c.dir * LANE;
         const tx = lerp(P.TX[i], P.TX[j], t), ts = lerp(P.TS[i], P.TS[j], t), x = lerp(P.X[i], P.X[j], t) + ts * lat, s = lerp(P.S[i], P.S[j], t) - tx * lat;
@@ -383,7 +397,7 @@ export class Country {
         c.h = lerp(P.H[i], P.H[j], t) + lat * P.SL[i];
         c.mesh.rotation.x = Math.atan2(P.H[Math.min(P.n - 1, i + 2)] - P.H[Math.max(0, i - 2)], P.D[Math.min(P.n - 1, i + 2)] - P.D[Math.max(0, i - 2)] || 1) * c.dir;
       } else {
-        const sp = Math.hypot(c.vx, c.vs); if (sp > 0.05) { const dd = Math.min(sp, 7 * dt); c.vx -= c.vx / sp * dd; c.vs -= c.vs / sp * dd; } else { c.vx = c.vs = 0; }
+        const sp = Math.hypot(c.vx, c.vs); if (sp > 0.05) { const dd = Math.min(sp, 7 * G * dt); c.vx -= c.vx / sp * dd; c.vs -= c.vs / sp * dd; } else { c.vx = c.vs = 0; }
         c.r *= Math.exp(-dt * 2); c.psi += c.r * dt; c.x += c.vx * dt; c.s += c.vs * dt; P.locate(c.x, c.s, c.i ?? -1, q); c.i = q.i; c.h = P.H[q.i] + clamp(q.lat * q.sl, -3, 3); c.d = q.along;
       }
       const m = c.mesh, u = m.userData; m.position.set(c.x, c.h, -c.s); m.rotation.y = -c.psi;

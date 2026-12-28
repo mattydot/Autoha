@@ -1,6 +1,7 @@
 import { setNight, FAR } from './village.js';
 import * as THREE from 'three';
 import { pickStarter, starterOn } from './starter.js';
+import { npcGrip } from './racer.js';
 import { AtmosShader, updateAtmos, setShadows, followShadow, castShadows, addWetStreaks, setWet } from './gfx.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -430,7 +431,7 @@ function startRun() {
     setCar(d.car, true); sky.setTimeMode(d.time); sky.setWeatherMode(d.weather); sky.setWeather(d.weather, true); traffic.density = +d.traffic;
     settings.dailyStreak = settings.daily?.day === y ? (settings.dailyStreak || 0) + 1 : 1; settings.daily = { day: d.day, score: 0 }; save();
   }
-  veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : variant === 'drag' ? 0 : variant === 'battle' ? 120 : 100) / KMH); carryDamage();
+  veh.reset(variant === 'truck' ? LANES[2] : LANES[1], 0, (variant === 'truck' ? 70 : variant === 'drag' ? 0 : variant === 'battle' ? 120 : 100) / KMH);
   Object.assign(run, { temp: 90, hot: false, tyreWarn: false, dailyT: 0, daily: variant === 'daily', score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, statT: 0, statKm: 0, statLand: 0, draft: 0, draftPts: 0, events: 0, kind: '', cupRes: null, weekRes: null, challenge: null, doneT: 0, testT: testing ? TEST_T : 0 });
   camX = veh.x; view.camYaw = 0; $('toasts').innerHTML = '';
   if (variant === 'police') toast('POLIZEI · STREIFE', `${t(RANKS[patrol.rank].name)}${patrol.heli ? ' · 🚁' : ''} · catch the speeders, don't hit anyone`, 'good');
@@ -489,7 +490,7 @@ async function startCourse() {
   const p = gameMode === 'track' ? track.start(race, CARS[settings.car], cup ? { laps: 2, drivers: cup.drivers, wet } : kind === '1' && settings.trackElim === '1' ? { wet, elim: true, laps: 4 } : { wet }) : (country.wide = variant === 'drift', country.touge = (variant === 'drift' && driftKind === 'touge') || variant === 'hill', country.noTraffic = variant === 'attack' || variant === 'hill' || variant === 'duel' || (variant === 'drift' && driftKind === 'week'), country.start(variant === 'hill' ? hillSeed() : variant === 'attack' ? stageSeed() : variant === 'drift' && driftKind === 'week' ? dweekSeed() : undefined));
   if (gameMode === 'track') { ghost.begin(track.def.id, !track.race_, challenge); minimap.setTrack(track.path); } else if (variant === 'attack') { ghost.begin('stage:' + stageSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; } else if (variant === 'hill') { ghost.begin('hill:' + hillSeed(), true, challenge); run.stageBest = ghost.best?.time || 0; pace.last = ''; } else if (variant === 'drift' && driftKind === 'week') ghost.begin('dstage:' + dweekSeed(), true, challenge); else ghost.hide();
   run.kind = kind; run.wet = wet; run.challenge = challenge; challenge = null;
-  veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i; carryDamage();
+  veh.reset(p.x, p.s, 0); veh.psi = p.psi; veh.x = p.x; veh.s = p.s; course.loc.i = p.i;
   dshot.pend = dshot.best = null; dshot.meta = null; dshot.t = 0;
   Object.assign(run, { score: 0, combo: 0, comboT: 0, near: 0, fines: 0, top: 0, time: 0, limit: 0, clubs: {}, wreckT: 0, end: '', recoverT: 0, hintShown: false, lastHit: 0, continued: false, adDue: false, doubled: false, paidScore: 0, paidKm: 0, cleanKm: 0, atk: null, atkTime: 0, dist: 0, laps: 0, overtakes: 0, squeeze: null, pos: 0, lastPos: 0, candPos: 0, candT: 0, cupRes: null, weekRes: null, elimT: 0, doneT: 0, event: null });
   camX = veh.x; view.camYaw = veh.psi; mode = 'play'; show(null);
@@ -832,14 +833,13 @@ $('o-double').addEventListener('click', async (e) => { e.stopPropagation(); if (
 let waiveT = 0;
 $('h-waive').addEventListener('click', async (e) => { e.stopPropagation(); const f = run.lastFine; if (!f) return; $('h-waive').classList.add('hidden'); run.lastFine = 0;
   if (await rewarded()) { run.score += f; toast('FINE WAIVED', '+' + f, 'good'); } });
-// damage stays on the car from run to run (no repairing itself): only the body shop in the garage fixes it.
-// A wreck is saved as nearly wrecked; continuing after one patches the car up just enough to drive on.
-const DMG_KEEP = 0.85, PATCHED = 70;
-function carryDamage() { veh.damage = veh.spec.loaner || veh.spec.special ? 0 : Math.min(DMG_KEEP, settings.dmg?.[veh.spec.id] || 0) * 100; }
+// every run starts with a sound car: damage and dents belong to the run they happened in and are never carried over.
+// Continuing after a wreck patches the car up enough to finish the job.
+const PATCHED = 35;
 function revive() {
   run.continued = true; run.adDue = false; ads.runs = Math.max(0, ads.runs - 1);   // a continued run is the same try
   if (course) { course.recover(veh); veh.damage = PATCHED; veh.wrecked = false; view.camYaw = veh.psi; if (country && course === country) country.cars = country.cars.filter((c) => { if (Math.abs(c.d - country.loc.along) < 140) { country._release(c); return false; } return true; });
-    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Car patched up · repair it in the garage', 'good'); return; }
+    run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode(); loadDents(true); toast('WEITER GEHT\'S', 'Car patched up', 'good'); return; }
   const { rd, h } = roadHeading();
   let x; if (rd) { const lo = rd.kind === 'land' ? 2.2 : rd.kind === 'kreis' ? 1.75 : 0, xc = rd.xAt(veh.s); x = rd.kind === 'area' ? clamp(veh.x, xc - rd.hwAt(veh.s) + 2, xc + rd.hwAt(veh.s) - 2) : xc + lo; }
   else x = LANES.reduce((b, l) => (Math.abs(l - veh.x) < Math.abs(b - veh.x) ? l : b), LANES[1]);
@@ -849,7 +849,7 @@ function revive() {
   for (const c of [...traffic.cars]) if (Math.abs(c.s - veh.s) < 140) { traffic._release(c); traffic.cars.splice(traffic.cars.indexOf(c), 1); }
   world.obstacles = world.obstacles.filter((o) => o.rock || Math.abs(o.s - veh.s) > 60 || Math.abs(o.x - veh.x) > 6);
   run.wreckT = 0; run.end = ''; camX = veh.x; mode = 'play'; show(null); if (touchMode) enterGameMode();
-  loadDents(true); saveDents(); toast('WEITER GEHT\'S', 'Car patched up · police shaken off', 'good');
+  loadDents(true); toast('WEITER GEHT\'S', 'Car patched up · police shaken off', 'good');
 }
 
 let booted = false;
@@ -868,10 +868,8 @@ addEventListener('pointerdown', boot);
 function fmtSpeed(ms) { return Math.round(ms * (settings.units === 'mph' ? 2.23694 : 3.6)); }
 
 function gameOver() {
-  saveDents();
   if (settings.guide === 'free') settings.guide = run.story || storyStep ? 'street' : 'story';
   if (STREET.has(variant) && run.street && !run.street.paid) streetResult({ win: false, pos: 0 });   // a wreck or a bust loses the race (and a pink slip)
-  if (!veh.spec.loaner && !veh.spec.special) { settings.dmg ||= {}; settings.dmg[veh.spec.id] = Math.min(DMG_KEEP, Math.max(settings.dmg[veh.spec.id] || 0, veh.damage / 100)); }
   const best = Math.max(settings.best, Math.round(run.score)), isBest = run.score > settings.best && run.score > 0; settings.best = best; save();
   $('o-kicker').textContent = t(run.end || 'TOTALSCHADEN');
   $('o-kicker').classList.toggle('win', (gameMode === 'track' && track.finished) || (STREET.has(variant) && run.pos === 1));
@@ -1172,16 +1170,15 @@ function dentAt(px, ps, dv, py = 0.5) {
 function roofDent(s) { const D = carMesh?.userData?.dent; if (D) dentQ = { p: { x: (Math.random() - 0.5) * D.W * 0.4, y: D.H, z: (Math.random() - 0.5) * D.L * 0.3 }, n: { x: 0, y: -1, z: 0 }, s }; }
 function flushDents(dt) {
   dentCool -= dt; if (!dentQ) return;
-  if (dentCool <= 0 || dentQ.s > 0.5) { dentCar(carMesh, dentQ.p, dentQ.n, dentQ.s); dentCool = 0.3; saveDents(); save(); }
+  if (dentCool <= 0 || dentQ.s > 0.5) { dentCar(carMesh, dentQ.p, dentQ.n, dentQ.s); dentCool = 0.3; save(); }
   dentQ = null;
   // a pushed-in front corner knocks the tracking out: the car pulls to that side
   const P = carMesh.userData.dent.U.uDent.value, N = carMesh.userData.dent.U.uDDir.value; let pull = 0;
   for (let i = 0; i < P.length; i++) if (P[i].w > 0.3 && P[i].z < -carMesh.userData.dent.L * 0.3) pull += Math.sign(P[i].x) * (P[i].w - 0.3) * Math.abs(N[i].z > 0 ? 1 : 0.6);
   veh.pull = clamp(pull * 0.05, -0.08, 0.08);
 }
-function saveDents() { if (veh.spec.loaner || veh.spec.special || !carMesh?.userData?.dent) return; (settings.dents ||= {})[veh.spec.id] = getDents(carMesh); }
 let runDents = [];
-function loadDents(fresh) { if (!carMesh?.userData?.dent) return; setDents(carMesh, fresh ? runDents : veh.spec.loaner || veh.spec.special ? [] : settings.dents?.[veh.spec.id] || []); veh.pull = 0; }
+function loadDents(fresh) { if (!carMesh?.userData?.dent) return; setDents(carMesh, fresh ? runDents : []); veh.pull = 0; }
 // nitrous (a garage option): a bottle per run, held down for a big shove; near misses and time top it up
 const nosHave = () => !veh.spec.loaner && !veh.spec.special && career.styleOf(veh.spec.id).nos === 1;
 function nosUpdate(dt) {
@@ -2054,16 +2051,11 @@ function updateGarageUI() {
     b.innerHTML = `<b>${t('SERVICE')}</b><i data-noi18n>${t('TYRES')} ${Math.round((1 - wr) * 100)}%</i><small data-noi18n>${wr < 0.02 ? t('as new') : euro(price)}</small>`;
     b.onclick = () => { if (wr < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.wear[s.id] = 0; save(); toast('NEW TYRES', s.name, 'good'); audio.click(); updateGarageUI(); };
     tb.appendChild(b); }
-  // body shop: dents and cracked glass stay on the car until they are repaired here
-  { const dm = settings.dmg?.[s.id] || 0, price = Math.max(100, Math.round(dm * 4000 / 10) * 10), b = document.createElement('button'); b.className = 'tune';
-    b.innerHTML = `<b>${t('BODY SHOP')}</b><i data-noi18n>${t('BODY')} ${Math.round((1 - dm) * 100)}%</i><small data-noi18n>${dm < 0.02 ? t('as new') : euro(price)}</small>`;
-    b.onclick = () => { if (dm < 0.02) return; if (!career.spend(price)) { toast('Not enough money', euro(price), 'bad'); return; } settings.dmg[s.id] = 0; if (settings.dents) delete settings.dents[s.id]; if (s.id === veh.spec.id) loadDents(); save(); toast('REPAIRED', s.name, 'good'); audio.click(); updateGarageUI(); };
-    tb.appendChild(b); }
 }
 // visible damage; a holed radiator steams from under the bonnet
 function showDamage() { const u = carMesh?.userData?.dmg; if (!u) return;
   if (mode === 'play' && veh.damage > 55 && !veh.spec.special && Math.random() < 0.12 + (veh.damage - 55) / 200) { const f = veh.L * 0.32; fx.puff(veh.x + Math.sin(veh.psi) * f, 0.95, veh.s + Math.cos(veh.psi) * f, veh.vx * 0.9, veh.vs * 0.9, 1, veh.damage > 80, 0.8); }
-  const keep = veh.spec.loaner ? 0 : settings.dmg?.[veh.spec.id] || 0; u.value = Math.min(1, Math.max(keep, mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? veh.damage / 100 : 0)); }
+  u.value = mode === 'play' || mode === 'over' || mode === 'paused' || mode === 'replay' ? Math.min(1, veh.damage / 100) : 0; }
 $('g-drive').onclick = () => { boot(); const s = veh.spec;
   if (career.owns(s.id)) { go('play'); return; }
   if (career.buyCar(s.id)) { toast('Unlocked!', s.name, 'good'); audio.bonus(); updateGarageUI(); if (career.st.owned.length >= 8) games.unlock('collector'); }
@@ -2538,7 +2530,7 @@ function simulate(dt) {
   fx.update(dt);
   updateCar(dt); updateCamera(dt, elapsed);
   if (mode === 'play') replay.record(dt, rig, world.s, { psi: veh.psi, u: veh.u, steer: input.steer }, replayMeshes());
-  sky.update(dt, camera, veh.speed, veh.s);
+  sky.update(dt, camera, veh.speed, veh.s); { const g = npcGrip(sky); if (country) country.npcG = g; if (track) track.npcG = g; }   // the weather is the same for everyone
   neonLight(carMesh, mode === 'garage' ? 0.75 : sky.night);
   { const nye = window.__nye ?? (settings.xmas !== '0' && newYearNow()); fireworks.update(dt, camera, sky.night, nye && mode !== 'garage' && mode !== 'paused');
     if (audio.ready && mode !== 'paused') fireworks.sounds(dt, audio); if (nye && mode === 'play' && sky.night > 0.5 && !nyeToast) { nyeToast = true; toast('FROHES NEUES JAHR', 'Happy New Year · look up', 'good'); } }

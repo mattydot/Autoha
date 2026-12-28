@@ -5,9 +5,9 @@ import { STARTERS } from './career.js';
 import { t } from './i18n.js';
 
 const NOTE = {
-  golfo: 'The honest all-rounder. Forgiving and slow, cheap to run and cheap to tune.',
-  drei: 'Rear-wheel drive: it slides and needs care, and it takes a turbo kit best of the three.',
-  d250: 'Painfully slow, built like a tank: it takes half the damage. A taxi, and taxi work comes to those who drive one.',
+  golfo: 'The honest all-rounder. A small turbo, forgiving front-wheel drive, cheap to run and cheap to tune.',
+  drei: 'The quickest of the three. Rear-wheel drive: it slides and needs care, and it takes a turbo kit best.',
+  d250: 'Heavy, but the turbo diesel pulls hard, and it is built like a tank: half the damage. A taxi, and taxi work comes to those who drive one.',
 };
 let root = null;
 export const starterOn = () => !!root;
