@@ -87,6 +87,7 @@
   <div class="hub">
     <button id="m-story" class="storycard"><span class="sc-kick" id="m-st-kick" data-noi18n>STORY</span><b class="sc-title" id="m-st-title" data-noi18n>—</b><span class="sc-obj" id="m-st-obj" data-noi18n></span><span class="sc-bar"><i id="m-st-bar"></i></span><span class="sc-go" id="m-st-go">CONTINUE</span></button>
     <div class="tiles">
+      <button data-go="play" data-mode="city" class="tile t-city"><i class="ti"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V11h5v10M10 21V6l2-4 2 4v15M14 21v-8h5v8"/></svg></i><b>HAMBURG</b><small>Open world</small></button>
       <button data-go="play" data-mode="autobahn" class="tile t-free"><i class="ti"><svg viewBox="0 0 24 24"><path d="M9 2 5 22M15 2l4 20M12 3v3m0 4v3m0 4v3"/></svg></i><b>FREE RIDE</b><small>Autobahn · open road</small></button>
       <button data-go="street" class="tile t-street"><i class="ti"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></i><b>STREET</b><small id="m-rep">Night races</small></button>
       <button data-go="tracks" class="tile t-race"><i class="ti"><svg viewBox="0 0 24 24"><path d="M5 22V3m0 1h13l-3 4.5L18 13H5"/></svg></i><b>RACE</b><small>8 circuits</small></button>
@@ -148,6 +149,9 @@
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="convoy"><b>CONVOY</b><small>Follow the crew leader. Don't lose him.</small><i id="md-convoy"></i></button>
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="bounty"><b>BOUNTY</b><small>Five wanted cars. Ram them off the road.</small><i id="md-bounty"></i></button>
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="daily"><b>DAILY RUN</b><small>Today's car and weather. One try.</small><i id="md-daily"></i></button>
+      <button data-cat="c" data-go="play" data-mode="city" data-variant=""><b>HAMBURG</b><small>The real city, its suburbs, harbour and Autobahnen.</small><i id="md-city"></i></button>
+      <button data-cat="c" data-go="play" data-mode="city" data-variant="taxi"><b>TAXI</b><small>From the taxi company to the caller to the door.</small><i id="md-taxi"></i></button>
+      <button data-cat="c" data-go="play" data-mode="city" data-variant="courier"><b>COURIER</b><small>Load at the depot. Three parcels, three doors.</small><i id="md-courier"></i></button>
       <button data-cat="c" data-go="play" data-mode="land" data-variant="" class="m-country"><b>COUNTRY ROAD</b><small>Endless Landstraße, hairpins and villages.</small><i id="md-country"></i></button>
       <button data-cat="c" data-go="play" data-mode="land" data-variant="attack"><b>TIME ATTACK</b><small>This week's 4 km stage. Beat your ghost.</small><i id="md-attack"></i></button>
       <button data-cat="c" data-go="play" data-mode="land" data-variant="hill"><b>HILL CLIMB</b><small>A mountain stage with pace notes.</small><i id="md-hill"></i></button>
@@ -201,7 +205,7 @@
     <ul id="tr-list" class="trlist"></ul>
     <div id="tr-info" class="trinfo hidden"></div>
     <nav class="menu small"><button data-go="play" data-mode="track" class="primary">START</button><button data-go="main">BACK</button></nav>
-    <div class="muted tiny" data-noi18n>Track layouts: TUMFTM racetrack-database (LGPL-3.0). Elevation approximate. Character voices: AI-generated with Chatterbox by Resemble AI (MIT) from voices designed with Kokoro-82M (Apache-2.0).</div></div>
+    <div class="muted tiny" data-noi18n>Hamburg map: © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Track layouts: TUMFTM racetrack-database (LGPL-3.0). Elevation approximate. Character voices: AI-generated with Chatterbox by Resemble AI (MIT) from voices designed with Kokoro-82M (Apache-2.0).</div></div>
 </section>
 
 <!-- ============ GARAGE ============ -->

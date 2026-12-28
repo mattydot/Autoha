@@ -1,5 +1,17 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.38.0: Hamburg, the real city, as an open world**
+
+- **Hamburg as it really is**: one continuous world of 23 × 20 km at true scale, built from OpenStreetMap. 2,600 km of real streets and Autobahnen, 166,000 buildings on their real footprints, suburbs, the container harbour, fields and the half-timbered villages of the Vierlande. No loading screens once you are driving.
+- **The famous buildings**: Rathaus, Michel, Elbphilharmonie, Speicherstadt, Landungsbrücken, St. Nikolai, St. Petri, St. Jacobi, St. Katharinen, Hauptbahnhof, Chilehaus, the television tower, the Planetarium and the Köhlbrandbrücke, which you can drive over.
+- **The Elbe and the Alster** with moving water, quay walls, canals and bridges.
+- **City traffic that knows the rules**: it follows the real streets, stops at red lights, gives way, slows for corners and for the weather.
+- **Taxi, done properly**: start at the taxi company, drive to the caller, bring them to the door. Most fares are in town, only a few in the countryside.
+- **Courier**: load three parcels at the depot in Billbrook and deliver them in one piece.
+- **Sat-nav**: map, blue line on the road and the next turn with its street name.
+
+Map data © OpenStreetMap contributors, via the Overture Maps Foundation (ODbL).
+
 **New in 1.37.0: fixed country roads, smarter rivals, faster starters**
 
 - **Country roads fixed**: no more green strips across the road (they were holes in the road surface), no more roads running into a hillside, and the road never crosses or overlaps itself.

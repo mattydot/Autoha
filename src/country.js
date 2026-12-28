@@ -12,7 +12,7 @@ const STEP = 4, KMH = 3.6;
 let HW = 4.25, LANE = 1.85;   // the Drift run widens the road (Country.wide)
 const VILLAGES = ['Oberried', 'Hinterzarten', 'Lenzkirch', 'Bernau', 'Todtmoos', 'Wehr', 'Menzenschwand', 'Sankt Blasien', 'Bonndorf', 'Löffingen', 'Titisee', 'Feldberg', 'Schluchsee', 'Häusern', 'Dachsberg', 'Ibach', 'Görwihl', 'Herrischried', 'Rickenbach', 'Waldshut', 'Ühlingen', 'Grafenhausen', 'Schönau', 'Todtnau', 'Aitern', 'Utzenfeld', 'Wieden', 'Münstertal', 'Staufen', 'Kirchzarten'];
 const EVERY_SUM = EVERYDAY.reduce((a, [, w]) => a + w, 0);
-function everyday(r) { let x = r() * EVERY_SUM; for (const [k, w] of EVERYDAY) if ((x -= w) < 0) return k; return 'sedan'; }
+export function everyday(r) { let x = r() * EVERY_SUM; for (const [k, w] of EVERYDAY) if ((x -= w) < 0) return k; return 'sedan'; }
 
 // German Landstraße markings: solid edge lines, dashed centre (6 m line, 12 m gap); solid centre in villages/hairpins
 function roadTex(solid) {

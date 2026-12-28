@@ -6,6 +6,20 @@ export class MiniMap {
 
   setTrack(path) { this.path = path; this.bg = null; }
 
+  /** the sat-nav in Hamburg: streets round the car, the way it drives upwards, the route in blue */
+  setCity(c) { this.city = c; this.list = null; this.t = 0; }
+  drawCity(veh, route, from, target) {
+    const now = performance.now(); if (now - (this.last || 0) < 66) return; this.last = now;
+    const C = this.city, N = C.net, dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(this.c.clientWidth * dpr), h = Math.round(this.c.clientHeight * dpr), g = this.ctx; if (!w || !h) return; if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; } this.bg = null;
+    const fast = veh.speed > 24, R = (this.R = (this.R || 260) + ((fast ? 620 : 260) - (this.R || 260)) * 0.05), k = w / 2 / R, cy = h * 0.64, sn = Math.sin(veh.psi), cs = Math.cos(veh.psi), X = (x, s) => w / 2 + ((x - veh.x) * cs - (s - veh.s) * sn) * k, Y = (x, s) => cy - ((x - veh.x) * sn + (s - veh.s) * cs) * k;
+    if (!this.list || now - this.t > 500) { this.t = now; const S = new Set(), tmp = []; for (let i = -R * 1.5; i <= R * 1.5; i += 140) for (let j = -R * 1.5; j <= R * 1.5; j += 140) for (const e of N.near(veh.x + i, veh.s + j, tmp)) S.add(e); this.list = [...S].map((i) => N.edges[i]); this.list.sort((a, b) => b.cls - a.cls); }
+    g.fillStyle = '#1b2230'; g.fillRect(0, 0, w, h); g.lineJoin = g.lineCap = 'round'; const line = (e) => { g.moveTo(X(e.X[0], e.S[0]), Y(e.X[0], e.S[0])); for (let i = 1; i < e.n; i++) g.lineTo(X(e.X[i], e.S[i]), Y(e.X[i], e.S[i])); };
+    for (const [lo, hi, col, lw] of [[5, 9, '#4a5568', 2], [2, 5, '#8a95a8', 3], [0, 2, '#d9a441', 4]]) { g.beginPath(); for (const e of this.list) if (e.cls >= lo && e.cls < hi) line(e); g.strokeStyle = col; g.lineWidth = lw * dpr * 0.8; g.stroke(); }
+    if (route) { g.beginPath(); for (let i = from; i < Math.min(route.length, from + 40); i++) line(route[i].e); g.strokeStyle = '#3f9bff'; g.lineWidth = 3.6 * dpr; g.stroke(); }
+    if (target) { let a = X(target.x, target.s), b = Y(target.x, target.s); const m = 8 * dpr; a = Math.max(m, Math.min(w - m, a)); b = Math.max(m, Math.min(h - m, b)); g.beginPath(); g.arc(a, b, 4.6 * dpr, 0, 7); g.fillStyle = '#ffd60a'; g.fill(); g.lineWidth = 1.4 * dpr; g.strokeStyle = '#000'; g.stroke(); }
+    const r = 6 * dpr; g.save(); g.translate(w / 2, cy); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.75, r * 0.8); g.lineTo(0, r * 0.35); g.lineTo(-r * 0.75, r * 0.8); g.closePath(); g.fillStyle = '#ffd60a'; g.fill(); g.lineWidth = 1.2 * dpr; g.strokeStyle = '#000'; g.stroke(); g.restore();
+  }
+
   _layout() {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(this.c.clientWidth * dpr), h = Math.round(this.c.clientHeight * dpr);
     if (!w || !h) return false;

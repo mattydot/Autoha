@@ -92,7 +92,7 @@ button.primary:hover { filter: brightness(1.08); }
 .sc-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--accent) 0 calc(100% - 0px)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px); mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px); }
 .sc-go { grid-column: 2; grid-row: 1 / span 3; align-self: center; padding: 10px 20px; font-size: 18px; font-weight: 800; letter-spacing: 0.08em; color: #120d02; background: linear-gradient(180deg, var(--accent2), var(--accent)); clip-path: var(--slant); text-transform: uppercase; white-space: nowrap; }
 /* four big tiles */
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .tile { --tc: var(--accent); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left; padding: 12px 12px 12px; clip-path: var(--plate);
   background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 16%, transparent), transparent 60%), var(--carbon), var(--panelbg); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 .tile::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--tc); }
@@ -101,7 +101,7 @@ button.primary:hover { filter: brightness(1.08); }
 .tile .ti svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tile b { font-size: 20px; font-style: italic; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; }
 .tile small { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.t-free { --tc: var(--accent); } .t-street { --tc: var(--pink); } .t-race { --tc: var(--hot); } .t-garage { --tc: var(--nos); }
+.t-city { --tc: #4ade80; } .t-free { --tc: var(--accent); } .t-street { --tc: var(--pink); } .t-race { --tc: var(--hot); } .t-garage { --tc: var(--nos); }
 .t-street small { color: #e9a6d1; }
 /* the small row: more modes, map, music, settings */
 .minirow { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -675,7 +675,7 @@ body.photomode #hud, body.photomode #touch, body.photomode #speedvig, body.photo
   #s-main { display: flex; flex-direction: column; justify-content: space-between; }
   #s-main > .topbar { text-align: center; } .logo { justify-content: center; } .logo b, .logo span { font-size: clamp(34px, 11vw, 60px); }
   #s-main > .mside { order: 3; } #s-main > .hint { display: none; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile.t-city { grid-column: span 2; }
   .minirow button { flex-basis: 40%; }
   .panel.side, .panel.side.wide, .panel.side.xwide { width: 100%; max-height: 62vh; margin: 0; }
   #s-garage, #s-music, #s-settings { justify-content: flex-end; } #s-garage .panel.side { max-height: 56vh; }
@@ -954,3 +954,17 @@ body.intro #hud, body.intro #touch { opacity: 0; pointer-events: none; }
 @media (max-aspect-ratio: 1/1) { .st-cards { grid-template-columns: 1fr; } .st-card p { display: none; } .st-take { align-self: stretch; } }
 body.st-open #s-main, body.st-open #hud { visibility: hidden; }
 .st-card { background: rgba(14, 17, 22, 0.94); }
+
+/* ---- 1.38 Hamburg: the sat-nav stays readable, radio calls and notes move beside it ---- */
+body.city .minimap { border: 1px solid rgba(255, 255, 255, 0.18); }
+body.city:not(.intro) .comms { left: calc(20px + var(--sl) + clamp(84px, 24vh, 150px) + 12px); top: calc(104px + var(--st)); }
+body.city #toasts { top: calc(104px + var(--st) + clamp(84px, 24vh, 150px) + 10px); }
+body.city.touch:not(.intro) .comms { top: calc(86px + var(--st)); }
+@media (orientation: portrait) {
+  body.city .minimap, body.city.touch .minimap { top: calc(150px + var(--st)); }
+  body.city:not(.intro) .comms, body.city.touch:not(.intro) .comms { left: calc(20px + var(--sl) + min(28vw, 120px) + 10px); max-width: 58vw; top: calc(150px + var(--st)); }
+  body.city #toasts { top: calc(150px + var(--st) + min(28vw, 120px) + 74px); }
+  body.city #coach { top: calc(150px + var(--st) + min(28vw, 120px) + 10px); width: 66vw; left: calc(12px + var(--sl)); transform: none; }
+  body.city .event { top: calc(92px + var(--st)); width: min(92vw, 420px); }
+}
+@media (orientation: landscape) and (max-height: 480px) { .tile.t-free b, .tile.t-city b { font-size: 14px; } }

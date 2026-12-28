@@ -383,7 +383,7 @@ export class Bounty {
 // up next to them and stop. They name a place a few km on; drive there and stop at the beam. The lift
 // pays for the distance, a bonus for being quick and a tip for a smooth ride (hits, hard braking and
 // big slides cost comfort). No clock, no penalty for driving past.
-const FARES = [
+export const FARES = [
   { kind: 'BUSINESS', sub: 'in a hurry', time: 0.8, comfort: 0.6, pay: 1.3 },
   { kind: 'GRANNY', sub: 'nervous passenger', time: 1.5, comfort: 2, pay: 1.1 },
   { kind: 'TOURIST', sub: 'enjoying the view', time: 1.2, comfort: 1, pay: 1 },
@@ -391,7 +391,7 @@ const FARES = [
   { kind: 'ROCKSTAR', sub: 'wants it fast and wild', time: 0.75, comfort: -1, pay: 1.6 },
 ];
 // a job for Lenz: a man with a bag who pays double, likes it fast and asks no questions
-const MOB_FARE = { kind: 'PACKAGE', sub: 'no questions asked', time: 0.65, comfort: -1, pay: 2 };
+export const MOB_FARE = { kind: 'PACKAGE', sub: 'no questions asked', time: 0.65, comfort: -1, pay: 2 };
 const HITCH_PLACES = ['Freiburg', 'Titisee', 'the lake', 'the next village', 'the station', 'my farm', 'the campsite', 'the ski lift'];
 const PPL = { mats: null };
 function pplMats() {
@@ -399,7 +399,7 @@ function pplMats() {
     legs: new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.9 }), beam: new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.32, depthWrite: false }), bag: new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 0.9 }) };
   return PPL.mats;
 }
-function person(hitch) {
+export function person(hitch) {
   const M = pplMats(), g = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
   for (const x of [-0.11, 0.11]) add(new THREE.BoxGeometry(0.14, 0.85, 0.16), M.legs, x, 0.43, 0);
   add(new THREE.BoxGeometry(0.42, 0.6, 0.24), M.shirt[(Math.random() * M.shirt.length) | 0], 0, 1.15, 0);
@@ -410,7 +410,7 @@ function person(hitch) {
   const beam = add(new THREE.CylinderGeometry(0.9, 0.9, 30, 16, 1, true), M.beam, 0, 15, 0); g.userData.beam = beam;
   return g;
 }
-function beamOnly() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 40, 20, 1, true), pplMats().beam); b.position.y = 20; g.add(b); g.userData.beam = b; return g; }
+export function beamOnly() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 40, 20, 1, true), pplMats().beam); b.position.y = 20; g.add(b); g.userData.beam = b; return g; }
 
 export class Hitchhikers {
   constructor() { this.msgs = []; this.objs = []; this.reset(); }
