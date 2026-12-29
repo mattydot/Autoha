@@ -310,7 +310,7 @@ function buildBody(b, mats, detail, cabin = false) {
     const cab = roundedPath([[b.pillars[0] + 0.1, b.cowlH + 0.1], [b.pillars[0] + 0.1, b.H - 0.12], [G2[0] - 0.05, b.H - 0.12], [G3[0] - 0.12, b.cowlH + 0.1]], 0.05);
     g.add(mesh(warp(extrude(cab, ghW + 0.03, 0.0), tumble), MATS.glass));
     const ws = box(0.05, (b.H - b.cowlH) * 0.75, ghW * 0.86, MATS.glass, 0, 0, 0);
-    ws.position.set((G2[0] + G3[0]) / 2 + 0.02, (b.H + b.cowlH) / 2, 0); ws.rotation.z = -Math.atan2(G3[0] - G2[0], b.H - b.cowlH); g.add(ws);
+    ws.position.set((G2[0] + G3[0]) / 2 + 0.02, (b.H + b.cowlH) / 2, 0); ws.rotation.z = Math.atan2(G3[0] - G2[0], b.H - b.cowlH); g.add(ws);
   } else {
     // roof panel
     const roof = roundedPath([[G1[0] - 0.06, b.H - 0.06], [G1[0] + 0.06, b.H + 0.02], [G2[0] - 0.06, b.H + 0.008], [G2[0] + 0.07, b.H - 0.07]], 0.03);

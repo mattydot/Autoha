@@ -1175,10 +1175,16 @@ function coursePhysics(dt, driving) {
     const hw = c.walls(veh);
     if (hw && hw.j > 0) {
       const dv = hw.j / veh.m;
-      if (dv > 0.6) { hurt(dv * (gameMode === 'track' ? 0.75 : 1), 'wall'); dentAt(hw.p[0], hw.p[1], dv); }
+      if (hw.soft) { if (dv > 1.5) { hurt(clamp(dv * 0.22, 0.4, 1.2), 'tree'); dentAt(hw.p[0], hw.p[1], dv * 0.5); } }   // rolled into a tree: a scratch
+      else if (dv > 0.6) { hurt(dv * (gameMode === 'track' ? 0.75 : 1), 'wall'); dentAt(hw.p[0], hw.p[1], dv); }
       veh.scrape = Math.min(1, veh.speed / 25);
       if (Math.random() < 0.5) fx.spark(hw.p[0], 0.35, hw.p[1], veh.vx, veh.vs, 2);
       if (dv > 4) { audio.crash(clamp(dv / 15, 0.2, 1)); haptic(Math.round(20 + dv * 6)); fx.debris(hw.p[0], 0.5, hw.p[1], veh.vx, veh.vs, 4, PAINT()); shake = Math.max(shake, clamp(dv / 25, 0.1, 0.5)); }
+    }
+    if (k === n - 1 && c.knock) for (const f of c.knock.update(dt, veh)) {   // lamp posts and signs fall without a scratch; a tree costs some speed and a dent
+      const tree = f.kind === 'tree', big = tree || f.kind === 'lamp' || f.kind === 'signal' || f.kind === 'board', keep = tree ? 0.8 : big ? 0.95 : 0.985; veh.vx *= keep; veh.vs *= keep;
+      if (tree) { const dv = clamp(f.v * 0.11, 0.9, 4); hurt(dv, 'tree'); dentAt(f.x, f.s, dv); audio.impact(clamp(f.v / 30, 0.4, 1)); shake = Math.max(shake, 0.3); for (let i = 0; i < 3; i++) fx.puff(f.x, 1 + i * 1.6, f.s, veh.vx * 0.2, veh.vs * 0.2, 2, false, 1.6); fx.debris(f.x, 1.2, f.s, veh.vx * 0.5, veh.vs * 0.5, 6, 0x4f6b2a); }
+      else { audio.impact(big ? 0.35 : 0.15); fx.spark(f.x, 0.4, f.s, veh.vx, veh.vs, big ? 6 : 2); shake = Math.max(shake, big ? 0.16 : 0.06); } haptic(big ? 45 : 18);
     }
     c.collide(veh, (o, j, pre) => {
       const dv = j / veh.m; dentAt((veh.x + o.x) / 2, (veh.s + o.s) / 2, dv); if (gameMode === 'track') { if (dv > 1.5) hurt(dv * 0.5, 'car', pre * KMH < 120 ? 60 : 100); } else hurt(dv, 'car', pre * KMH < 150 ? 88 : 100);

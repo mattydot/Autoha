@@ -1,5 +1,17 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.44.0: the repair release**
+
+- **Smoother on phones**: far parts of the city are drawn as simple blocks, and the picture adapts sooner when a phone cannot keep up.
+- **Bridges and ramps** no longer have missing pieces or walls you can drive through. Ramps are real curves now.
+- **Leitplanken**: folded steel guard rails on posts, following every bend. Garden fences are smoother too.
+- **Lampposts, signs and traffic lights fall over** when you hit them and do no damage. **Trees** fall too and cost a little damage. Drive into one slowly and it stops you.
+- **Wheels** on police cars, parked cars and far traffic are whole again.
+- **Houses on hills** stand on a stone base, so the ground no longer covers their windows.
+- **Traffic lights** stand beside the road on a concrete base with a kerb.
+- **Camera**: turns a moment after the car and then sits exactly behind it.
+- **Rain** costs far less grip. Careless braking or throttle in a bend can still make you slide.
+
 **New in 1.43.0: the phone rings, the map opens, the police mean it**
 
 - **Phone jobs**: your phone rings in Hamburg. A card says what the job is, what it pays and how risky it is, with ACCEPT and DECLINE. Six jobs: a bank robbery, a man on the run, a bag with no questions, following a car, blood for the clinic and a bet across the city.

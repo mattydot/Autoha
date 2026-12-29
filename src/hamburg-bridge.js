@@ -5,7 +5,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const CON = [178, 174, 165], DARK = [122, 119, 113], EDGE = [204, 200, 191], STEEL = [92, 118, 112], BRICK = [150, 92, 72], SAND = [176, 164, 142];
 /** B: { road, conc, stuff, stone, rail, fence, tube, near, tile: [x0, s0, T], low } */
 export function bridges(net, B) {
-  const { road, conc, stuff, stone, rail, fence, near, low } = B, [x0, s0, T] = B.tile, pr = {}, o = {}, inTile = (x, s) => x >= x0 && x < x0 + T && s >= s0 && s < s0 + T;
+  const { leit, road, conc, stuff, stone, rail, fence, near, low } = B, [x0, s0, T] = B.tile, pr = {}, o = {}, inTile = (x, s) => x >= x0 && x < x0 + T && s >= s0 && s < s0 + T;
   // a face through four points, seen from both sides being unnecessary: turned to look along (nx, ny, ns)
   const face = (F, pts, c, uv = 4) => { const [a, b, d] = pts, ux = b[0] - a[0], uy = b[1] - a[1], us = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vs = d[2] - a[2]; let nx = us * vy - uy * vs, ny = ux * vs - us * vx, ns = uy * vx - ux * vy; const m = Math.hypot(nx, ny, ns) || 1; nx /= m; ny /= m; ns /= m; const L = Math.hypot(ux, uy, us) || 1, k = F.count;
     for (const p of pts) { const al = ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy + (p[2] - a[2]) * us) / L, q = Math.hypot(p[0] - a[0] - ux / L * al, p[1] - a[1] - uy / L * al, p[2] - a[2] - us / L * al); F.v(p[0], p[1], p[2], nx, ny, ns, al / uv, q / uv, c); } for (let i = 1; i < pts.length - 1; i++) F.i.push(k, k + i, k + i + 1); };
@@ -16,7 +16,8 @@ export function bridges(net, B) {
   const below = (e, x, s, y, r) => near.some((k) => k !== e.id && net.proj(net.edges[k], x, s, pr).dist < net.edges[k].w / 2 + r && pr.h < y - 2);
   const done = new Set();
   for (const e of net.edges) {
-    const mi = net.at(e, e.len / 2, o); if (!inTile(mi.x, mi.s)) continue;
+    // a long bridge is built piece by piece, each in the tile it stands in: so no part goes missing while one is on it
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.n; i++) { a = Math.min(a, e.X[i]); b = Math.min(b, e.S[i]); c = Math.max(c, e.X[i]); d = Math.max(d, e.S[i]); } if (c < x0 - 1 || a > x0 + T + 1 || d < s0 - 1 || b > s0 + T + 1) continue;
     if (e.up) raised(e); else if (net.wet && e.len > 5) canal(e);
   }
 
@@ -33,30 +34,33 @@ export function bridges(net, B) {
     const D = [...ds].sort((a, b) => a - b).filter((d, i, l) => !i || d - l[i - 1] > 0.6 || i === l.length - 1);
     for (const d of D) { const a = net.at(e, Math.max(0, d - 1.5), {}), b = net.at(e, Math.min(e.len, d + 1.5), {}), q = net.at(e, d, {}), tx = b.x - a.x, ts = b.s - a.s, m = Math.hypot(tx, ts) || 1; P.push({ x: q.x, s: q.s, y: q.h, tx: tx / m, ts: ts / m, d }); }
     const pt = (p, r, y) => [p.x + p.ts * r, p.y + y, p.s - p.tx * r], fast = e.cls < 2;
-    let since = 18;
+    let since = 18; const RL = {}, RI = {}, flush = (sg) => { if (RL[sg]) leit(RL[sg], false); RL[sg] = null; };
     for (let i = 0; i < P.length - 1; i++) {
-      const p = P[i], q = P[i + 1]; if (p.y <= 0.02 && q.y <= 0.02) continue; const mx = (p.x + q.x) / 2, ms = (p.s + q.s) / 2, y = (p.y + q.y) / 2, len = q.d - p.d, open = Math.min(p.y, q.y) > 4.15; net.near(mx, ms, near); const nr = [...near];
+      const p = P[i], q = P[i + 1]; if (p.y <= 0.02 && q.y <= 0.02) continue; const mx = (p.x + q.x) / 2, ms = (p.s + q.s) / 2, y = (p.y + q.y) / 2, len = q.d - p.d, open = Math.min(p.y, q.y) > 4.15, mine = inTile(mx, ms); if (!mine) { if (!open) since = 14; else { since += len; const gap = y > 14 ? 56 : e.cls < 2 ? 34 : 28; if (since >= gap) { net.near(mx, ms, near); if (!(below(e, p.x, p.s, p.y, 2.2) || onDeck(e, p.x, p.s, p.y))) since = 0; } } continue; } net.near(mx, ms, near); const nr = [...near];
       face(road, [pt(p, -hw, 0.015), pt(p, hw, 0.015), pt(q, hw, 0.015), pt(q, -hw, 0.015)], null, 7); { const c = road.count - 4; for (let k = 0; k < 4; k++) { road.u[(c + k) * 2] = [-hw, hw, hw, -hw][k] / 7; road.u[(c + k) * 2 + 1] = (k < 2 ? p.d : q.d) / 7; road.n[(c + k) * 3] = 0; road.n[(c + k) * 3 + 1] = 127; road.n[(c + k) * 3 + 2] = 0; } }
       near.length = 0; near.push(...nr);
       for (const sg of [-1, 1]) {
-        const ex = mx + p.ts * sg * (hw - 0.1), es = ms - p.tx * sg * (hw - 0.1), joined = onDeck(e, ex, es, y) || net.disc(e, ex, es, -0.2), F = (l, c, B2 = conc, uv = 4) => face(B2, sg > 0 ? l : [l[1], l[0], l[3], l[2]], c, uv), O = hw + 0.22, tp = joined ? -0.04 : 0.2;   // no kerb between two decks that lie side by side
+        if (RL[sg] && RI[sg] !== i - 1) flush(sg); const ex = mx + p.ts * sg * (hw - 0.1), es = ms - p.tx * sg * (hw - 0.1), joined = onDeck(e, ex, es, y) || net.disc(e, ex, es, -0.2), F = (l, c, B2 = conc, uv = 4) => face(B2, sg > 0 ? l : [l[1], l[0], l[3], l[2]], c, uv), O = hw + 0.22, tp = joined ? -0.04 : 0.2;   // no kerb between two decks that lie side by side
         if (open) {   // cantilever, web and half the underside of the box girder
           F([pt(q, sg * O, -0.42), pt(p, sg * O, -0.42), pt(p, sg * O, tp), pt(q, sg * O, tp)], EDGE); F([pt(p, sg * O, -0.42), pt(q, sg * O, -0.42), pt(q, sg * hw * 0.62, -0.62), pt(p, sg * hw * 0.62, -0.62)], DARK);
           F([pt(q, sg * hw * 0.5, -1.3), pt(p, sg * hw * 0.5, -1.3), pt(p, sg * hw * 0.62, -0.62), pt(q, sg * hw * 0.62, -0.62)], CON); F([pt(p, sg * hw * 0.5, -1.3), pt(q, sg * hw * 0.5, -1.3), pt(q, 0, -1.3), pt(p, 0, -1.3)], DARK);
         } else F([pt(q, sg * O, -q.y - 0.06), pt(p, sg * O, -p.y - 0.06), pt(p, sg * O, tp), pt(q, sg * O, tp)], CON);   // a ramp between walls
         if (joined || y < 0.35) continue;
+        if (!open && Math.min(p.y, q.y) > 0.5) { const A = pt(p, sg * O, 0), Z = pt(q, sg * O, 0), wx = (A[0] + Z[0]) / 2, ws = (A[2] + Z[2]) / 2; if (!nr.some((k) => k !== e.id && net.proj(net.edges[k], wx, ws, pr).dist < net.edges[k].w / 2 + 0.5)) B.seg(A[0], A[2], Z[0], Z[2], 1); }   // nobody drives into the side of a ramp
         F([pt(p, sg * O, 0.2), pt(p, sg * (hw - 0.3), 0.2), pt(q, sg * (hw - 0.3), 0.2), pt(q, sg * O, 0.2)], EDGE); F([pt(p, sg * (hw - 0.3), 0.01), pt(q, sg * (hw - 0.3), 0.01), pt(q, sg * (hw - 0.3), 0.2), pt(p, sg * (hw - 0.3), 0.2)], EDGE);
         if (y < 0.8) continue;
-        if (fast) { const a = hw - 0.26, t = hw - 0.06, b = hw + 0.14; F([pt(p, sg * a, 0.2), pt(q, sg * a, 0.2), pt(q, sg * t, 0.98), pt(p, sg * t, 0.98)], EDGE); F([pt(q, sg * b, 0.2), pt(p, sg * b, 0.2), pt(p, sg * t, 0.98), pt(q, sg * t, 0.98)], CON); }
-        else { const r = sg * hw, k = rail.count, nx = sg * p.ts, nn = -sg * p.tx; for (const [z, h, u, v] of [[p, 0.2, p.d / 2, 0], [q, 0.2, q.d / 2, 0], [q, 1.22, q.d / 2, 1], [p, 1.22, p.d / 2, 1]]) { const w = pt(z, r, h); rail.v(w[0], w[1], w[2], nx, 0, nn, u, v); } rail.quad(k, k + 1, k + 2, k + 3); if (!low) bar(stuff, pt(p, r, 1.24), pt(q, r, 1.24), 0.09, 0.07, [58, 66, 64]); }
+        if (fast) { const N = (z) => ({ x: z.x + z.ts * sg * (hw - 0.22), s: z.s - z.tx * sg * (hw - 0.22), y: z.y + 0.17, nx: -z.ts * sg, ns: z.tx * sg }); if (!RL[sg]) RL[sg] = [N(p)]; RL[sg].push(N(q)); RI[sg] = i; }
+        { const r = sg * (fast ? hw + 0.1 : hw), k = rail.count, nx = sg * p.ts, nn = -sg * p.tx; for (const [z, h, u, v] of [[p, 0.2, p.d / 2, 0], [q, 0.2, q.d / 2, 0], [q, 1.22, q.d / 2, 1], [p, 1.22, p.d / 2, 1]]) { const w = pt(z, r, h); rail.v(w[0], w[1], w[2], nx, 0, nn, u, v); } rail.quad(k, k + 1, k + 2, k + 3); if (!low) bar(stuff, pt(p, r, 1.24), pt(q, r, 1.24), 0.09, 0.07, [58, 66, 64]); }
       }
       // where the ramp ends and the bridge begins: the abutment
       if (i && open !== (Math.min(P[i - 1].y, p.y) > 4.15)) { const f = open ? 1 : -1, l = [pt(p, -hw * 0.98, -p.y - 0.1), pt(p, hw * 0.98, -p.y - 0.1), pt(p, hw * 0.98, -0.3), pt(p, -hw * 0.98, -0.3)]; face(conc, f > 0 ? [l[1], l[0], l[3], l[2]] : l, CON); }
       if (!open) { since = 14; continue; } since += len; const gap = y > 14 ? 56 : e.cls < 2 ? 34 : 28; if (since < gap) continue; near.length = 0; near.push(...nr); if (below(e, p.x, p.s, p.y, 2.2) || onDeck(e, p.x, p.s, p.y)) continue; since = 0; pier(p, hw, e);
     }
+    flush(-1); flush(1);
   }
   /** round columns under a crosshead; tall ones over the harbour taper and stand on a plinth */
   function pier(p, hw, e) {
+    { const w = p.y > 14 ? Math.min(0.62 * hw, 4.6) + 2.2 : e.w < 9.5 ? 0.7 : Math.min(0.62 * hw, 4.6) * 0.8 + 0.4, A = [p.x + p.ts * w, p.s - p.tx * w], Z = [p.x - p.ts * w, p.s + p.tx * w]; B.seg(A[0], A[1], Z[0], Z[1], 2); }
     const top = p.y - 1.28, h2 = Math.min(0.62 * hw, 4.6), wetD = net.wet?.(p.x, p.s) || 0, y0 = wetD > 0 ? -4 : -0.4, n = low ? 8 : 14, at = (r) => [p.x + p.ts * r, p.s - p.tx * r];
     const prism = (a, b, y1, yb, d) => { const P = (r, y, t) => [p.x + p.ts * r + p.tx * t, y, p.s - p.tx * r + p.ts * t]; for (const t of [-d, d]) { const l = [P(-b, yb, t), P(b, yb, t), P(a, y1, t), P(-a, y1, t)]; face(conc, t < 0 ? l : [l[1], l[0], l[3], l[2]], CON); } for (const g of [-1, 1]) { const l = [P(g * b, yb, -d), P(g * b, yb, d), P(g * a, y1, d), P(g * a, y1, -d)]; face(conc, g > 0 ? l : [l[1], l[0], l[3], l[2]], CON); } face(conc, [P(-b, yb, d), P(b, yb, d), P(b, yb, -d), P(-b, yb, -d)], DARK); };
     if (p.y > 14) { for (const r of [-h2 * 0.8, h2 * 0.8]) { const [x, s] = at(r); B.tube(conc, x, s, 1.5, y0, top - 1.2, CON, n, 1.0); } prism(h2 + 0.9, h2 + 0.5, top, top - 1.6, 1.1); const [x, s] = at(0); B.tube(conc, x, s, h2 + 2.6, y0 - 0.5, 1.1, CON, 18, h2 + 2.2); return; }
@@ -68,7 +72,7 @@ export function bridges(net, B) {
   function canal(e) {
     const st = 3, n = Math.ceil(e.len / st), W = []; for (let i = 0; i <= n; i++) { const q = net.at(e, e.len * i / n, {}); W.push(net.wet(q.x, q.s) > 0); } if (!W.some(Boolean)) return;
     const lat = e.w / 2 + (e.urban && !e.link ? (e.cls === 2 || e.cls === 3 ? 3.2 : 2.2) : 0.7); let i = 0;
-    while (i <= n) { if (!W[i]) { i++; continue; } let j = i; while (j < n && W[j + 1]) j++; const a = Math.max(0, e.len * i / n - st), b = Math.min(e.len, e.len * j / n + st), L = b - a; i = j + 1; if (L < 5) continue; const river = L > 95 && e.cls < 5, m = Math.max(1, Math.round(L / (river ? 60 : L > 45 ? 18 : 13))), old = !river && (L < 60 && (e.cls > 1)), col = old ? (e.id % 3 ? BRICK : SAND) : CON;
+    while (i <= n) { if (!W[i]) { i++; continue; } let j = i; while (j < n && W[j + 1]) j++; const a = Math.max(0, e.len * i / n - st), b = Math.min(e.len, e.len * j / n + st), L = b - a; i = j + 1; if (L < 5) continue; { const c = net.at(e, (a + b) / 2, {}); if (!inTile(c.x, c.s)) continue; } const river = L > 95 && e.cls < 5, m = Math.max(1, Math.round(L / (river ? 60 : L > 45 ? 18 : 13))), old = !river && (L < 60 && (e.cls > 1)), col = old ? (e.id % 3 ? BRICK : SAND) : CON;
       for (const sg of [-1, 1]) {
         const at = (d, y, r = lat) => { const q = net.at(e, d, o); return [q.x + q.ts * sg * r, y, q.s - q.tx * sg * r]; }, mid = at((a + b) / 2, 0); net.near(mid[0], mid[2], near); if (near.some((k) => k !== e.id && net.proj(net.edges[k], mid[0], mid[2], pr).dist < net.edges[k].w / 2 + 0.6)) continue; const F = (l, c, G = old ? stone : conc) => face(G, sg > 0 ? l : [l[1], l[0], l[3], l[2]], c, 3);
         for (let k = 0; k < m; k++) { const d0 = a + L * k / m, d1 = a + L * (k + 1) / m, s2 = Math.max(4, Math.min(12, Math.ceil((d1 - d0) / 1.5))), pw = Math.min(1, (d1 - d0) * 0.09), low2 = (u) => { const t = (d0 + (d1 - d0) * u - d0 - pw) / (d1 - d0 - 2 * pw) * 2 - 1; return Math.abs(t) >= 1 ? -3 : old ? -2.3 + 1.75 * Math.sqrt(1 - t * t) : -0.95 - 0.5 * t * t; };
