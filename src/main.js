@@ -1674,10 +1674,10 @@ function updateCamera(dt, t) {
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
   } else {
     orbit += orbitV * dt; orbitV *= Math.pow(0.02, dt);
-    const garage = mode === 'garage', a = garage ? orbit : 0.75 + Math.sin(t * 0.07) * 0.55, r = garage ? 6.6 : 7.4;
+    const garage = mode === 'garage', a = garage ? orbit : 0.75 + Math.sin(t * 0.07) * 0.55, long = Math.max(0, (veh.spec.body.L || 4.5) - 4.2), r = garage ? 6.6 + long * 0.6 : 7.4 + long * 1.3;
     camera.position.set(veh.x + Math.sin(a) * r, garage ? 1.45 : 1.6 + Math.sin(t * 0.05) * 0.3, pz - Math.cos(a) * r);
     _t.set(veh.x, 0.75, pz);
-    if (innerWidth > 720 && !portrait) { _v.subVectors(_t, camera.position).normalize(); _v.set(_v.z, 0, -_v.x); _t.addScaledVector(_v, 1.9); }
+    if (innerWidth > 720 && !portrait) { _v.subVectors(_t, camera.position).normalize(); _v.set(_v.z, 0, -_v.x); _t.addScaledVector(_v, garage ? 1.9 : 1.75); }
     if (portrait) _t.y -= 1.0;                     // car in the top half, menus below
     camera.fov += (viewFov(38) - camera.fov) * Math.min(1, dt * 4);
   }
@@ -1758,7 +1758,7 @@ function updateMainUI() {
   updateRepUI();
   $('m-car').textContent = veh.spec ? veh.spec.name : ''; $('m-best').textContent = settings.best ? t(`BEST ${settings.best.toLocaleString('en')} PTS`) : '';
   $('m-money').textContent = euro(settings.money); renderMissions(); renderStoryCard();
-  document.body.classList.toggle('xmas', xmasOn()); if (xmasOn()) { const A = settings.advent, d = new Date(), today = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0, left = today ? today - (A?.year === d.getFullYear() ? A.open.filter((q) => q <= today).length : 0) : 0; $('m-advent').textContent = left > 0 ? `${left} ${t(left === 1 ? 'door to open' : 'doors to open')}` : t('A door a day until the 24th'); }
+  document.body.classList.toggle('xmas', xmasOn()); if (xmasOn()) { const A = settings.advent, d = new Date(), today = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0, left = today ? today - (A?.year === d.getFullYear() ? A.open.filter((q) => q <= today).length : 0) : 0; $('m-advent').parentElement.style.display = left > 0 || (d.getMonth() === 11 && d.getDate() <= 24) ? '' : 'none'; $('m-advent').textContent = left > 0 ? `${left} ${t(left === 1 ? 'door to open' : 'doors to open')}` : t('A door a day until the 24th'); }
   $('m-radio').textContent = audio.radio && audio.radio.station >= 0 ? STATIONS[audio.radio.station].name : 'Radio';
 }
 /* ------------------------------ story ------------------------------ */

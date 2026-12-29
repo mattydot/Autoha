@@ -73,7 +73,8 @@
     "bars": "h",
     "n": 3
    }
-  ]
+  ],
+  "W": 1.68
  },
  "city": {
   "src": "122a22d2",
@@ -81,7 +82,9 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.6,
+  "steered": true
  },
  "hatch": {
   "src": "20f9af9b",
@@ -109,7 +112,8 @@
     "bars": "h",
     "n": 4
    }
-  ]
+  ],
+  "W": 1.79
  },
  "sedan": {
   "src": "20f9af9b",
@@ -139,7 +143,8 @@
     "frame": "chrome",
     "badge": 0.67
    }
-  ]
+  ],
+  "W": 1.83
  },
  "wagon": {
   "src": "20f9af9b",
@@ -168,7 +173,8 @@
     "n": 5,
     "frame": "chrome"
    }
-  ]
+  ],
+  "W": 1.83
  },
  "suv": {
   "src": "20f9af9b",
@@ -201,7 +207,8 @@
     "n": 14,
     "frame": "chrome"
    }
-  ]
+  ],
+  "W": 1.92
  },
  "mpv": {
   "src": "20f9af9b",
@@ -214,7 +221,8 @@
     0
    ]
   },
-  "dark": 0.3
+  "dark": 0.3,
+  "W": 1.85
  },
  "bus": {
   "src": "20f9af9b",
@@ -244,7 +252,8 @@
     "bars": "h",
     "n": 4
    }
-  ]
+  ],
+  "W": 1.95
  },
  "coupe": {
   "src": "20f9af9b",
@@ -256,7 +265,8 @@
     60,
     215
    ]
-  }
+  },
+  "W": 1.8
  },
  "pickup": {
   "src": "20f9af9b",
@@ -285,7 +295,8 @@
     "n": 5,
     "frame": "chrome"
    }
-  ]
+  ],
+  "W": 1.92
  },
  "offroad": {
   "src": "20f9af9b",
@@ -316,7 +327,8 @@
     "bars": "mesh",
     "n": 5
    }
-  ]
+  ],
+  "W": 1.76
  },
  "crossover": {
   "src": "suvc",
@@ -339,7 +351,8 @@
     "bars": "mesh",
     "n": 7
    }
-  ]
+  ],
+  "W": 1.84
  },
  "classic": {
   "src": "5c17c582",
@@ -347,7 +360,9 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.64,
+  "steered": true
  },
  "oldie": {
   "src": "eea27638",
@@ -355,7 +370,8 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.7
  },
  "roadster": {
   "src": "b2261c47",
@@ -363,7 +379,8 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.68
  },
  "ev": {
   "src": "95f32d0d",
@@ -377,7 +394,8 @@
    "head": "^Material\\.06[1-6]$",
    "chrome": "^Material$",
    "drop": "^Material\\.0(69|70|71|72)$"
-  }
+  },
+  "W": 1.86
  },
  "limo": {
   "src": "95f32d0d",
@@ -391,7 +409,8 @@
    "head": "^Material\\.06[1-6]$",
    "chrome": "^Material$",
    "drop": "^Material\\.0(69|70|71|72)$"
-  }
+  },
+  "W": 1.92
  },
  "van": {
   "src": "postvan",
@@ -425,7 +444,8 @@
     230,
     0
    ]
-  }
+  },
+  "W": 2.02
  },
  "golfo": {
   "src": "122a22d2",
@@ -447,7 +467,9 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.67,
+  "steered": true
  },
  "drei": {
   "src": "5c17c582",
@@ -468,7 +490,9 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.68,
+  "steered": true
  },
  "d250": {
   "src": "eea27638",
@@ -480,7 +504,8 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.74
  },
  "gti": {
   "src": "20f9af9b",
@@ -522,7 +547,8 @@
     "d": 0.2,
     "h": 0.05
    }
-  ]
+  ],
+  "W": 1.77
  },
  "drei330": {
   "src": "20f9af9b",
@@ -565,7 +591,8 @@
     "h": 0.035,
     "paint": 1
    }
-  ]
+  ],
+  "W": 1.79
  },
  "s4": {
   "src": "20f9af9b",
@@ -608,7 +635,8 @@
     "h": 0.04,
     "paint": 1
    }
-  ]
+  ],
+  "W": 1.79
  },
  "c32": {
   "src": "7fd6e157",
@@ -647,7 +675,8 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.73
  },
  "e46": {
   "src": "20f9af9b",
@@ -689,7 +718,8 @@
     "h": 0.06,
     "d": 0.16
    }
-  ]
+  ],
+  "W": 1.77
  },
  "m3": {
   "src": "aed05c29",
@@ -720,7 +750,8 @@
    "head": "^lights|front_light",
    "ind": "orange",
    "rim": "^wheel|^disk"
-  }
+  },
+  "W": 1.89
  },
  "rs6": {
   "src": "22abe528",
@@ -743,7 +774,9 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.94,
+  "steered": true
  },
  "maybach": {
   "src": "95f32d0d",
@@ -780,7 +813,8 @@
    "head": "^Material\\.06[1-6]$",
    "chrome": "^Material$",
    "drop": "^Material\\.0(69|70|71|72)$"
-  }
+  },
+  "W": 1.93
  },
  "m5b": {
   "src": "95f32d0d",
@@ -823,7 +857,8 @@
    "head": "^Material\\.06[1-6]$",
    "chrome": "^Material$",
    "drop": "^Material\\.0(69|70|71|72)$"
-  }
+  },
+  "W": 1.9
  },
  "v10": {
   "src": "0a20e49a",
@@ -842,7 +877,8 @@
    "car_body": 768
   },
   "dedupe": true,
-  "pr": 0.5
+  "pr": 0.5,
+  "W": 1.94
  },
  "v12": {
   "dims": {
@@ -881,7 +917,8 @@
    "tail": "^Material\\.001",
    "head": "^headlightCovers|^chrome_turnlight",
    "cab": "^blockers"
-  }
+  },
+  "W": 1.99
  },
  "w16": {
   "src": "carconcept",
@@ -915,6 +952,15 @@
     1,
     0.35,
     0
+   ]
+  },
+  "W": 2.02,
+  "steered": true,
+  "plain": {
+   "^Tire": [
+    0.012,
+    0.012,
+    0.013
    ]
   }
  },
@@ -962,7 +1008,8 @@
    ]
   },
   "dark": 0.55,
-  "rim": "blade"
+  "rim": "blade",
+  "W": 1.8
  },
  "g4": {
   "src": "off5",
@@ -1001,7 +1048,8 @@
    ]
   },
   "dark": 0.5,
-  "bright": 2.5
+  "bright": 2.5,
+  "W": 1.92
  },
  "kay": {
   "src": "suvc",
@@ -1038,7 +1086,8 @@
   "tris": 42000,
   "lampglass": "^material",
   "allpaint": "^body$",
-  "rim": "star"
+  "rim": "star",
+  "W": 1.95
  },
  "xm": {
   "src": "20f9af9b",
@@ -1082,7 +1131,8 @@
     "d": 0.18,
     "h": 0.04
    }
-  ]
+  ],
+  "W": 2.0
  },
  "dakar": {
   "src": "b2261c47",
@@ -1129,7 +1179,8 @@
   "slots": {
    "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
    "cab": "INTERIOR|interior|void|VOID"
-  }
+  },
+  "W": 1.77
  },
  "gt3": {
   "src": "20f9af9b",
@@ -1148,7 +1199,8 @@
   "tris": 42000,
   "hue": 0.85,
   "dark": 0.1,
-  "rim": "star"
+  "rim": "star",
+  "W": 1.9
  },
  "gtb": {
   "src": "452cd113",
@@ -1173,6 +1225,8 @@
    "tail": "^Red_lamps",
    "head": "^Front_lamp",
    "rim": "^Rim|^Bolts"
-  }
+  },
+  "W": 1.92,
+  "steered": true
  }
 }

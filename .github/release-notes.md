@@ -1,5 +1,12 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.48.1: cars at their real size**
+
+- **Every car has a realistic width** for its class. Several were far too wide, the hypercar almost as wide as a lorry.
+- **Wheels sit inside the bodywork**, front wheels have the right size, and the wheel arches are closed behind them.
+- No lettering on the tyres and no body colour showing through the rims.
+- The main menu shows the whole car, long ones too.
+
 **New in 1.48.0: real car models and a city with a daily life**
 
 - **New models for every car**, built in Blender: all 22 player cars, the traffic, police, vans and ambulance. Own grilles, spoilers, wheels and lamps, with lighter versions for the distance.

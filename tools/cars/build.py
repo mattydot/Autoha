@@ -211,10 +211,10 @@ def prepare(c, only_wheel=False):
     for o in ob:
         rest = o
         for i, q in enumerate(C):
-            sg = np.sign(q['c'][0]); r = q['r'] * 1.04
-            def inside(a, b, q=q, r=r, sg=sg):
+            sg = np.sign(q['c'][0]); st = bool(c.get('steered')) and q['c'][1] > 0; r = q['r'] * (1.2 if st else 1.04); deep = 2.0 if st else 1.4
+            def inside(a, b, q=q, r=r, sg=sg, deep=deep):
                 m = (a + b) / 2; d = (b - a) / 2
-                return abs(m[1] - q['c'][1]) + d[1] < r and abs(m[2] - q['c'][2]) + d[2] < r and sg * m[0] > abs(q['c'][0]) - q['r'] * 1.0 and m[0] * sg > 0 and np.hypot(m[1] - q['c'][1], m[2] - q['c'][2]) < 0.62 * q['r'] and max(sg * a[0], sg * b[0]) - min(sg * a[0], sg * b[0]) < 1.4 * q['r']
+                return abs(m[1] - q['c'][1]) + d[1] < r and abs(m[2] - q['c'][2]) + d[2] < r and sg * m[0] > abs(q['c'][0]) - q['r'] * 1.0 and m[0] * sg > 0 and np.hypot(m[1] - q['c'][1], m[2] - q['c'][2]) < 0.62 * q['r'] and max(sg * a[0], sg * b[0]) - min(sg * a[0], sg * b[0]) < deep * q['r']
             w = split_islands(rest, inside)
             if w is not None: parts.append((i, w))
             if w is rest: rest = None; break
@@ -239,6 +239,8 @@ def collect(objs, c, atlas, S, wheel=False, off=(0, 0, 0)):
             m = o.data.materials[i] if len(o.data.materials) else None; k = (mi == i) & ar
             if not k.any(): continue
             I = matinfo(m); sl = slotname(m, c, wheel); p, n, u = P[k], N[k], U[k]
+            pl = next((v for q, v in (c.get('plain') or {}).items() if m and re.search(q, m.name)), None)            # no lettering: one colour instead of the texture
+            if pl: I = dict(I, img=None, col=pl)
             if sl == 'drop' or (wheel and sl == 'cab' and c.get('L') == 4.5 and 'slots' in c): continue
             if I['img'] is None:
                 if sl == 'paint': I['col'] = (1, 1, 1)
@@ -434,6 +436,11 @@ def build(cid):
     sl = collect(body, c, at, S, off=(0, oy / S[1], 0))
     if 'paint' not in sl: raise SystemExit(cid + ': no paint; slots ' + str({k: tris(v) for k, v in sl.items()}))
     _p = sl['paint'][0].reshape(-1, 3); W = 2 * float(np.percentile(np.abs(_p[_p[:, 2] < .5 * _p[:, 2].max()][:, 0]), 99.5)); H = float(max(sl['paint'][0][..., 2].max(), sl['glass'][0][..., 2].max() if sl.get('glass') else 0))
+    if c.get('W'):                                                               # the width of a real car of this kind; own parts follow
+        fx = c['W'] / W; W = c['W']; S = (S[0] * fx, S[1], S[2]); S1 = np.array(S)
+        for k, v in sl.items(): n = v[1] / np.array([fx, 1, 1], np.float32); sl[k] = (v[0] * np.array([fx, 1, 1], np.float32), n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9), *v[2:])
+        c = dict(c, grille=[dict(g, shape=[[a * fx, *b] for a, *b in g['shape']]) for g in c.get('grille', [])], spoiler=[dict(g, w=g['w'] * fx) for g in c.get('spoiler', [])], spots=[[q[0] * fx, *q[1:]] for q in c.get('spots', [])])
+        print('   width x%.3f' % fx)
     sl.pop('cab', None)
     if sl.get('glass'):
         g = sl['glass']; q = comps(g); lo, hi = boxes(g, q); cy = (lo[:, 1] + hi[:, 1]) / 2; low = (hi[:, 2] < g[0][..., 2].max() - c.get('lampdrop', .3)) & (np.abs(cy) > hl * .6) & (np.abs(lo[:, 0] + hi[:, 0]) / 2 > .2)
@@ -458,11 +465,27 @@ def build(cid):
         i = max(g, key=lambda i: C[i]['c'][0]); q = C[i]; r = q['r'] * c.get('wr', 1); tx = abs(q['c'][0]) 
         if rim: w = {k: shift(s, (0, 0, 0), r) for k, s in rim.items()}; own = None
         else:
-            w = collect([o for k, o in parts if k == i], c, at, S, True, C[i]['c'] / S1 + np.array([0, oy / S[1], 0])); w = {k: decimate(s, max(80, int(c.get('wt', 3600 if c.get('player') else 900) * tris(s) / max(1, sum(tris(t) for t in w.values()))))) for k, s in w.items()}
+            w = collect([o for k, o in parts if k == i], c, at, S, True, C[i]['c'] / S1 + np.array([0, oy / S[1], 0])); w.pop('paint', None); w = {k: decimate(s, max(80, int(c.get('wt', 3600 if c.get('player') else 900) * tris(s) / max(1, sum(tris(t) for t in w.values()))))) for k, s in w.items()}
             a = np.concatenate([s[0].reshape(-1, 3) for s in w.values()]); mz = (a[:, 2].max() + a[:, 2].min()) / 2; my = (a[:, 1].max() + a[:, 1].min()) / 2; r = (a[:, 2].max() - a[:, 2].min()) / 2; w = {k: shift(s, (0, -my, -mz)) for k, s in w.items()}
         ex = max(s[0][..., 0].max() for s in w.values()); want = c.get('track', None); face = (want / 2 if want else tx + (max(s[0][..., 0].max() for s in collect([o for k, o in parts if k == i], c, Atlas(1024), S, True, C[i]['c'] / S1 + np.array([0, oy / S[1], 0])).values()) if rim else ex)) + c.get('poke', 0)
         w = {k: shift(s, (-ex, 0, 0)) for k, s in w.items()}                                   # origin: middle of the wheel's outer face
         wh[nm] = w; info[nm] = [round(face, 4), round(float(q['c'][1]), 4), round(float(r), 4)]
+    if c.get('steered'): wh['F'] = wh['R']; info['F'] = [info['R'][0], info['F'][1], info['R'][2]]
+    # wheels stay inside the bodywork, with a dark inner arch behind them
+    liner = []
+    for nm in 'FR':
+        x0, y0, r0 = info[nm]; P = np.concatenate([sl[k][0].reshape(-1, 3) for k in ('paint', 'rest') if sl.get(k)]); P = P[(P[:, 0] > 0) & (P[:, 0] < W * .56) & (P[:, 2] > r0 * .9) & (P[:, 2] < r0 * 2.6)]; dy = np.abs(P[:, 1] - y0); m = dy < r0 * 1.25
+        if m.any(): x0 = min(x0, float(np.percentile(P[m][:, 0], 99.7)) - .012); info[nm][0] = round(x0, 4)
+        q = sl['paint'][0].reshape(-1, 3); q = q[(np.abs(q[:, 1] - y0) < r0 * .8) & (np.abs(np.abs(q[:, 0]) - x0 + .16) < .13)]; top = float(np.percentile(q[:, 2], 90)) if len(q) else 2.3 * r0
+        for k in ('paint', 'rest', 'chrome'):                                     # nothing of the body shows between the spokes
+            if sl.get(k): V = sl[k][0]; ins = ((np.hypot(V[..., 1] - y0, V[..., 2] - r0) < r0 * .97) & (np.abs(V[..., 0]) > x0 - max(.34, r0 * 1.05)) & (np.abs(V[..., 0]) < x0 + .03)).all(1); sl[k] = tuple(q2[~ins] for q2 in sl[k])
+        R1 = min(max(min(r0 * 1.16, top - .03 - r0), r0 * 1.03), r0 * 1.16); n = 14; A = [math.radians(-25 + 230 * i / n) for i in range(n + 1)]; dp = max(.34, r0 * 1.05); col = np.array(at.swatch((.010, .010, .011)), np.float32)
+        for sd in (-1, 1):
+            xo, xi = sd * (x0 - .05), sd * max(.12, x0 - dp); T = []; cen = np.array([0, y0, r0]); p = lambda x, a: (x, y0 + math.cos(a) * R1, r0 + math.sin(a) * R1)
+            for a, b in zip(A, A[1:]): T += [(p(xo, a), p(xi, a), p(xi, b)), (p(xo, a), p(xi, b), p(xo, b)), ((xi, y0, r0), p(xi, a), p(xi, b))]
+            T = np.array(T, np.float32); N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); want = np.array([sd * (x0 - .1), y0, r0], np.float32) - T.mean(1); f = (N * want).sum(1) < 0; T[f] = T[f][:, ::-1]; N[f] *= -1
+            liner.append((T, np.repeat(N[:, None], 3, 1), np.tile(col, (len(T), 3, 1))))
+    liner = cat(liner)
     # own parts
     own = Own(sl, at, hl)
     own.gr = c.get('grille', [])
@@ -533,12 +556,12 @@ def build(cid):
     out = {'hi': hi}; big = c.get('player')
     if big: tl = level(c.get('ttris', 12000), ('cab',)); tl.update({'il': ind['l'], 'ir': ind['r'], 'plate': cat(pl)}); [tl.__setitem__(f'w{nm}_{k}', decimate(v, max(60, int(1100 * tris(v) / sum(tris(x) for x in wh[nm].values()))))) for nm in 'FR' for k, v in wh[nm].items()]; out['tr'] = tl
     for q in ('hi', 'tr'):
-        if q in out: out[q].update({'sp_' + k: v for k, v in SP.items()})
+        if q in out: out[q].update({'sp_' + k: v for k, v in SP.items()}); out[q]['rest'] = cat([out[q].get('rest'), liner])
     sl = dict(sl, **{k: cat([sl.get(k), v]) for k, v in SP.items()})
     if c.get('shell'): sl = dict(sl, paint=outer(sl['paint'], .05)); glass = sl.get('glass')
     m = level(c.get('mid', 4200), ('cab',)); gl = faceout(m.get('glass')); dark = lambda s: None if s is None else (s[0], s[1], np.tile(np.array(at.swatch((.012, .015, .018)), np.float32), (len(s[0]), 3, 1)))
     dk = (lambda q: dark(q)) if c.get('shell') else (lambda q: q)
-    out['mid'] = {'paint': m['paint'], 'rest': cat([dk(m.get('rest')), dk(m.get('chrome')), dark(gl), wheels4(80)]), 'lh': m.get('lh'), 'lt': m.get('lt')}
+    out['mid'] = {'paint': m['paint'], 'rest': cat([liner, dk(m.get('rest')), dk(m.get('chrome')), dark(gl), wheels4(80)]), 'lh': m.get('lh'), 'lt': m.get('lt')}
     for nm, t, wt in (('lo', c.get('lo', 1100), 60), ('lo2', c.get('lo2', 330), 40)):
         f = level(t, ('cab',)); f['paint'] = decimate(sl['paint'], int(t * .55), 60); f['glass'] = by_part(glass, max(40, int(t * .16)), 60)
         out[nm] = {'paint': f['paint'], 'rest': cat([avgcol(cat([f.get('rest'), f.get('chrome')]) or wheels4(wt), at), flat(faceout(f['glass']), (.012, .015, .018)) if f['glass'] is not None else None, avgcol(wheels4(wt), at), avgcol(f['lh'], at) if f.get('lh') is not None else None, avgcol(f['lt'], at) if f.get('lt') is not None else None])}
