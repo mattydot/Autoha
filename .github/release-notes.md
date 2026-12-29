@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.47.0: cars with real curves**
+
+- **Every car has a new body**: smooth curved panels, bowed glass, rounded bumpers, flared arches, door gaps, handles, mirrors and proper lamps, instead of blocks.
+- **Own wheel designs** for each car: twin spoke, five spoke, mesh, turbine and more, with rounded tyres.
+- **Nine new cars in traffic**: city micro car, pick-up, roadster, classic, old family saloon, off-roader, long limousine, electric car and camper van. Parked cars are more varied too.
+- **Lorries, tractors, ambulances and police vans** are rounder, and their lights and lettering sit where they should.
+- Liveries, dents and the cockpit view follow the new shapes.
+
 **New in 1.46.0: the port works and the city lives**
 
 - **Container terminal** in Altenwerder you can drive into, under the Autobahn bridge and through the gate. Cranes load and unload the ships, driverless carriers go round, a yard crane rolls over the stacks and staff are at work. Pick **THE PORT** in the menu to start next to it.

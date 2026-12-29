@@ -51,6 +51,9 @@ const ripples = () => {
 
 // how far off (Low, the others) the small things of a street are still drawn, in metres
 const REACH = { steel: [230, 900], kerb: [30, 160], mark: [120, 420], stone: [250, 1400], rail: [120, 500], hedge: [120, 500] };
+// what stands at the kerb: the models and how often each one comes up
+const PARKED = ['hatch', 'wagon', 'sedan', 'suv', 'compact', 'van', 'ev', 'micro', 'oldie', 'crossover'], PARK_MIX = [0, 1, 2, 3, 4, 5, 6, 0, 1, 3, 4, 6, 7, 2, 9, 8, 0, 9];
+
 export class Hamburg {
   constructor(scene, factory, snowy, renderer) {
     this.renderer = renderer;
@@ -282,15 +285,15 @@ export class Hamburg {
   }
   /** parked cars close to the camera are proper models; the boxy ones stand further off */
   _parkNear(cam) {
-    if (!this.pk) { this.pk = { on: new Map(), kinds: ['hatch', 'wagon', 'sedan', 'suv', 'compact', 'van'].map((k) => { const u = this.factory.create(k, Math.random, 0xffffff).userData, im = new THREE.InstancedMesh(u.lo.children[0].geometry, this.M.car, 24); im.count = 0; im.frustumCulled = false; im.castShadow = !this.low; im.receiveShadow = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); this.group.add(im); return im; }), M: new THREE.Matrix4(), Z: new THREE.Matrix4().makeScale(0, 0, 0), Q: new THREE.Quaternion(), U: new THREE.Vector3(0, 1, 0), V: new THREE.Vector3(), O: new THREE.Vector3(1, 1, 1), C: new THREE.Color() }; }
+    if (!this.pk) { this.pk = { on: new Map(), kinds: PARKED.map((k) => { const u = this.factory.create(k, Math.random, 0xffffff).userData, im = new THREE.InstancedMesh(u.lo.children[0].geometry, this.M.car, 24); im.count = 0; im.frustumCulled = false; im.castShadow = !this.low; im.receiveShadow = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); this.group.add(im); return im; }), M: new THREE.Matrix4(), Z: new THREE.Matrix4().makeScale(0, 0, 0), Q: new THREE.Quaternion(), U: new THREE.Vector3(0, 1, 0), V: new THREE.Vector3(), O: new THREE.Vector3(1, 1, 1), C: new THREE.Color() }; }
     const K = this.pk, x = cam.position.x, s = -cam.position.z, R = this.low ? 32 : 75, L = [], now = new Map(); for (const t of this.tiles.values()) { if (!t.park || Math.max(Math.abs(t.cx - x), Math.abs(t.cs - s)) > 250 + R) continue; const l = t.park.l; for (let i = 0; i < l.length; i += 4) { const d = Math.hypot(l[i] - x, l[i + 1] - s); if (d < R) L.push([d, t, i / 4]); } }
     L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, this.low ? 12 : 64); for (const k of K.kinds) k.count = 0;
     // the closest few are the full traffic models, with lamps, plates and real wheels
-    const KN = ['hatch', 'wagon', 'sedan', 'suv', 'compact', 'van'], pick = (z) => [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 0, 2][z * 1571 % 12 | 0], H = K.hero || (K.hero = new Map()), free = K.free || (K.free = KN.map(() => [])), best = new Map(); for (const [d, t, i] of L) { if (best.size >= (this.low ? 2 : 6) || d > (this.low ? 16 : 34)) break; best.set(t.cx + ',' + t.cs + ',' + i, [t, i]); }
+    const KN = PARKED, pick = (z) => PARK_MIX[z * 1571 % PARK_MIX.length | 0], H = K.hero || (K.hero = new Map()), free = K.free || (K.free = KN.map(() => [])), best = new Map(); for (const [d, t, i] of L) { if (best.size >= (this.low ? 2 : 6) || d > (this.low ? 16 : 34)) break; best.set(t.cx + ',' + t.cs + ',' + i, [t, i]); }
     for (const [k, h] of H) if (!best.has(k)) { h.m.visible = false; free[h.k].push(h.m); H.delete(k); }
     for (const [key, [t, i]] of best) if (!H.has(key)) { const l = t.park.l, k = pick(l[i * 4 + 3]), m = free[k].pop() || this.factory.create(KN[k]); t.park.im.getColorAt(i, K.C); m.userData.paint.color.copy(K.C); m.position.set(l[i * 4], 0.03 + this.net.H(l[i * 4], l[i * 4 + 1]), -l[i * 4 + 1]); m.rotation.set(0, -l[i * 4 + 2], 0); m.visible = true; if (!m.parent) { this.group.add(m); lodFor(m, this.low ? 60 : 0); } H.set(key, { m, k }); }
-    for (const [, t, i] of L) { if (best.has(t.cx + ',' + t.cs + ',' + i)) { let q = now.get(t.park); if (!q) now.set(t.park, (q = new Set())); q.add(i); continue; } const l = t.park.l, z = l[i * 4 + 3], im = K.kinds[[0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 0, 2][z * 1571 % 12 | 0]]; if (im.count >= 24) continue; const n = im.count++; im.setMatrixAt(n, K.M.compose(K.V.set(l[i * 4], 0.03 + this.net.H(l[i * 4], l[i * 4 + 1]), -l[i * 4 + 1]), K.Q.setFromAxisAngle(K.U, -l[i * 4 + 2]), K.O)); t.park.im.getColorAt(i, K.C); im.setColorAt(n, K.C); let q = now.get(t.park); if (!q) now.set(t.park, (q = new Set())); q.add(i); }
-    for (const k of K.kinds) { k.instanceMatrix.needsUpdate = true; k.instanceColor.needsUpdate = true; }
+    for (const [, t, i] of L) { if (best.has(t.cx + ',' + t.cs + ',' + i)) { let q = now.get(t.park); if (!q) now.set(t.park, (q = new Set())); q.add(i); continue; } const l = t.park.l, z = l[i * 4 + 3], im = K.kinds[pick(z)]; if (im.count >= 24) continue; const n = im.count++; im.setMatrixAt(n, K.M.compose(K.V.set(l[i * 4], 0.03 + this.net.H(l[i * 4], l[i * 4 + 1]), -l[i * 4 + 1]), K.Q.setFromAxisAngle(K.U, -l[i * 4 + 2]), K.O)); t.park.im.getColorAt(i, K.C); im.setColorAt(n, K.C); let q = now.get(t.park); if (!q) now.set(t.park, (q = new Set())); q.add(i); }
+    for (const k of K.kinds) { k.visible = k.count > 0; k.instanceMatrix.needsUpdate = true; k.instanceColor.needsUpdate = true; }
     for (const [p, o] of K.on) { const q = now.get(p); let ch = false; for (const [i, m] of o) if (!q?.has(i)) { p.im.setMatrixAt(i, m); o.delete(i); ch = true; } if (ch) p.im.instanceMatrix.needsUpdate = true; if (!o.size) K.on.delete(p); }
     for (const [p, q] of now) { let o = K.on.get(p); if (!o) K.on.set(p, (o = new Map())); let ch = false; for (const i of q) if (!o.has(i)) { const m = new THREE.Matrix4(); p.im.getMatrixAt(i, m); o.set(i, m); p.im.setMatrixAt(i, K.Z); ch = true; } if (ch) p.im.instanceMatrix.needsUpdate = true; }
   }
