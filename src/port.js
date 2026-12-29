@@ -3,6 +3,7 @@
 // a car stops in front of them. Ground, lamps and staff belong to the tile builder (hamburg-build.js, PORT).
 // Inside the group: x along the quay (u), z away from the water (v).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, rng } from './course.js';
 import { PORT, yardAt, inPort } from './hamburg-build.js';
 import { craneParts, BOXES } from './landmarks.js';
@@ -11,6 +12,9 @@ import { moored } from './boats.js';
 const LINES = ['NORDSTERN', 'HANSA BLUE', 'KORALL', 'ELBLINE'];
 /** one picture for all containers: four shipping lines (rows); long side 0..0.8, doors 0.8..1 */
 let _box = null;
+// floodlight: after dark the terminal's own colours glow a little, as they do under high masts
+const FLOOD = { value: 0 };
+const flood = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uFlood = FLOOD; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlood;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.86, 0.68) * uFlood;'); }; m.customProgramCacheKey = () => 'flood'; return m; };
 export function boxMaterial() {
   if (_box) return _box;
   const t = canvasTex(1024, 1024, (g) => {
@@ -20,7 +24,7 @@ export function boxMaterial() {
       g.save(); g.fillStyle = 'rgba(255,255,255,0.95)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 96px "Barlow Condensed", system-ui, sans-serif'; g.fillText(LINES[r], 400, y + 118, 640); g.font = '600 24px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText(`${LINES[r].slice(0, 3)}U ${418207 + r * 73119} ${r + 3}`, 790, y + 34); g.restore();
       g.fillStyle = '#c4c4c4'; g.fillRect(824, y + 14, 196, 228); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(920, y + 12, 4, 232); for (const x of [858, 892, 950, 986]) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 1, y + 14, 8, 228); g.fillStyle = '#efefef'; g.fillRect(x, y + 14, 4, 228); g.fillStyle = '#777'; g.fillRect(x - 6, y + 140, 18, 6); } }
     const R = rng(5); for (let i = 0; i < 260; i++) { const x = R() * 1024, y = R() * 1024; g.fillStyle = `rgba(${90 + R() * 40 | 0},${50 + R() * 20 | 0},26,${0.08 + R() * 0.2})`; g.fillRect(x, y, 2 + R() * 5, 6 + R() * 30); } }, false);
-  t.anisotropy = 4; const m = _box = new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.25 });
+  t.anisotropy = 4; const m = _box = flood(new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.25 }));
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_INSTANCING\n vMapUv.y = vMapUv.y * 0.25 + 0.25 * floor(fract(sin(floor(instanceMatrix[3].x) * 12.9 + floor(instanceMatrix[3].z) * 78.2 + floor(instanceMatrix[3].y)) * 437.5) * 4.0);\n#else\n vMapUv.y = vMapUv.y * 0.25;\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'vec3 raw = diffuseColor.rgb;\n#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, raw, smoothstep(0.86, 0.95, raw.g));'); };
   return m;
@@ -70,7 +74,7 @@ class Box {   // a container that can be opened: the doors look along -z (toward
 export class Port {
   constructor(city) {
     this.c = city; this.low = city.low; this.t = 0; this.sec = []; this.segs = []; this.found = []; const N = city.net, D = PORT, g = this.g = new THREE.Group(); g.position.set(D.x, N.H(D.x, D.s), -D.s); g.rotation.y = Math.PI / 2 - D.psi; city.group.add(g);
-    this.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.15 }); this.wood = new THREE.MeshStandardMaterial({ color: 0x8a6c4a, roughness: 0.9 }); this.beacon = new THREE.MeshBasicMaterial({ color: 0xffa51e }); this.skins = new Map(); this.goodsG = [];
+    this.paint = flood(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.15 })); this.wood = new THREE.MeshStandardMaterial({ color: 0x8a6c4a, roughness: 0.9 }); this.beacon = new THREE.MeshBasicMaterial({ color: 0xffa51e }); this.skins = new Map(); this.goodsG = [];
     { const s = new Parts(), I = new Parts(), W = 0xffffff; s.box(0.05, 2.5, 11.9, W, -1.2, 0.05, 0).box(0.05, 2.5, 11.9, W, 1.2, 0.05, 0).box(2.44, 0.05, 11.9, W, 0, 2.54, 0).box(2.44, 2.5, 0.06, W, 0, 0.05, 5.95).box(2.44, 0.12, 11.9, W, 0, 0, 0); for (const x of [-1.17, 1.17]) s.box(0.14, 2.6, 0.14, W, x, 0, DOOR - 0.02); s.box(2.44, 0.14, 0.14, W, 0, 2.46, DOOR - 0.02); if (!this.low) for (let i = 0; i < 26; i++) for (const x of [-1.235, 1.235]) s.box(0.05, 2.3, 0.2, W, x, 0.14, -5.6 + i * 0.45); I.box(2.34, 0.02, 11.7, W, 0, 0.12, 0);
       const door = [-1, 1].map((q) => { const p = new Parts(); p.box(1.19, 2.42, 0.06, W, -q * 0.6, 0.1, 0); for (const x of [0.35, 0.85]) p.rod(0.025, 2.4, 0xb8bcc0, -q * x, 0.1, -0.06, 6); for (const y of [0.4, 1.2, 2]) p.box(1.1, 0.05, 0.03, 0xe0e0e0, -q * 0.6, y, -0.035); return p.geo(); });
       this.shell = { body: s.geo(), inner: I.geo(), door, lamp: new THREE.CylinderGeometry(0.12, 0.14, 0.22, 10) }; }
@@ -79,7 +83,7 @@ export class Port {
     { const c = canvasTex(1024, 64, (q) => { q.fillStyle = '#1b1d20'; q.fillRect(0, 0, 1024, 64); q.fillStyle = '#ffd60a'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '800 46px system-ui, sans-serif'; for (let i = 0; i < 12; i++) q.fillText(String(i + 1), 42.7 + i * 85.33, 34); }, false), m = new THREE.MeshBasicMaterial({ map: c }), p = []; for (let i = 0; i < 12; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.44).rotateY(Math.PI), m), U = q.geometry.attributes.uv; for (let j = 0; j < 4; j++) U.setX(j, (i + 0.25 + U.getX(j) * 0.5) / 12); q.position.set(-52 + i * 9.4 + 0.75, 2.9, 55.95); p.push(q); g.add(q); } this.signs = p; }
     this.near = false; g.traverse((o) => { if (o.isMesh) o.matrixAutoUpdate = true; });
   }
-  skin(c) { let m = this.skins.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, vertexColors: true, roughness: 0.6, metalness: 0.25 }); this.skins.set(c, m); } return m; }
+  skin(c) { let m = this.skins.get(c); if (!m) { m = flood(new THREE.MeshStandardMaterial({ color: c, vertexColors: true, roughness: 0.6, metalness: 0.25 })); this.skins.set(c, m); } return m; }
   stock(k) { const g = this.goodsG[k] || (this.goodsG[k] = (() => { const P = new Parts(); GOODS[k].make(P, rng(k * 7 + 3)); return P.geo(); })()); const o = new THREE.Mesh(g, this.paint); o.castShadow = !this.low; return o; }
   _wall(u0, v0, u1, v1, t = 0) { this.segs.push(...yardAt(u0, v0, PORT), ...yardAt(u1, v1, PORT), t); }
   _block(u, v, a, b) { this._wall(u - a, v - b, u + a, v - b); this._wall(u + a, v - b, u + a, v + b); this._wall(u + a, v + b, u - a, v + b); this._wall(u - a, v + b, u - a, v - b); }
@@ -97,6 +101,8 @@ export class Port {
     // the open shed with pallets
     const su = U1 - 14; for (const u of [su - 11, su, su + 11]) for (const v of [36, 53]) { P.box(0.5, 7, 0.5, 0x8d9599, u, 0, v); this._block(u, v, 0.3, 0.3); } P.box(24, 0.5, 19, 0xb9bfc0, su, 7, 44.5).box(24, 1.4, 0.2, 0x0d3a5c, su, 6, 35.2); P.box(24, 6, 0.2, 0xaab2b4, su, 1, 53.4); this._wall(su - 12, 53.4, su + 12, 53.4);
     for (let i = 0; i < 18; i++) { const u = su - 9 + (i % 6) * 3.6, v = 45 + (i / 6 | 0) * 2.8, h = 0.8 + R() * 1.3; P.box(1.2, 0.14, 1.2, 0xa07a4a, u, 0, v).box(1.1, h, 1.1, [0xb8905e, 0xd8d5cc, 0x4d7ea8, 0xc7a36c][R() * 4 | 0], u, 0.14, v); } this._block(su, 48, 10, 3.8);
+    // the light on the ground: wide overlapping pools
+    { const Q = []; for (const v of [4, 34, 62]) for (let u = -90; u <= 90; u += 36) { const q = new THREE.PlaneGeometry(74, 60); q.rotateX(-Math.PI / 2); q.translate(u, 0.07, v); Q.push(q); } this.glow = this.c.M.pool.clone(); this.glow.color.setHex(0xffe9cc); const m = new THREE.Mesh(mergeGeometries(Q), this.glow); m.renderOrder = 2; g.add(m); }
     // floodlight masts, bollards on the quay, tyres against it, wheel stops
     this.floods = []; for (const [u, v] of [[U0 + 2, 32], [-28, 30], [U1 - 2, 30], [-28, 54.5], [46, 30]]) { P.rod(0.28, 24, 0x9aa2a4, u, 0, v, 8); this._block(u, v, 0.35, 0.35); P.box(4, 0.3, 0.5, DARK, u, 24, v); for (let k = -2; k < 3; k++) P.box(0.6, 0.45, 0.3, 0xfff3d0, u + k * 0.8, 23.5, v - 0.35); }
     for (let u = U0 + 6; u < U1; u += 14) { P.rod(0.3, 0.55, 0x22262a, u, 0, -12.6, 10); P.rod(0.42, 0.14, 0x22262a, u, 0.55, -12.6, 10); } for (const x of [-9, 9]) void x;
@@ -131,7 +137,7 @@ export class Port {
   dock(n) { const b = this.boxes[n % this.boxes.length], [x, s] = b.at; return { x, s, h: 0, name: 'Terminal Altenwerder', psi: PORT.psi, box: b }; }
   /** returns what was found, once per container */
   update(dt, veh, cam, night) {
-    const t = this.t += dt, x = cam.position.x, z = cam.position.z; let got = null;
+    FLOOD.value = night * 0.6; this.glow.opacity = night * 0.15; const t = this.t += dt, x = cam.position.x, z = cam.position.z; let got = null;
     // the ships and the moving cranes, all along the river
     if ((this.pick -= dt) <= 0) { this.pick = 1; const R = this.low ? 650 : 1100; this.sel = this.all.map((c, i) => [Math.hypot(c[0] - x, -c[1] - z), i]).filter((c) => c[0] < R).sort((a, b) => a[0] - b[0]).slice(0, this.nc).map((c) => c[1]); this.ships.forEach((q, i) => { this.ship[i].visible = Math.hypot(q[0] - x, -q[1] - z) < R + 250; }); }
     const M = this._m || (this._m = { a: new THREE.Matrix4(), b: new THREE.Matrix4(), q: new THREE.Quaternion(), y: new THREE.Vector3(0, 1, 0), v: new THREE.Vector3(), o: new THREE.Vector3(1, 1, 1), s: new THREE.Vector3(1, 1, 1) }), F = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); }; let n = 0, nb = 0;
@@ -145,7 +151,7 @@ export class Port {
     // the yard crane
     { const T = (t * 0.02) % 1, u = 3 + Math.sin(t * 0.045) * 58, lift = 0.5 + 0.5 * Math.sin(t * 0.21); this.rtg.position.x = u; this.rtgT.position.z = Math.sin(t * 0.13) * 4; this.rtgB.position.set(0, 11.2 + lift * 1.6, this.rtgT.position.z); void T; }
     // the containers: stop in front of one and it opens
-    const slow = veh.speed < 5; let k = 0; this.beacon.color.setHex(Math.sin(t * 6) > 0 ? 0xffb42a : 0x7a4300); for (const b of this.boxes) { const d = Math.hypot(b.at[0] - veh.x, b.at[1] - veh.s), want = d < 7.5 && (slow || b.open > 0.05); if (want && b.open < 1) { b.set(Math.min(1, b.open + dt / 1.3)); if (b.open >= 1 && b.full) { b.full = false; b.lamp.visible = false; got = { ...GOODS[b.kind], box: b }; } } else if (d > 16 && b.open > 0) b.set(Math.max(0, b.open - dt / 1.6)); if (!b.full && b.open === 0 && (b.wait += dt) > 150 && d > 45) b.fill(); k++; } void k; void night; return got;
+    const slow = veh.speed < 5; let k = 0; this.beacon.color.setHex(Math.sin(t * 6) > 0 ? 0xffb42a : 0x7a4300); for (const b of this.boxes) { const d = Math.hypot(b.at[0] - veh.x, b.at[1] - veh.s), want = d < 7.5 && (slow || b.open > 0.05); if (want && b.open < 1) { b.set(Math.min(1, b.open + dt / 1.3)); if (b.open >= 1 && b.full) { b.full = false; b.lamp.visible = false; got = { ...GOODS[b.kind], box: b }; } } else if (d > 16 && b.open > 0) b.set(Math.max(0, b.open - dt / 1.6)); if (!b.full && b.open === 0 && (b.wait += dt) > 150 && d > 45) b.fill(); k++; } void k; return got;
   }
 }
 function im4(im, k, M, z, y) { im.setMatrixAt(k, M.b.compose(M.v.set(0, y, z), M.q.identity(), M.s.set(1, 1, 1)).premultiply(M.a)); }

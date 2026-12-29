@@ -1,6 +1,7 @@
 // Work in Hamburg, from the depot to the door: the taxi (start at the company, drive to the caller, take them where
 // they want to go), the courier (load at the depot, deliver round the city) and the sights to find in free driving.
 // The sat-nav lives here too: the way over the real streets, the next turn and the line on the road.
+import { t as tr } from './i18n.js';
 import * as THREE from 'three';
 import { person, beamOnly, FARES, MOB_FARE } from './modes.js';
 import { clamp } from './course.js';
@@ -34,6 +35,7 @@ export class Nav {
     const R = this.route, L = this.c.loc, N = this.c.net; if (!R) { this.left = Math.hypot(this.x - this.c.px, this.s - this.c.ps) * 1.3; this.turn = null; return; }
     let d = 0; this.turn = null; for (let k = this.i; k < R.length; k++) { const { e, dir } = R[k], first = k === this.i && L.e === e, last = k === R.length - 1, a = first ? (dir > 0 ? L.d : e.len - L.d) : 0, b = last ? (dir > 0 ? R.end.d : e.len - R.end.d) : e.len; d += Math.max(0, b - a); }
     { const f = R[this.i], here = this.at[this.i] + (L.e === f.e ? (f.dir > 0 ? L.d : f.e.len - L.d) : 0), q = this.corners.find((c) => c.d > here - 4 && c.k >= this.i); if (q) this.turn = { d: Math.max(0, q.d - here), side: Math.abs(q.a) > 2.6 ? 'U' : q.a > 0 ? 'R' : 'L', name: q.name }; }
+    { const o = N.at(R.end.e, clamp(R.end.d, 0, R.end.e.len), {}), off = Math.hypot(o.x - this.x, o.s - this.s), air = Math.hypot(this.x - this.c.px, this.s - this.c.ps); if (off > 25) d = air < off * 1.3 ? air : d + off; }   // the place lies away from the street, as in the container terminal
     this.left = d; this.wrong = R[this.i].e === L.e && !L.e.one && R[this.i].dir !== L.dir;
   }
   update(dt) {
@@ -48,7 +50,7 @@ export class Nav {
     const n = Math.min(160, P.length); this.mesh.visible = n > 1; if (n < 2) return; for (let i = 0; i < n; i++) { const p = P[i], q = P[Math.min(n - 1, i + 1)], r = P[Math.max(0, i - 1)], dx = q[0] - r[0], ds = q[1] - r[1], m = Math.hypot(dx, ds) || 1, w = 0.42; this.pos.set([p[0] - ds / m * w, p[2] + 0.05, -(p[1] + dx / m * w), p[0] + ds / m * w, p[2] + 0.05, -(p[1] - dx / m * w)], i * 6); } this.mesh.geometry.setDrawRange(0, (n - 1) * 6); this.mesh.geometry.attributes.position.needsUpdate = true;
   }
   /** "left in 200 m · Mönckebergstraße" */
-  text() { if (this.wrong && this.left > 60) return '⟲ turn round when you can'; const q = this.turn; if (!q) return ''; const d = q.d > 950 ? (q.d / 1000).toFixed(1) + ' km' : Math.max(10, Math.round(q.d / 10) * 10) + ' m'; return `${{ L: '↰', R: '↱', U: '⟲' }[q.side]} ${d}${q.name ? ' · ' + q.name : ''}`; }
+  text() { if (this.wrong && this.left > 60) return '⟲ ' + tr('turn round when you can'); const q = this.turn; if (!q) return ''; const d = q.d > 950 ? (q.d / 1000).toFixed(1) + ' km' : Math.max(10, Math.round(q.d / 10) * 10) + ' m'; return `${{ L: '↰', R: '↱', U: '⟲' }[q.side]} ${d}${q.name ? ' · ' + q.name : ''}`; }
 }
 
 export class CityJobs {

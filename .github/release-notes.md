@@ -5,6 +5,7 @@ Download **AutobahnRush.apk** below, open it on your Android phone and allow ins
 - **Container terminal** in Altenwerder you can drive into, under the Autobahn bridge and through the gate. Cranes load and unload the ships, driverless carriers go round, a yard crane rolls over the stacks and staff are at work. Pick **THE PORT** in the menu to start next to it.
 - **Containers that open**: stop in front of one of the twelve numbered containers. Ten kinds of goods to find, from bananas to a concert piano, and with luck gold.
 - **New phone job, SHIPMENT**: load goods at the terminal and bring them to the customer.
+- **Floodlights** over the terminal at night.
 - **Harbour**: ships at the quays and moving cranes all along the Elbe.
 - **Animals**: cows, sheep, horses and pigs that walk, graze and look up. Deer in the countryside that run off when you come. Pigeons that burst up in front of the car, gulls, crows, geese, swans and ducks.
 - **Street life**: cyclists and delivery riders, police checks, breakdowns, people moving house, road works and street musicians with an audience. Airliners pass overhead.
