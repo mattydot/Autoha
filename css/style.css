@@ -506,6 +506,7 @@ body:not(.touch) #hud .hud-tr { right: calc(64px + var(--sr)); }
 #touch.autogas .brake { width: clamp(100px, 30vh, 150px); height: clamp(84px, 26vh, 130px); }
 #touch .actions { position: absolute; right: calc(12px + var(--sr)); top: 50%; transform: translateY(-62%); display: flex; flex-direction: column; gap: 9px; }
 #touch .actions button { width: 46px; height: 46px; border-radius: 50%; font-size: 13px; font-weight: 800; }
+body.city #touch .actions [data-a="flash"] { font-size: 0; } body.city #touch .actions [data-a="flash"]::before { content: "📣"; font-size: 18px; }
 #touch .actions .recover { background: var(--accent); color: #111; font-size: 22px; }
 #touch .shifter { position: absolute; right: calc(26px + var(--sr) + clamp(154px, 43vh, 228px)); bottom: calc(14px + var(--sb)); display: none; flex-direction: column; gap: 4px; }
 body.manual #touch .shifter { display: flex; }

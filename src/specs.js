@@ -5,7 +5,7 @@
 // kP scales the power for 0-200 (top speed unchanged), kL the launch pull and traction for 0-100.
 export const CARS = [
   {
-    id: 'm3', name: 'BAYERN M-DREI', sub: 'Competition · sport sedan',
+    id: 'm3', name: 'ISAR TYP 40 S', sub: 'Twin-turbo · sport coupé',
     engine: '3.0 L twin-turbo inline-6', ps: 510, mass: 1730, vmax: 290, zeroTo100: 3.9, zeroTo200: 12.5, cal: { kP: 0.982, kL: 1.059 },
     handling: 1.0, awd: false, gears: 8, redline: 7200, idle: 850,
     colors: [0x1f6b3a, 0x0f3d8a, 0xd9d9d9, 0x111114, 0xf2c200, 0xb01018],
@@ -18,7 +18,7 @@ export const CARS = [
     },
   },
   {
-    id: 'rs6', name: 'INGOLSTADT RS-SECHS', sub: 'Avant · super wagon',
+    id: 'rs6', name: 'DONAU TS6 KOMBI', sub: 'Biturbo V8 · super wagon',
     engine: '4.0 L biturbo V8', ps: 630, mass: 2075, vmax: 305, zeroTo100: 3.4, zeroTo200: 12.0, cal: { kP: 0.909, kL: 0.933 },
     handling: 0.92, awd: true, gears: 8, redline: 6800, idle: 800,
     colors: [0x6e7379, 0x101114, 0x7a1420, 0x16356e, 0xe9e9ea, 0x2e4d3a],
@@ -31,7 +31,7 @@ export const CARS = [
     },
   },
   {
-    id: 'maybach', name: 'STUTTGART MAIBACH S', sub: 'Landaulet · luxury limousine',
+    id: 'maybach', name: 'KRONBERG IMPERIAL', sub: 'V12 · luxury limousine',
     engine: '6.0 L biturbo V12', ps: 612, mass: 2350, vmax: 250, zeroTo100: 4.5, zeroTo200: 15.0, cal: { kP: 1.059, kL: 0.783 },
     handling: 0.78, awd: true, gears: 9, redline: 6000, idle: 650,
     colors: [0x0c0c10, 0x3b2a1e, 0x1a2540, 0xc9c5bb, 0x4a0f18, 0x23362b],
@@ -45,7 +45,7 @@ export const CARS = [
     },
   },
   {
-    id: 'v10', name: 'TORO URAGANO', sub: 'V10 · mid-engine supercar',
+    id: 'v10', name: 'FURIA RAPACE', sub: 'V10 · mid-engine supercar',
     engine: '5.2 L naturally aspirated V10', ps: 640, mass: 1490, vmax: 325, zeroTo100: 2.9, zeroTo200: 9.0, cal: { kP: 0.891, kL: 0.925 },
     handling: 1.12, awd: true, gears: 7, redline: 8600, idle: 950,
     colors: [0x7bd10f, 0xf28a00, 0xf6e000, 0xe8e8ea, 0x0e0e12, 0x0a5bd0],
@@ -58,7 +58,7 @@ export const CARS = [
     },
   },
   {
-    id: 'v12', name: 'TORO AVENTURA SV', sub: 'V12 · flagship supercar',
+    id: 'v12', name: 'FURIA IMPERO', sub: 'V12 · flagship supercar',
     engine: '6.5 L naturally aspirated V12', ps: 770, mass: 1575, vmax: 350, zeroTo100: 2.8, zeroTo200: 8.6, cal: { kP: 0.773, kL: 1.002 },
     handling: 1.05, awd: true, gears: 7, redline: 8700, idle: 950,
     colors: [0xe8a400, 0xc40d12, 0x10a0c8, 0x0e0e12, 0xf0f0f2, 0x6a1fb0],
@@ -71,7 +71,7 @@ export const CARS = [
     },
   },
   {
-    id: 'w16', name: 'MOLSHEIM W16', sub: 'Super Sport · hypercar',
+    id: 'w16', name: 'AURELIAN SEIZE', sub: 'Quad-turbo · hypercar',
     engine: '8.0 L quad-turbo W16', ps: 1600, mass: 1995, vmax: 440, zeroTo100: 2.4, zeroTo200: 5.8, cal: { kP: 0.87, kL: 1.008 },
     handling: 0.98, awd: true, gears: 7, redline: 7100, idle: 750,
     colors: [0x0a2a6e, 0x101014, 0xb8180f, 0xe6e6e8, 0x0f5e58, 0xd96a00],
@@ -85,7 +85,7 @@ export const CARS = [
     },
   },
   {
-    id: 'r6', name: 'WOLFSBURG R-SECHS', sub: 'Stage 3 · modded hot hatch',
+    id: 'r6', name: 'HEIDE WILDFANG', sub: 'Stage 3 · modded hot hatch',
     engine: '3.6 L VR6 big turbo', ps: 580, mass: 1520, vmax: 300, zeroTo100: 3.2, zeroTo200: 10.0, cal: { kP: 0.936, kL: 0.883 },
     handling: 1.08, awd: true, gears: 7, redline: 7400, idle: 900,
     colors: [0x1d4fa8, 0xf0f0ee, 0x6d7177, 0x0d0d0f, 0xc8102e, 0x7fd0c8],
@@ -99,7 +99,7 @@ export const CARS = [
     },
   },
   {
-    id: 'm5b', name: 'SCHATTEN M-FÜNF', sub: 'Blacked out · straight pipes',
+    id: 'm5b', name: 'ISAR TYP 60 NACHT', sub: 'Blacked out · straight pipes',
     engine: '4.4 L V8 biturbo, no silencers', ps: 760, mass: 1940, vmax: 320, zeroTo100: 3.1, zeroTo200: 9.3, cal: { kP: 0.951, kL: 1.295 },
     handling: 0.98, awd: false, gears: 8, redline: 7200, idle: 700,
     colors: [0x0a0a0b, 0x161618, 0x22252a, 0x0c111c, 0x2c2f33, 0x101010],
@@ -113,7 +113,7 @@ export const CARS = [
     },
   },
   {
-    id: 'g4', name: 'GRAZ G-VIERHOCH²', sub: 'Portal axles · off-road icon',
+    id: 'g4', name: 'ALPIN VIERKANT', sub: 'Portal axles · off-road icon',
     engine: '4.0 L V8 biturbo', ps: 585, mass: 3020, vmax: 210, zeroTo100: 6.0, cal: { kP: 1, kL: 0.778 }, cg: 0.82, front: 0.5,
     handling: 0.72, awd: true, gears: 9, redline: 6500, idle: 700,
     colors: [0x5b6448, 0x0e0e10, 0xe8e6df, 0x8a6a3e, 0x9aa0a6, 0x2b3a4a], matte: [true, false, false, true, false, false],
@@ -127,7 +127,7 @@ export const CARS = [
     },
   },
   {
-    id: 'kay', name: 'ZUFFENHAUSEN KAYENNE GT', sub: 'Turbo GT · SUV coupé',
+    id: 'kay', name: 'BERGFALK CRESTA', sub: 'Biturbo · sports SUV',
     engine: '4.0 L V8 twin-turbo', ps: 659, mass: 2220, vmax: 305, zeroTo100: 3.3, zeroTo200: 11.6, cal: { kP: 0.964, kL: 0.931 }, cg: 0.6, front: 0.55,
     handling: 0.95, awd: true, gears: 8, redline: 6800, idle: 750,
     colors: [0xc9a227, 0x1a1a1d, 0x9aa1a8, 0x7a1f2b, 0xeeeeea, 0x2a5d8a],
@@ -140,7 +140,7 @@ export const CARS = [
     },
   },
   {
-    id: 'xm', name: 'BAYERN X-EM LABEL', sub: 'Plug-in V8 · super SUV',
+    id: 'xm', name: 'ISAR KOLOSS', sub: 'Plug-in V8 · super SUV',
     engine: '4.4 L V8 + e-motor', ps: 748, mass: 2710, vmax: 290, zeroTo100: 3.8, zeroTo200: 13.5, cal: { kP: 0.936, kL: 0.894 }, cg: 0.64, front: 0.52,
     handling: 0.88, awd: true, gears: 8, redline: 7000, idle: 700,
     colors: [0x3b3f45, 0xe2e2df, 0x5a1b2a, 0x1c2f55, 0x0b0b0d, 0xb8c0c8],
@@ -153,7 +153,7 @@ export const CARS = [
     },
   },
   {
-    id: 'dakar', name: 'ZUFFENHAUSEN ELF DAKAR', sub: 'Raised · rally sports car',
+    id: 'dakar', name: 'BERGFALK RALLYE 70', sub: 'Raised · rally coupé',
     engine: '3.0 L flat-6 twin-turbo', ps: 480, mass: 1605, vmax: 240, zeroTo100: 3.4, zeroTo200: 12.8, cal: { kP: 1.114, kL: 1.003 }, cg: 0.55, front: 0.44,
     handling: 1.0, awd: true, gears: 8, redline: 7500, idle: 800,
     colors: [0xf2f2ee, 0x2e5e3e, 0x1c3b70, 0xd4b48a, 0x16171a, 0xc8102e],
@@ -167,7 +167,7 @@ export const CARS = [
     },
   },
   {
-    id: 'gt3', name: 'ZUFFENHAUSEN ELF GT3 RS', sub: 'Rear-drive · track weapon',
+    id: 'gt3', name: 'BERGFALK RENNSTERN', sub: 'Rear-drive · track weapon',
     engine: '4.0 L flat-6 naturally aspirated', ps: 525, mass: 1450, vmax: 296, zeroTo100: 3.2, zeroTo200: 10.6, cal: { kP: 0.908, kL: 0.943 }, cg: 0.46, front: 0.44,
     handling: 1.14, awd: false, gears: 7, redline: 9000, idle: 950,
     colors: [0x9ad12b, 0xf2f2f2, 0x1d3f9a, 0x8a8f96, 0xd21a2a, 0x111114], blackWheels: true,
@@ -181,7 +181,7 @@ export const CARS = [
     },
   },
   {
-    id: 'gtb', name: 'AFFALTERBACH GT SCHWARZ', sub: 'Black Series · front-mid V8',
+    id: 'gtb', name: 'KRONBERG GT RABE', sub: 'Wide body · front-mid V8',
     engine: '4.0 L V8 biturbo, flat-plane', ps: 730, mass: 1520, vmax: 325, zeroTo100: 3.2, zeroTo200: 9.0, cal: { kP: 0.835, kL: 1.02 }, cg: 0.45, front: 0.47,
     handling: 1.1, awd: false, gears: 7, redline: 7200, idle: 900,
     colors: [0xf07a12, 0x2a2b2e, 0xe9e9e6, 0x10101a, 0x6a737c, 0x0e4a8a], matte: [false, true, false, false, true, false],
@@ -195,7 +195,7 @@ export const CARS = [
   },
   // ---- 1.35: the three starter cars (pick one) and the cheaper cars on the way up ----
   {
-    id: 'golfo', name: 'WOLFSBURG GOLFO 1.8T', sub: 'Starter · turbo hatchback', starter: true, fwd: true, front: 0.61,
+    id: 'golfo', name: 'HEIDE KOLIBRI 1.8T', sub: 'Starter · turbo hatchback', starter: true, fwd: true, front: 0.61,
     engine: '1.8 L turbo inline-4', ps: 180, mass: 1280, vmax: 224, zeroTo100: 7.8, cal: { kP: 1, kL: 0.852 },
     handling: 0.95, awd: false, gears: 5, redline: 6300, idle: 850,
     colors: [0x2b4f8e, 0xc8cbd0, 0x8a1a1a, 0x1b1c1f, 0x2f5a36, 0xe8e6e0],
@@ -204,7 +204,7 @@ export const CARS = [
       roofF: 0.2, roofR: -1.5, baseR: -1.98, beltR: 0.98, deckH: 0.97, tailH: 0.96, pillars: [-0.3], grille: 'vw', head: 'angular', tail: 'plain', wing: 'none', exhaust: 'none', flare: 0 },
   },
   {
-    id: 'drei', name: 'BAYERN DREI 325i', sub: 'Starter · rear-drive saloon', starter: true, front: 0.5,
+    id: 'drei', name: 'ISAR TYP 20', sub: 'Starter · rear-drive saloon', starter: true, front: 0.5,
     engine: '2.5 L inline-6', ps: 192, mass: 1390, vmax: 238, zeroTo100: 7.2, cal: { kP: 1, kL: 0.826 },
     handling: 1.0, awd: false, gears: 5, redline: 6500, idle: 800,
     colors: [0x9aa3ab, 0x0f2a5c, 0x1a1a1d, 0xe9e9e6, 0x5a1218, 0x2c4a34],
@@ -213,7 +213,7 @@ export const CARS = [
       roofF: 0.1, roofR: -1.05, baseR: -1.66, beltR: 0.98, deckH: 0.96, tailH: 0.92, pillars: [-0.38], grille: 'kidney', head: 'angular', tail: 'L', wing: 'none', exhaust: 'none', flare: 0 },
   },
   {
-    id: 'd250', name: 'STUTTGART 300 D TURBO', sub: 'Starter · turbo diesel taxi, built like a tank', starter: true, tough: 0.5, front: 0.53,
+    id: 'd250', name: 'KRONBERG 300 DIESEL', sub: 'Starter · turbo diesel taxi, built like a tank', starter: true, tough: 0.5, front: 0.53,
     engine: '3.0 L turbo inline-6 diesel', ps: 177, mass: 1480, vmax: 215, zeroTo100: 8.7, cal: { kP: 1, kL: 0.798 },
     handling: 0.9, awd: false, gears: 5, redline: 4900, idle: 700,
     colors: [0xe8dcb0, 0x1a1a1d, 0x6c6f73, 0x203a5c, 0x6a1c1c, 0xdedcd6],
@@ -222,7 +222,7 @@ export const CARS = [
       roofF: 0.12, roofR: -1.15, baseR: -1.74, beltR: 1.0, deckH: 0.98, tailH: 0.95, pillars: [-0.38], grille: 'chrome', head: 'big', tail: 'bar', wing: 'none', exhaust: 'none', flare: 0, boxy: true },
   },
   {
-    id: 'gti', name: 'WOLFSBURG GOLFO GTI', sub: 'Hot hatch · the classic', fwd: true, front: 0.6,
+    id: 'gti', name: 'HEIDE KOBOLD', sub: 'Hot hatch · the classic', fwd: true, front: 0.6,
     engine: '2.0 L turbo inline-4', ps: 230, mass: 1336, vmax: 248, zeroTo100: 6.4, zeroTo200: 22.0, cal: { kP: 1.086, kL: 0.911 },
     handling: 1.02, awd: false, gears: 6, redline: 6500, idle: 850,
     colors: [0xb01018, 0x1b1c1f, 0xe9e9e6, 0x6e7379, 0x123e7a, 0xd4d4d0],
@@ -231,7 +231,7 @@ export const CARS = [
       roofF: 0.18, roofR: -1.55, baseR: -2.0, beltR: 0.99, deckH: 0.98, tailH: 0.96, pillars: [-0.3], grille: 'vw', head: 'slim', tail: 'bar', wing: 'roof', exhaust: 'center2', flare: 0.02 },
   },
   {
-    id: 'drei330', name: 'BAYERN DREI 330i', sub: 'Straight-six saloon', front: 0.5,
+    id: 'drei330', name: 'ISAR TYP 30', sub: 'Straight-six saloon', front: 0.5,
     engine: '3.0 L inline-6', ps: 258, mass: 1430, vmax: 250, zeroTo100: 5.9, zeroTo200: 20.5, cal: { kP: 1.1, kL: 0.792 },
     handling: 1.0, awd: false, gears: 6, redline: 6700, idle: 800,
     colors: [0x1a1a1d, 0x9aa3ab, 0x0f2a5c, 0xe9e9e6, 0x3a3f45, 0x7a1420],
@@ -240,7 +240,7 @@ export const CARS = [
       roofF: 0.1, roofR: -1.05, baseR: -1.66, beltR: 0.98, deckH: 0.96, tailH: 0.92, pillars: [-0.38], grille: 'kidney', head: 'angular', tail: 'L', wing: 'lip', exhaust: 'oval', flare: 0.01 },
   },
   {
-    id: 's4', name: 'INGOLSTADT S-VIER AVANT', sub: 'Biturbo · sleeper estate', awd: true, front: 0.57,
+    id: 's4', name: 'DONAU TS4 KOMBI', sub: 'Biturbo · sleeper estate', awd: true, front: 0.57,
     engine: '2.7 L biturbo V6', ps: 265, mass: 1620, vmax: 250, zeroTo100: 5.9, zeroTo200: 21.0, cal: { kP: 1.183, kL: 0.693 },
     handling: 0.97, gears: 6, redline: 6800, idle: 800,
     colors: [0x5d6168, 0x1a1a1d, 0x153a6e, 0xd9d9d9, 0x3e5a3a, 0x6e1420],
@@ -249,7 +249,7 @@ export const CARS = [
       roofF: 0.12, roofR: -1.85, baseR: -2.18, beltR: 0.99, deckH: 0.98, tailH: 0.95, pillars: [-0.3, -1.2], grille: 'hex', head: 'angular', tail: 'bar', wing: 'roof', exhaust: 'oval', flare: 0.02 },
   },
   {
-    id: 'c32', name: 'STUTTGART C 32 KOMPRESSOR', sub: 'Supercharged V6 saloon', front: 0.53,
+    id: 'c32', name: 'KRONBERG K 32', sub: 'Supercharged V6 saloon', front: 0.53,
     engine: '3.2 L supercharged V6', ps: 354, mass: 1560, vmax: 250, zeroTo100: 5.2, zeroTo200: 18.0, cal: { kP: 0.974, kL: 0.884 },
     handling: 0.98, awd: false, gears: 5, redline: 6200, idle: 750,
     colors: [0x8d939a, 0x111114, 0x1d2f52, 0xe1e1df, 0x3a3f45, 0x5c121a],
@@ -258,7 +258,7 @@ export const CARS = [
       roofF: 0.12, roofR: -1.08, baseR: -1.68, beltR: 0.99, deckH: 0.97, tailH: 0.93, pillars: [-0.38], grille: 'chrome', head: 'round', tail: 'bar', wing: 'lip', exhaust: 'quad', flare: 0.02 },
   },
   {
-    id: 'e46', name: 'BAYERN M-DREI E46', sub: 'Classic · high-revving coupé', front: 0.51,
+    id: 'e46', name: 'ISAR TYP 38 COUPÉ', sub: 'Classic · high-revving coupé', front: 0.51,
     engine: '3.2 L inline-6, 8,000 rpm', ps: 343, mass: 1570, vmax: 250, zeroTo100: 5.2, zeroTo200: 18.5, cal: { kP: 0.991, kL: 0.852 },
     handling: 1.03, awd: false, gears: 6, redline: 8000, idle: 900,
     colors: [0x2e4f9a, 0x9aa3ab, 0x1a1a1d, 0xe9e9e6, 0xd2a414, 0x6a1a1a],

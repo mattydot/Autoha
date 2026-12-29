@@ -1,5 +1,18 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.48.0: real car models and a city with a daily life**
+
+- **New models for every car**, built in Blender: all 22 player cars, the traffic, police, vans and ambulance. Own grilles, spoilers, wheels and lamps, with lighter versions for the distance.
+- **New names**: every make and car is made up.
+- **Shops open and close**: bakers early, bars late, most closed on Sundays. Some pull their shutters down.
+- **Rush hour** on weekday mornings and afternoons, **quiet nights**, and the weekday next to the clock.
+- **People react** to your horn and to crashes: they turn round, shake a fist or film you. In town the ✦ button on the phone is now the horn.
+- **Weekend markets** and **match nights** with fans in front of the big screen, on the squares.
+- **Drivers remember you.** Hit someone and they know your car next time. Stop beside them to say sorry and they will greet you instead.
+- Fixed: there were as many people out at night and in the rain as by day.
+
+Car model credits: assets/cars/CREDITS.md (CC BY 4.0).
+
 **New in 1.47.0: cars with real curves**
 
 - **Every car has a new body**: smooth curved panels, bowed glass, rounded bumpers, flared arches, door gaps, handles, mirrors and proper lamps, instead of blocks.

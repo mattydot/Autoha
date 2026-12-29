@@ -92,7 +92,7 @@ const rainFrag = /* glsl */`uniform vec3 color; uniform float opacity; varying f
 export class Sky {
   constructor(scene, renderer) {
     this.scene = scene;
-    this.time = 9.5;              // hours
+    this.time = 9.5; this.day = 6;   // hours; day of the week (6 = Saturday)
     this.dayLength = 420;         // seconds for 24h
     this.timeMode = 'cycle';
     this.weatherMode = 'dynamic';
@@ -135,7 +135,8 @@ export class Sky {
   clockString() { const h = Math.floor(this.time), m = Math.floor((this.time - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
 
   update(dt, camera, speed, travel) {
-    if (this.timeMode === 'cycle') this.time = (this.time + dt * 24 / this.dayLength * (this.golden && this.time > 17.5 && this.time < 20.2 ? 0.3 : 1)) % 24;   // golden: the evening light in the city lasts longer
+    const was0 = this.time; if (this.timeMode === 'cycle') this.time = (this.time + dt * 24 / this.dayLength * (this.golden && this.time > 17.5 && this.time < 20.2 ? 0.3 : 1)) % 24;   // golden: the evening light in the city lasts longer
+    if (this.time < was0 - 12) this.day = (this.day + 1) % 7;   // midnight: the next day of the week (0 = Sunday)
     this.u.time.value += dt;
 
     // weather state machine

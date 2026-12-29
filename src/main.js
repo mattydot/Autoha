@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SpeedStreaks, RadialBlurShader, SanitizeShader } from './speedfx.js';
 import { SkyEnv } from './skyenv.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES, dentCar, getDents, setDents, LOD } from './cars.js';
+import { CARS, buildPlayerCar, setCarColor, MATS, buildPlayerPolice, buildPlayerTruck, RIM_STYLES, WING_STYLES, LIVERIES, ROOF_STYLES, dentCar, getDents, setDents, LOD, loadCars } from './cars.js';
 import { TRUCK } from './specs.js';
 import { RANKS, rankOf } from './modes.js';
 import { Patrol, Cannonball, Haulage, Drift, Bounty, Hitchhikers, Convoy, LEGS } from './modes.js';
@@ -215,6 +215,7 @@ const sky = new Sky(scene, renderer);
 const fireworks = new Fireworks(scene);
 await bootStep(0.3, 'Building the Autobahn');
 const world = new World(scene);
+await bootStep(0.4, 'Cars'); await loadCars((q) => bootStep(0.4 + q * 0.1, 'Cars'));
 await bootStep(0.5, 'Traffic');
 const traffic = new Traffic(world);
 const police = new Police(); traffic.police = police;
@@ -241,6 +242,7 @@ const jobs = new CityJobs();
 /** the city needs its own draw distance (tiles are loaded that far and no further) */
 const cityView = (on) => { skyEnv.set(on); if (!!VIEW.city !== on) { VIEW.city = on; setupQuality(); } if (on && hamburg) hamburg.setLow(lightCity); document.body.classList.toggle('city', on); if (sky && world) { applySeason(); cityCycle(on); } };
 // in Hamburg the day runs its course and the weather changes, whatever is set for the other roads (switch: Settings)
+const dayNames = {}, dayName = (d) => { const l = settings.lang && settings.lang !== 'auto' ? settings.lang : navigator.language || 'en', k = l + d; if (!dayNames[k]) try { dayNames[k] = new Date(2024, 0, 7 + d).toLocaleDateString(l, { weekday: 'short' }).replace('.', '').toUpperCase(); } catch { dayNames[k] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d]; } return dayNames[k]; };
 const cityCycle = (on) => { const go = on && settings.cityCycle !== '0' && !skyForced; sky.noSnow = go; sky.dayLength = go ? 840 : 420; if (go) { sky.timeMode = 'cycle'; sky.weatherMode = 'dynamic'; if (sky.weather === 'snow') sky.setWeather('cloudy', true); sky.snowCover = 0; } else if (!skyForced) { sky.setTimeMode(settings.time); sky.setWeatherMode(settings.weather); } };
 // variant: a mode on top of the Autobahn ('police', 'cannon', 'truck') or the Landstraße ('drift'); '' for the plain one
 let variant = '';
@@ -313,7 +315,7 @@ addEventListener('keydown', (e) => {
   if (mode === 'play') {
     if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; settings.cam = camMode; save(); toast(['CHASE CAM', 'FAR CAM', 'COCKPIT'][camMode], '', ''); }
     if (e.code === 'KeyF') { flashT = 0.35; traffic.flashAt(veh); }
-    if (e.code === 'KeyH') audio.horn(true);
+    if (e.code === 'KeyH') { audio.horn(true); hornCity(); }
     if (e.code === 'KeyR') recover();
     if (e.code === 'KeyX') gearShift(1); if (e.code === 'KeyZ') gearShift(-1);
   } else if (e.code === 'Enter' && (mode === 'menu' || mode === 'over')) go('play');
@@ -328,7 +330,7 @@ const tc = new TouchControls($('touch'), (a) => {
   if (mode !== 'play') return;
   if (a === 'pause') go('pause');
   else if (a === 'cam') { camMode = (camMode + 1) % 3; settings.cam = camMode; save(); toast(['CHASE CAM', 'FAR CAM', 'COCKPIT'][camMode], '', ''); }
-  else if (a === 'flash') { flashT = 0.35; traffic.flashAt(veh); }
+  else if (a === 'flash') { if (gameMode === 'city') { audio.horn(true); hornCity(); setTimeout(() => audio.horn(false), 380); } else { flashT = 0.35; traffic.flashAt(veh); } }   // in town the same button is the horn
   else if (a === 'radio') audio.radio?.cycle(1);
   else if (a === 'recover') recover();
   else if (a === 'up' || a === 'down') gearShift(a === 'up' ? 1 : -1);
@@ -502,7 +504,7 @@ async function startCourse() {
     track.setVisible(false); country?.setVisible(false); hitch.reset(null); if (variant === 'truck' || variant === 'police') setSpecial(variant); else if (veh.spec.loaner) setCar(settings.car);
     mode = 'loading'; showLoading({ name: 'Hamburg', flag: '🇩🇪', country: 'Germany' });
     try {
-      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.onSteam = (x, y, s) => fx.puff(x, y, s, 0.4, 0.3, 1, false, 2.2); hamburg.setLow(lightCity); await hamburg.load(); cityView(true); sky.golden = true; if (settings.cityCycle !== '0' && !skyForced) sky.time = 16.8; else if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
+      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.sky = sky; hamburg.onSteam = (x, y, s) => fx.puff(x, y, s, 0.4, 0.3, 1, false, 2.2); hamburg.setLow(lightCity); await hamburg.load(); cityView(true); sky.golden = true; sky.day = settings.cityDay ?? 6; settings.cityDay = (sky.day + 1) % 7; save(); if (settings.cityCycle !== '0' && !skyForced) sky.time = 16.8; else if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
       for (let k = 0; k < 400 && !hamburg.ready; k++) await new Promise((r) => setTimeout(r, 50));
       await hamburg.warm(renderer, camera, scene);
     } catch (e) { console.error(e); hideLoading(); hamburg?.setVisible(false); hamburg = null; course = null; restoreAutobahn(); go('main'); toast('COULD NOT LOAD HAMBURG', 'Please try again', 'bad'); return; }
@@ -1309,10 +1311,21 @@ function cityPolice(dt) {
   else if (res === 'escaped') { run.escapes++; run.score += 2500; toast('ENTKOMMEN!', 'Polizei abgehängt · +2500', 'good'); audio.bonus(); mission('escapes', 1); games.unlock('firstEscape'); }
   else if (res === 'ticket') { mission('tickets', 1); games.unlock('ticket'); const fine = { RASEREI: 900, UNFALLFLUCHT: 1200, ROTLICHT: 700 }[K.reason] || 600; run.score = Math.max(0, run.score - fine); toast('VERKEHRSKONTROLLE', `Bußgeld −${fine} · Gute Fahrt!`, ''); }
 }
+// the city answers the horn; what its people, drivers and squares have to say comes back as events (citypulse.js)
+let hornAt = 0;
+function hornCity() { if (mode !== 'play' || gameMode !== 'city' || !hamburg?.pulse || performance.now() - hornAt < 700) return; hornAt = performance.now(); hamburg.pulse.horn(veh); }
+function cityVoice(e) {
+  if (e.type === 'say') toast(e.name, e.text, e.good ? 'good' : 'bad');
+  else if (e.type === 'tip') toast(e.a, e.b, '');
+  else if (e.type === 'goal') toast('GOAL!', e.b, 'good');
+  else if (e.type === 'honk') setTimeout(() => { if (audio.ready && mode === 'play') { audio._honk(); if (e.long) setTimeout(() => audio._honk(), 420); } }, (e.delay || 0.15) * 1000);
+  else if (e.type === 'gasp') audio.gasp(); else if (e.type === 'crowd') audio.crowd(e.loud); else if (e.type === 'cheer') audio.cheer(e.loud);
+  else if (e.type === 'pay') { if (e.n > 0) { career.earn(e.n); toast('A PRESENT', '+' + euro(e.n), 'good'); audio.bonus(); } else { const n = Math.min(career.st.money, -e.n); if (n > 0) { career.spend(n); toast('SORRY ACCEPTED', '−' + euro(n), ''); } } }
+}
 function courseRules(dt) {
   const c = course; run.time += dt; run.top = Math.max(run.top, veh.speed); run.dist += veh.speed * dt;
   const ev = c.update(dt, veh, input);
-  if (gameMode === 'city') for (const e of ev) if (e.type === 'bell') audio.tramBell?.();
+  if (gameMode === 'city') for (const e of ev) { if (e.type === 'bell') audio.tramBell?.(); else cityVoice(e); }
   if (gameMode === 'city') for (const e of ev) if (e.type === 'cargo') cargo(e.goods);
   if (gameMode === 'track') {
     for (const e of ev) {
@@ -1717,7 +1730,7 @@ function updateHUD() {
   const sign = $('h-sign'), over = limit && vk > limit + 5, cls = 'sign' + (limit ? '' : ' free') + (over ? ' over' : '') + (tr ? ' hidden' : '');
   if (sign.className !== cls) sign.className = cls; setText('h-sign', limit ? String(settings.units === 'mph' ? Math.round(limit / 1.609 / 5) * 5 : limit) : '');
   document.querySelector('.speed').classList.toggle('over', !!over);
-  setText('h-clock', sky.clockString()); const w = WEATHERS[sky.weather]; setText('h-weather', `${w.icon} ${t(w.label)}`);
+  setText('h-clock', (gameMode === 'city' ? dayName(sky.day) + ' ' : '') + sky.clockString()); const w = WEATHERS[sky.weather]; setText('h-weather', `${w.icon} ${t(w.label)}`);
   $('touch').querySelector('.recover').classList.toggle('hidden', !(run.recoverT > 1.2));
   const slip = $('h-slip'); slip.classList.toggle('hidden', !(veh.sliding || veh.onSlick) || veh.rolling || (variant === 'drift' && gameMode === 'land'));
   setText('h-slip', t(veh.onSlick ? (world.spills.find((s) => s.kind === 'oil') ? 'ÖL!' : 'GLATT!') : 'SLIDE'));

@@ -10,6 +10,7 @@ import { CARS } from './specs.js';
 /* Player car specs                                                    */
 /* ------------------------------------------------------------------ */
 import { skin, sdPoly, clamp, lerp, sm, smax } from './carbody.js';
+import { MODELS, loadCarModels, assembleModel, bodyFrom, skinTriangles, modelLods, linkHeads } from './carmodel.js';
 export { CARS };
 
 /* Generic traffic bodies */
@@ -65,7 +66,7 @@ const TRUCK_COLORS = [0xf0f0f0, 0xd22b2b, 0x1b4fa8, 0xf2b600, 0x2e7d4a, 0x30343a
 /* Shared materials                                                    */
 /* ------------------------------------------------------------------ */
 export const MATS = {
-  glass: new THREE.MeshPhysicalMaterial({ color: 0x080b0f, metalness: 0.45, roughness: 0.14, clearcoat: 0.35, clearcoatRoughness: 0.12, envMapIntensity: 0.75 }),
+  glass: new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, color: 0x080b0f, metalness: 0.45, roughness: 0.14, clearcoat: 0.35, clearcoatRoughness: 0.12, envMapIntensity: 0.75 }),
   lampHouse: new THREE.MeshStandardMaterial({ color: 0x0c0e12, roughness: 0.1, metalness: 0.6 }),
   wellLiner: new THREE.MeshLambertMaterial({ color: 0x050506, side: THREE.DoubleSide }),
   tailHouse: new THREE.MeshStandardMaterial({ color: 0x2a0406, roughness: 0.1, metalness: 0.3 }),
@@ -411,7 +412,22 @@ function buildBody(b, mats, detail, cabin = false) {
 }
 function lineY(a, b, x) { return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }
 
+/** a car from its modelled file, with the same handles as a hand-built one */
+function modelCar(b, mats, detail, sporty) {
+  const car = assembleModel(b, { ...mats, glass: MATS.glass }, { full: detail, cabin: sporty && detail, ind: MATS.amber });
+  let pr = null; const probe = () => (pr || (pr = MODELS[b.model].probe || (MODELS[b.model].probe = skinProbe(skinTriangles(b.model)))));
+  car.skin = { skinZ: (x, y, s = 1) => probe()(0, 1, 2, x, y, s), skinX: (y, z, e) => probe()(1, 2, 0, y, z, e), skinY: (x, z) => probe()(0, 2, 1, x, z, 1) };
+  return car;
+}
+/** every kind of car that has a modelled file */
+export const MODELLED = ['bus', 'c32', 'city', 'classic', 'compact', 'coupe', 'crossover', 'd250', 'dakar', 'drei', 'drei330', 'e46', 'ev', 'g4', 'golfo', 'gt3', 'gtb', 'gti', 'hatch', 'kay', 'limo', 'm3', 'm5b', 'maybach', 'mpv', 'offroad', 'oldie', 'pickup', 'r6', 'roadster', 'rs6', 's4', 'sedan', 'suv', 'v10', 'v12', 'van', 'w16', 'wagon', 'xm'];
+export async function loadCars(onStep) {
+  linkHeads(MATS.head); await loadCarModels(MODELLED, onStep);
+  for (const c of CARS) bodyFrom(c.body, c.id);
+  for (const k in TRAFFIC_BODIES) bodyFrom(TRAFFIC_BODIES[k], k);
+}
 function assemble(b, mats, detail, sporty) {
+  if (b.model && MODELS[b.model]) return modelCar(b, mats, detail, sporty);
   const { g, cg, ind, axF, axR, zAt, skinZ, skinX, skinY } = buildBody(b, mats, detail, sporty && detail);
   if (sporty && detail) { // the player car also gets a hollow-cabin body for the cockpit view
     const cb = cg; cb.rotation.y = Math.PI / 2; const h = new THREE.Group(); h.add(cb); mats.cabinBody = bake(h); mats.cabinBody.visible = false;
@@ -490,15 +506,16 @@ function addRoofTree(car, b) {
 }
 // stripes and two-tone are drawn in the paint shader from the body's own coordinates, so they follow any shape
 function livery(paint, b, kind) {
-  const u = { uDmg: { value: 0 }, uHalfL: { value: b.L / 2 }, uLiv: { value: kind }, uLivCol: { value: new THREE.Color(0xf2f2f2) }, uDim: { value: new THREE.Vector4(b.W / 2, b.noseH * 0.92, b.c + (b.beltR - b.c) * 0.5, b.c + 0.36) } };
+  const u = { uRoof: { value: new THREE.Vector4(1, 1, 1, 99) }, uDmg: { value: 0 }, uHalfL: { value: b.L / 2 }, uLiv: { value: kind }, uLivCol: { value: new THREE.Color(0xf2f2f2) }, uDim: { value: new THREE.Vector4(b.W / 2, b.noseH * 0.92, b.c + (b.beltR - b.c) * 0.5, b.c + 0.36) } };
   paint.userData.livery = u;
   paint.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos;').replace('#include <common>', '#include <common>\nuniform float uDmg; uniform float uHalfL;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vLivPos = position;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos; varying float vDent;\nuniform float uLiv; uniform vec3 uLivCol; uniform vec4 uDim; uniform float uDmg; uniform float uHalfL;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLivPos; varying float vDent;\nuniform float uLiv; uniform vec4 uRoof; uniform vec3 uLivCol; uniform vec4 uDim; uniform float uDmg; uniform float uHalfL;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+      if (vLivPos.y > uRoof.w) diffuseColor.rgb = uRoof.rgb * diffuseColor.rgb / max(diffuse, vec3(0.004));
       { float ax = abs(vLivPos.x), y = vLivPos.y, m = 0.0;
         if (uLiv > 0.5 && uLiv < 1.5) m = step(0.09, ax) * step(ax, 0.23) * step(uDim.y, y);
         else if (uLiv > 1.5 && uLiv < 2.5) m = step(ax, 0.3) * step(uDim.y, y);
@@ -648,7 +665,7 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   paintFinish(paint, spec, colorIndex);
   const roof = spec.twoTone ? new THREE.MeshPhysicalMaterial({ color: spec.twoTone[colorIndex], metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 }) : paint;
   const tail = tailProto.clone();
-  const plates = { maybach: 'S MB 680', m3: 'M DR 3', rs6: 'IN RS 6', w16: 'W 16 SS', r6: 'WOB R 600', m5b: 'M BK 750', g4: 'GZ G 4', kay: 'S KT 640', xm: 'M XM 748', dakar: 'S DK 911', gt3: 'S RS 525', gtb: 'WN GT 730' };
+  const plates = { maybach: 'K IM 680', m3: 'M TY 40', rs6: 'DO TS 6', w16: 'AU S 16', r6: 'H WF 600', m5b: 'M NA 750', g4: 'A VK 4', kay: 'B CR 640', xm: 'M KO 748', dakar: 'B RA 70', gt3: 'B RS 525', gtb: 'K RA 730' };
   const mats = { paint, roof, tail, plate: plateMat(plates[spec.id] || 'A TR ' + spec.sound.cyl),
     rim: style.club?.rims ? new THREE.MeshStandardMaterial({ color: style.club.col, roughness: 0.3, metalness: 0.8 }) : RIM_MATS[style.rim || 0] || (spec.blackWheels ? RIM_BLACK : MATS.rim), chrome: spec.blackout ? CHROME_BLACK : null,
     accent: spec.id === 'r6' ? new THREE.MeshStandardMaterial({ color: 0x2a6cff, emissive: 0x0a2050, roughness: 0.4 }) : null };
@@ -659,15 +676,16 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   if (style.roof === 1) addRoofTree(car, spec.body);
   car.add(shadowMesh(spec.body.L, spec.body.W));
   const dmg = paint.userData.livery.uDmg;
-  addDents(car, spec.body, [paint, roof, tail, mats.plate]);
+  addDents(car, spec.body, [paint, roof, tail, mats.plate, car.userData.head]);
   Object.assign(car.userData, { paint, roof, tail, spec, club: style.club || null, dmg });
+  if (car.userData.model && spec.twoTone) { const v = paint.userData.livery.uRoof.value; v.w = spec.body.beltR + 0.02; v.set(roof.color.r, roof.color.g, roof.color.b, v.w); }
   liveryColour(car);
   return car;
 }
 export function setCarColor(car, spec, i) {
   if (spec.colors[i] === undefined) return;
   car.userData.paint.color.setHex(spec.colors[i]); paintFinish(car.userData.paint, spec, i);
-  if (spec.twoTone) car.userData.roof.color.setHex(spec.twoTone[i]);
+  if (spec.twoTone) { const q = car.userData.roof.color.setHex(spec.twoTone[i]), v = car.userData.paint.userData.livery?.uRoof.value; if (v && car.userData.model) v.set(q.r, q.g, q.b, v.w); }
   liveryColour(car);
 }
 /** Polizei mode: the patrol car, with the cabin for the cockpit view; returns { car, body } */
@@ -886,7 +904,7 @@ function textTex(text, color, w = 512, h = 96) {
 // body with a slanted leading edge, a neon-yellow reflective stripe, white
 // POLIZEI on the doors, blue POLIZEI on the bonnet, roof ID number, slim LED
 // light bar with a rear message display ("POLIZEI" / "BITTE FOLGEN").
-// Built on an upgraded RS-Sechs Avant (lowered, wider arches, carbon aero).
+// Built on the big estate (lowered, wider arches, carbon aero).
 export const POLICE_SIGN = (() => {
   const c = document.createElement('canvas'); c.width = 256; c.height = 40; const g = c.getContext('2d');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -927,7 +945,7 @@ function buildPolice(detail = false) {
   const blueB = blueA.clone();
   const L = b.L, W = b.W, hl = L / 2, roofZ = -(b.roofF + b.roofR) / 2;
   // side livery, bent to follow the body's plan-view taper
-  const y0 = 0.3, y1 = 0.92, z0 = -hl * 0.97, z1 = hl * 0.97, len = z1 - z0;
+  const y0 = 0.3, y1 = 0.92, z0 = -hl * (b.model ? 0.84 : 0.97), z1 = hl * 0.97, len = z1 - z0;
   const SK = car.skin;
   for (const sd of [-1, 1]) {
     const nu = detail ? 60 : 32, nv = detail ? 8 : 5, pos = [], uv = [], idx = [], ok = [];
@@ -943,7 +961,7 @@ function buildPolice(detail = false) {
     g.fillStyle = '#1f4aa8'; g.fillRect(0, 16, 512, 80); g.fillStyle = '#d6f000'; g.fillRect(0, 4, 512, 8);
     g.fillStyle = '#fff'; g.font = 'bold 52px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('POLIZEI', 256, 58);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const bg = new THREE.PlaneGeometry(W * 0.8, 0.15, 14, 2), bp = bg.attributes.position, by = b.tailH - 0.215; for (let i = 0; i < bp.count; i++) { const x = SK.skinX(by + bp.getY(i), bp.getX(i), -1); bp.setZ(i, (x === null ? hl : -x) + 0.006); }
+  const bg = new THREE.PlaneGeometry(W * (b.model ? 0.46 : 0.8), 0.15, 14, 2), bp = bg.attributes.position, by = b.model ? 0.93 : b.tailH - 0.215; for (let i = 0; i < bp.count; i++) { const x = SK.skinX(by + bp.getY(i), bp.getX(i), -1); bp.setZ(i, (x === null ? hl : -x) + 0.006); }
   const back = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: band, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 })); back.position.set(0, by, 0); car.add(back);
   const roofNo = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: textTex('14-2', '#13306e', 256, 128), transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
   roofNo.rotation.set(-Math.PI / 2, 0, Math.PI); roofNo.position.set(0, b.H + 0.018, roofZ + 0.35); car.add(roofNo);
@@ -953,7 +971,7 @@ function buildPolice(detail = false) {
   car.add(box(0.42, 0.07, 0.22, new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.3, metalness: 0.4 }), 0, b.H + 0.06, roofZ - 0.2));
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.062), new THREE.MeshBasicMaterial({ map: POLICE_SIGN.texture, toneMapped: false })); sign.position.set(0, b.H + 0.062, roofZ - 0.2 + 0.112); car.add(sign);
   // flashers in the grille and the front bumper
-  for (const [x, y, w, m] of [[-0.24, b.hoodH - 0.2, 0.12, blueA], [0.24, b.hoodH - 0.2, 0.12, blueB], [-0.62, b.c + 0.28, 0.08, blueB], [0.62, b.c + 0.28, 0.08, blueA]]) car.add(box(w, 0.035, 0.04, m, x, y, -(SK.skinX(y, x, 1) ?? hl) - 0.012));
+  for (const [x, y, w, m] of [[-0.24, b.hoodH - 0.2, 0.12, blueA], [0.24, b.hoodH - 0.2, 0.12, blueB], [-0.62, b.c + 0.28, 0.08, blueB], [0.62, b.c + 0.28, 0.08, blueA]]) if (SK.skinX(y, x, 1) !== null) car.add(box(w, 0.035, 0.04, m, x, y, -(SK.skinX(y, x, 1) ?? hl) - 0.012));
   car.add(shadowMesh(L, W));
   car.traverse((o) => { if (o.isMesh && (o.material === blueA || o.material === blueB)) o.userData.beacon = true; }); Object.assign(car.userData, { paint, roof: paint, tail, blue: [blueA, blueB], isPolice: true, policeBody: b });
   return car;
@@ -1049,12 +1067,12 @@ export class TrafficFactory {
     if (u.paint) {
       let src = t, midT = null;
       const sport = CARS.find((c) => c.id === kind), b = sport ? sport.body : TRAFFIC_BODIES[kind];
-      if (b) { COARSE = 1; try { src = assemble(b, { paint: u.paint, roof: u.roof || u.paint, tail: u.tail, plate: MATS.plate }, false, false); COARSE = 1.5; midT = assemble(b, { paint: u.paint, roof: u.roof || u.paint, tail: u.tail, plate: MATS.plate, rim: t.rimM }, false, !!sport); } finally { COARSE = 0; } }
-      u.lod = lodGeometry(src, u.paint, u.roof || u.paint);
+      if (b && !t.userData.model) { COARSE = 1; try { src = assemble(b, { paint: u.paint, roof: u.roof || u.paint, tail: u.tail, plate: MATS.plate }, false, false); COARSE = 1.5; midT = assemble(b, { paint: u.paint, roof: u.roof || u.paint, tail: u.tail, plate: MATS.plate, rim: t.rimM }, false, !!sport); } finally { COARSE = 0; } }
+      if (u.model) { const q = modelLods(u.model.id); u.lod = q.lod; u.mid = q.mid; } else u.lod = lodGeometry(src, u.paint, u.roof || u.paint);
       if (midT) u.midT = midT;
     }
     // middle distance: the whole car merged exactly as it is, wheels standing still (too far to see them turn)
-    if (u.lod) { u.mid = lodGeometry(u.midT || t, u.paint, u.roof || u.paint, true, u.tail); delete u.midT; }
+    if (u.lod && !u.mid) { u.mid = lodGeometry(u.midT || t, u.paint, u.roof || u.paint, true, u.tail); delete u.midT; }
     castShadows(t);   // only drawn into the shadow map on High
     if (u.L) addWetStreaks(t, u.L, u.W);   // lamp reflections on a wet road (hidden while it is dry)
     return (this.templates[kind] = t);
@@ -1102,8 +1120,8 @@ export class TrafficFactory {
       car.userData.lo = lo; car.userData.lo2 = lo2; car.userData.shadowM = shadow; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false; car.userData.lv = 0;
       if (u.mid) { const mid = new THREE.Group(); mid.name = 'mid'; mid.visible = false;
         if (u.mid.paint) mid.add(new THREE.Mesh(u.mid.paint, paint));
-        if (u.mid.rest) mid.add(new THREE.Mesh(u.mid.rest, LOD_MATS.rest));
-        if (u.mid.lamps) mid.add(new THREE.Mesh(u.mid.lamps, LOD_MATS.lamps));
+        if (u.mid.rest) mid.add(new THREE.Mesh(u.mid.rest, u.restM || LOD_MATS.rest));
+        if (u.mid.lamps) mid.add(new THREE.Mesh(u.mid.lamps, u.head || LOD_MATS.lamps));
         if (u.mid.tail) mid.add(new THREE.Mesh(u.mid.tail, tail));
         car.add(mid); car.userData.midG = mid; }
     }
@@ -1128,6 +1146,6 @@ export function setFar(car, far, mid = false, xfar = false, gone = false) {
 }
 /** level of detail by distance: full car, still wheels (middle), stand-in (far) */
 export function lodFor(car, d) { setFar(car, d > LOD.d, d > LOD.mid, d > LOD.xfar, VIEW.d > 0 && d > VIEW.d); }   // past the draw distance: nothing
-export const TRAFFIC_KINDS = ['compact', 'sedan', 'wagon', 'suv', 'van', 'city', 'hatch', 'mpv', 'crossover', 'bus', 'coupe', 'micro', 'pickup', 'roadster', 'classic', 'oldie', 'offroad', 'limo', 'ev', 'camper'];
+export const TRAFFIC_KINDS = ['compact', 'sedan', 'wagon', 'suv', 'van', 'city', 'hatch', 'mpv', 'crossover', 'bus', 'coupe', 'pickup', 'roadster', 'classic', 'oldie', 'offroad', 'limo', 'ev'];
 // how common each everyday car is (vans and trucks are picked separately)
-export const EVERYDAY = [['hatch', 4], ['sedan', 3], ['wagon', 3], ['compact', 2], ['suv', 2], ['crossover', 3], ['city', 1.5], ['mpv', 1.2], ['coupe', 0.8], ['bus', 0.5], ['micro', 1], ['pickup', 0.6], ['roadster', 0.6], ['classic', 0.35], ['oldie', 0.8], ['offroad', 0.7], ['limo', 0.6], ['ev', 1.8], ['camper', 0.5]];
+export const EVERYDAY = [['hatch', 4], ['sedan', 3], ['wagon', 3], ['compact', 2], ['suv', 2], ['crossover', 3], ['city', 1.5], ['mpv', 1.2], ['coupe', 0.8], ['bus', 0.5], ['pickup', 0.6], ['roadster', 0.6], ['classic', 0.35], ['oldie', 0.8], ['offroad', 0.7], ['limo', 0.6], ['ev', 1.8]];

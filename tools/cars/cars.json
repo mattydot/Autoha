@@ -1,0 +1,1178 @@
+{
+ "_rims": {
+  "five": {
+   "src": "aed05c29",
+   "L": 4.5,
+   "slots": {
+    "lamp": "back_light",
+    "cab": "car_paint",
+    "rim": "^wheel|^disk",
+    "rest": "rubber|chrome"
+   }
+  },
+  "star": {
+   "src": "f17b9d37",
+   "L": 4.5,
+   "slots": {
+    "rim": "rims|metal",
+    "rest": "rubber|tire|brake|plastic|chrome"
+   }
+  },
+  "blade": {
+   "src": "9363e931",
+   "L": 4.5,
+   "slots": {
+    "rim": "rims|metal",
+    "rest": "rubber|tire|brake|plastic|chrome"
+   }
+  },
+  "multi": {
+   "src": "452cd113",
+   "L": 4.5,
+   "slots": {
+    "rim": "Rim|Bolts",
+    "rest": "Wheesl|Break|Brake|black|Black"
+   }
+  },
+  "spoke": {
+   "src": "f4eeef5a",
+   "L": 4.5,
+   "slots": {
+    "rim": "rimstar|grey",
+    "rest": "tire|black"
+   }
+  },
+  "stamp": {
+   "src": "eea27638",
+   "L": 4.5
+  }
+ },
+ "compact": {
+  "src": "20f9af9b",
+  "pick": "Compact Body",
+  "L": 3.95,
+  "paintcol": {
+   "Body": [
+    0,
+    170,
+    220
+   ]
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.26,
+      0.56
+     ],
+     [
+      0.34,
+      0.64
+     ]
+    ],
+    "bars": "h",
+    "n": 3
+   }
+  ]
+ },
+ "city": {
+  "src": "122a22d2",
+  "L": 3.62,
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "hatch": {
+  "src": "20f9af9b",
+  "pick": "Hatchback Body",
+  "L": 4.28,
+  "paintcol": {
+   "Body_1": [
+    250,
+    235,
+    0
+   ]
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.42,
+      0.61
+     ],
+     [
+      0.46,
+      0.7
+     ]
+    ],
+    "bars": "h",
+    "n": 4
+   }
+  ]
+ },
+ "sedan": {
+  "src": "20f9af9b",
+  "pick": "Sedan Body",
+  "L": 4.72,
+  "paintcol": {
+   "Body_5": [
+    165,
+    145,
+    45
+   ]
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.3,
+      0.58
+     ],
+     [
+      0.36,
+      0.74
+     ]
+    ],
+    "bars": "h",
+    "n": 5,
+    "frame": "chrome",
+    "badge": 0.67
+   }
+  ]
+ },
+ "wagon": {
+  "src": "20f9af9b",
+  "pick": "Wagon Body",
+  "L": 4.8,
+  "paintcol": {
+   "Body_8": [
+    90,
+    145,
+    155
+   ]
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.3,
+      0.6
+     ],
+     [
+      0.36,
+      0.75
+     ]
+    ],
+    "bars": "mesh",
+    "n": 5,
+    "frame": "chrome"
+   }
+  ]
+ },
+ "suv": {
+  "src": "20f9af9b",
+  "pick": "SUV Body",
+  "L": 4.8,
+  "paintcol": {
+   "Body_7": [
+    34,
+    34,
+    34
+   ]
+  },
+  "dark": 0.62,
+  "bright": 1.3,
+  "hue": 0.97,
+  "gam": 0.5,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.44,
+      0.78
+     ],
+     [
+      0.5,
+      1.0
+     ]
+    ],
+    "bars": "v",
+    "n": 14,
+    "frame": "chrome"
+   }
+  ]
+ },
+ "mpv": {
+  "src": "20f9af9b",
+  "pick": "minivan body",
+  "L": 4.75,
+  "paintcol": {
+   "Body_2": [
+    100,
+    0,
+    0
+   ]
+  },
+  "dark": 0.3
+ },
+ "bus": {
+  "src": "20f9af9b",
+  "pick": "minivan body",
+  "L": 5.1,
+  "paintcol": {
+   "Body_2": [
+    100,
+    0,
+    0
+   ]
+  },
+  "sz": 1.13,
+  "dark": 0.3,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.36,
+      0.72
+     ],
+     [
+      0.42,
+      0.9
+     ]
+    ],
+    "bars": "h",
+    "n": 4
+   }
+  ]
+ },
+ "coupe": {
+  "src": "20f9af9b",
+  "pick": "Coupe Body",
+  "L": 4.45,
+  "paintcol": {
+   "Body_0": [
+    0,
+    60,
+    215
+   ]
+  }
+ },
+ "pickup": {
+  "src": "20f9af9b",
+  "pick": "Pickup Body",
+  "L": 5.3,
+  "paintcol": {
+   "Body_4": [
+    0,
+    100,
+    45
+   ]
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.4,
+      0.74
+     ],
+     [
+      0.44,
+      1.02
+     ]
+    ],
+    "bars": "h",
+    "n": 5,
+    "frame": "chrome"
+   }
+  ]
+ },
+ "offroad": {
+  "src": "20f9af9b",
+  "pick": "Offroad Body",
+  "L": 4.25,
+  "paintcol": {
+   "Body_3": [
+    45,
+    60,
+    0
+   ]
+  },
+  "dark": 0.5,
+  "bright": 1.9,
+  "hue": 0.93,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.4,
+      0.82
+     ],
+     [
+      0.42,
+      1.02
+     ]
+    ],
+    "bars": "mesh",
+    "n": 5
+   }
+  ]
+ },
+ "crossover": {
+  "src": "suvc",
+  "L": 4.55,
+  "btex": 512,
+  "lampglass": "^material",
+  "allpaint": "^body$",
+  "grille": [
+   {
+    "shape": [
+     [
+      0.4,
+      0.5
+     ],
+     [
+      0.52,
+      0.82
+     ]
+    ],
+    "bars": "mesh",
+    "n": 7
+   }
+  ]
+ },
+ "classic": {
+  "src": "5c17c582",
+  "L": 4.3,
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "oldie": {
+  "src": "eea27638",
+  "L": 4.6,
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "roadster": {
+  "src": "b2261c47",
+  "L": 4.2,
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "ev": {
+  "src": "95f32d0d",
+  "shell": true,
+  "L": 4.75,
+  "rim": "five",
+  "slots": {
+   "paint": "^Material\\.018$",
+   "glass": "^Material\\.0(19|20)$",
+   "tail": "^(Material\\.0(57|67|68)|material_0)$",
+   "head": "^Material\\.06[1-6]$",
+   "chrome": "^Material$",
+   "drop": "^Material\\.0(69|70|71|72)$"
+  }
+ },
+ "limo": {
+  "src": "95f32d0d",
+  "shell": true,
+  "L": 5.2,
+  "rim": "five",
+  "slots": {
+   "paint": "^Material\\.018$",
+   "glass": "^Material\\.0(19|20)$",
+   "tail": "^(Material\\.0(57|67|68)|material_0)$",
+   "head": "^Material\\.06[1-6]$",
+   "chrome": "^Material$",
+   "drop": "^Material\\.0(69|70|71|72)$"
+  }
+ },
+ "van": {
+  "src": "postvan",
+  "L": 5.4,
+  "paintcol": {
+   "postvan": [
+    0,
+    45,
+    105
+   ]
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.5,
+      0.66
+     ],
+     [
+      0.5,
+      1.06
+     ]
+    ],
+    "bars": "h",
+    "n": 7
+   }
+  ],
+  "also": {
+   "postvan": [
+    255,
+    230,
+    0
+   ]
+  }
+ },
+ "golfo": {
+  "src": "122a22d2",
+  "L": 3.95,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "stamp",
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.02,
+    "d": 0.12,
+    "h": 0.03,
+    "paint": 1
+   }
+  ],
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "drei": {
+  "src": "5c17c582",
+  "L": 4.47,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "stamp",
+  "spoiler": [
+   {
+    "kind": "lip",
+    "w": 1.2,
+    "h": 0.03,
+    "paint": 1
+   }
+  ],
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "d250": {
+  "src": "eea27638",
+  "L": 4.74,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "gti": {
+  "src": "20f9af9b",
+  "pick": "Hatchback Body",
+  "L": 4.22,
+  "paintcol": {
+   "Body_1": [
+    250,
+    235,
+    0
+   ]
+  },
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "five",
+  "low": 0.03,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.4,
+      0.58
+     ],
+     [
+      0.46,
+      0.7
+     ]
+    ],
+    "bars": "mesh",
+    "n": 4
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.12,
+    "d": 0.2,
+    "h": 0.05
+   }
+  ]
+ },
+ "drei330": {
+  "src": "20f9af9b",
+  "pick": "Sedan Body",
+  "L": 4.55,
+  "paintcol": {
+   "Body_5": [
+    165,
+    145,
+    45
+   ]
+  },
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "five",
+  "low": 0.03,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.3,
+      0.53
+     ],
+     [
+      0.36,
+      0.7
+     ]
+    ],
+    "bars": "v",
+    "n": 13,
+    "frame": "chrome"
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "lip",
+    "w": 1.3,
+    "h": 0.035,
+    "paint": 1
+   }
+  ]
+ },
+ "s4": {
+  "src": "20f9af9b",
+  "pick": "Wagon Body",
+  "L": 4.6,
+  "paintcol": {
+   "Body_8": [
+    90,
+    145,
+    155
+   ]
+  },
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "five",
+  "low": 0.03,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.26,
+      0.5
+     ],
+     [
+      0.38,
+      0.71
+     ]
+    ],
+    "bars": "mesh",
+    "n": 5
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.15,
+    "d": 0.16,
+    "h": 0.04,
+    "paint": 1
+   }
+  ]
+ },
+ "c32": {
+  "src": "7fd6e157",
+  "L": 4.53,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "five",
+  "grille": [
+   {
+    "shape": [
+     [
+      0.42,
+      0.62
+     ],
+     [
+      0.5,
+      0.74
+     ]
+    ],
+    "bars": "h",
+    "n": 4,
+    "chrome": 1,
+    "frame": "chrome"
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "lip",
+    "w": 1.2,
+    "h": 0.03,
+    "paint": 1
+   }
+  ],
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "e46": {
+  "src": "20f9af9b",
+  "pick": "Coupe Body",
+  "L": 4.49,
+  "paintcol": {
+   "Body_0": [
+    0,
+    60,
+    215
+   ]
+  },
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "star",
+  "low": 0.02,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.3,
+      0.56
+     ],
+     [
+      0.32,
+      0.68
+     ]
+    ],
+    "bars": "v",
+    "n": 15
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "duck",
+    "w": 1.3,
+    "h": 0.06,
+    "d": 0.16
+   }
+  ]
+ },
+ "m3": {
+  "src": "aed05c29",
+  "L": 4.79,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "recol": {
+   "front_light_cover": [
+    0.8,
+    0.85,
+    0.9
+   ]
+  },
+  "spoiler": [
+   {
+    "kind": "duck",
+    "w": 1.35,
+    "h": 0.05,
+    "d": 0.16
+   }
+  ],
+  "slots": {
+   "paint": "^car_paint",
+   "glass": "^window",
+   "tail": "^back_light",
+   "head": "^lights|front_light",
+   "ind": "orange",
+   "rim": "^wheel|^disk"
+  }
+ },
+ "rs6": {
+  "src": "22abe528",
+  "L": 4.95,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "flip": true,
+  "rim": "star",
+  "low": 0.03,
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.2,
+    "d": 0.18,
+    "h": 0.045
+   }
+  ],
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "maybach": {
+  "src": "95f32d0d",
+  "shell": true,
+  "L": 5.47,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "blade",
+  "pf": 0.3,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.32,
+      0.42
+     ],
+     [
+      0.36,
+      0.66
+     ]
+    ],
+    "bars": "v",
+    "n": 19,
+    "chrome": 1,
+    "frame": "chrome"
+   }
+  ],
+  "slots": {
+   "paint": "^Material\\.018$",
+   "glass": "^Material\\.0(19|20)$",
+   "tail": "^(Material\\.0(57|67|68)|material_0)$",
+   "head": "^Material\\.06[1-6]$",
+   "chrome": "^Material$",
+   "drop": "^Material\\.0(69|70|71|72)$"
+  }
+ },
+ "m5b": {
+  "src": "95f32d0d",
+  "shell": true,
+  "L": 5.0,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "blade",
+  "pf": 0.34,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.4,
+      0.42
+     ],
+     [
+      0.46,
+      0.62
+     ]
+    ],
+    "bars": "mesh",
+    "n": 6
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "duck",
+    "w": 1.35,
+    "h": 0.05,
+    "d": 0.15
+   }
+  ],
+  "slots": {
+   "paint": "^Material\\.018$",
+   "glass": "^Material\\.0(19|20)$",
+   "tail": "^(Material\\.0(57|67|68)|material_0)$",
+   "head": "^Material\\.06[1-6]$",
+   "chrome": "^Material$",
+   "drop": "^Material\\.0(69|70|71|72)$"
+  }
+ },
+ "v10": {
+  "src": "0a20e49a",
+  "L": 4.52,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "wheel_re": "(?:wheel|brake)_(..)",
+  "slots": {
+   "glass": "^car_glass",
+   "drop": "^car_shadow",
+   "paint": "^clearcoat"
+  },
+  "texw": {
+   "car_body": 768
+  },
+  "dedupe": true,
+  "pr": 0.5
+ },
+ "v12": {
+  "dims": {
+   "cowlX": 1.25,
+   "cowlH": 0.84,
+   "roofF": 0.45,
+   "roofR": -0.7,
+   "baseR": -1.4
+  },
+  "src": "f17b9d37",
+  "L": 4.84,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "pf": 0,
+  "recol": {
+   "chrome": [
+    0.012,
+    0.012,
+    0.014
+   ]
+  },
+  "spoiler": [
+   {
+    "kind": "wing",
+    "w": 1.7,
+    "up": 0.22,
+    "ch": 0.3
+   }
+  ],
+  "slots": {
+   "paint": "^body_color",
+   "glass": "^plasticShiny",
+   "rest": "^chrome$",
+   "tail": "^Material\\.001",
+   "head": "^headlightCovers|^chrome_turnlight",
+   "cab": "^blockers"
+  }
+ },
+ "w16": {
+  "src": "carconcept",
+  "L": 4.72,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "slots": {
+   "paint": "^Paint 1",
+   "glass": "^Glass",
+   "tail": "^Brakelight",
+   "head": "^Headlight",
+   "ind": "^Signallight",
+   "rest": "^Paint 2|^Material_2|^Panel|^Rim1|^Tire|^Brake$",
+   "rim": "^Rim2|^Hardware",
+   "cab": "Interior|Dash|Floor|Mechan"
+  },
+  "recol": {
+   "Headlight": [
+    1,
+    1,
+    1
+   ],
+   "Brakelight": [
+    0.6,
+    0.01,
+    0.01
+   ],
+   "Signallight": [
+    1,
+    0.35,
+    0
+   ]
+  }
+ },
+ "r6": {
+  "src": "055ff8a2",
+  "L": 4.29,
+  "sz": 0.95,
+  "sx": 1.03,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "flip": true,
+  "low": 0.04,
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.15,
+    "d": 0.24,
+    "h": 0.06
+   }
+  ],
+  "pf": 0.34,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.34,
+      0.44
+     ],
+     [
+      0.43,
+      0.67
+     ]
+    ],
+    "bars": "mesh",
+    "n": 7
+   }
+  ],
+  "paintcol": {
+   "MODERNHATCH_body": [
+    225,
+    225,
+    225
+   ]
+  },
+  "dark": 0.55,
+  "rim": "blade"
+ },
+ "g4": {
+  "src": "off5",
+  "L": 4.87,
+  "sx": 1.1,
+  "low": -0.12,
+  "wr": 1.08,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.44,
+      0.86
+     ],
+     [
+      0.44,
+      1.06
+     ]
+    ],
+    "bars": "v",
+    "n": 11
+   }
+  ],
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "texw": {
+   "other_T.001": 512
+  },
+  "paintcol": {
+   "body_t.001": [
+    22,
+    22,
+    22
+   ]
+  },
+  "dark": 0.5,
+  "bright": 2.5
+ },
+ "kay": {
+  "src": "suvc",
+  "L": 4.93,
+  "low": 0.04,
+  "pf": 0.38,
+  "grille": [
+   {
+    "shape": [
+     [
+      0.36,
+      0.5
+     ],
+     [
+      0.5,
+      0.84
+     ]
+    ],
+    "bars": "v",
+    "n": 13
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.2,
+    "d": 0.2,
+    "h": 0.04
+   }
+  ],
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "lampglass": "^material",
+  "allpaint": "^body$",
+  "rim": "star"
+ },
+ "xm": {
+  "src": "20f9af9b",
+  "pick": "SUV Body",
+  "L": 5.11,
+  "paintcol": {
+   "Body_7": [
+    34,
+    34,
+    34
+   ]
+  },
+  "dark": 0.62,
+  "bright": 1.3,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "blade",
+  "grille": [
+   {
+    "shape": [
+     [
+      0.42,
+      0.72
+     ],
+     [
+      0.56,
+      1.04
+     ]
+    ],
+    "bars": "mesh",
+    "n": 7,
+    "frame": "chrome"
+   }
+  ],
+  "spoiler": [
+   {
+    "kind": "roof",
+    "w": 1.25,
+    "d": 0.18,
+    "h": 0.04
+   }
+  ]
+ },
+ "dakar": {
+  "src": "b2261c47",
+  "L": 4.4,
+  "sx": 1.06,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "rim": "stamp",
+  "low": -0.14,
+  "wr": 1.22,
+  "spots": [
+   [
+    -0.45,
+    0.74,
+    0.08
+   ],
+   [
+    -0.17,
+    0.74,
+    0.08
+   ],
+   [
+    0.17,
+    0.74,
+    0.08
+   ],
+   [
+    0.45,
+    0.74,
+    0.08
+   ]
+  ],
+  "pf": 0.36,
+  "spoiler": [
+   {
+    "kind": "duck",
+    "w": 1.2,
+    "h": 0.09,
+    "d": 0.2
+   }
+  ],
+  "slots": {
+   "paint": "^[Bb]ody(color|Color)?$|_body$|^BODY$",
+   "cab": "INTERIOR|interior|void|VOID"
+  }
+ },
+ "gt3": {
+  "src": "20f9af9b",
+  "pick": "Sport body",
+  "L": 4.57,
+  "paintcol": {
+   "Body_6": [
+    245,
+    0,
+    0
+   ]
+  },
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "hue": 0.85,
+  "dark": 0.1,
+  "rim": "star"
+ },
+ "gtb": {
+  "src": "452cd113",
+  "L": 4.6,
+  "player": true,
+  "atlas": 1024,
+  "btex": 768,
+  "tris": 42000,
+  "smooth": 60,
+  "spoiler": [
+   {
+    "kind": "wing",
+    "w": 1.6,
+    "up": 0.24,
+    "ch": 0.28
+   }
+  ],
+  "slots": {
+   "paint": "^Affekta_Body$",
+   "drop": "^Chrome",
+   "glass": "^Windows",
+   "tail": "^Red_lamps",
+   "head": "^Front_lamp",
+   "rim": "^Rim|^Bolts"
+  }
+ }
+}

@@ -166,6 +166,10 @@ export class GameAudio {
     const d = 0.18 + Math.random() * 0.35, n = Math.random() < 0.4 ? 2 : 1; g.gain.value = 0; for (let k = 0; k < n; k++) { const t0 = t + k * (d + 0.12); g.gain.setTargetAtTime(0.035, t0, 0.01); g.gain.setTargetAtTime(0, t0 + d, 0.02); }
     for (const f of [380 + Math.random() * 60, 470 + Math.random() * 60]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + n * (d + 0.12) + 0.2); }
     g.connect(lp).connect(p).connect(this.sfxGain); }
+  /** people: a gasp, the murmur of a crowd, a goal */
+  gasp() { for (let i = 0; i < 5; i++) this._burst({ dur: 0.45 + Math.random() * 0.3, type: 'bandpass', f0: 700 + Math.random() * 500, f1: 420, q: 5, gain: 0.1, delay: 0.25 + Math.random() * 0.25, pan: Math.random() * 1.4 - 0.7, attack: 0.09 }); }
+  crowd(loud) { for (let i = 0; i < 3; i++) this._burst({ dur: 1.5, type: 'bandpass', f0: 320 + Math.random() * 420, f1: 300 + Math.random() * 300, q: 2.4, gain: 0.075 * loud, delay: Math.random() * 0.5, pan: Math.random() * 1.2 - 0.6, attack: 0.5 }); }
+  cheer(loud) { for (let i = 0; i < 12; i++) this._burst({ dur: 2.2 + Math.random() * 2, type: 'bandpass', f0: 650 + Math.random() * 500, f1: 480 + Math.random() * 300, q: 3, gain: 0.13 * loud, delay: i * 0.05 + Math.random() * 0.3, pan: Math.random() * 1.6 - 0.8, attack: 0.25 }); }
   /** the double clang of a tram bell */
   tramBell() { for (const d of [0, 0.24]) setTimeout(() => { this._tone(1180, 0.32, 'sine', 0.05); this._tone(1770, 0.2, 'sine', 0.022); }, d * 1000); }
   click() { this._tone(520, 0.045, 'sine', 0.1); }   // soft and low: a high triangle blip was shrill on phones
