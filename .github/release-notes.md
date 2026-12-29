@@ -6,7 +6,7 @@ Download **AutobahnRush.apk** below, open it on your Android phone and allow ins
 - **New names**: every make and car is made up.
 - **Shops open and close**: bakers early, bars late, most closed on Sundays. Some pull their shutters down.
 - **Rush hour** on weekday mornings and afternoons, **quiet nights**, and the weekday next to the clock.
-- **People react** to your horn and to crashes: they turn round, shake a fist or film you. In town the ✦ button on the phone is now the horn.
+- **People react** to your horn and to crashes: they turn round, shake a fist or film you. In town the flash button on the phone is now a horn (📣).
 - **Weekend markets** and **match nights** with fans in front of the big screen, on the squares.
 - **Drivers remember you.** Hit someone and they know your car next time. Stop beside them to say sorry and they will greet you instead.
 - Fixed: there were as many people out at night and in the rain as by day.
