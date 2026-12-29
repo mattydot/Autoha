@@ -1,5 +1,15 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.45.0: a modern city**
+
+- **Skyline**: business districts with glass and stone towers, light modern blocks between the old houses, and a lot less red brick.
+- **13 squares** with fountains, screens, food trucks and trees, most with a shopping centre and a tower behind.
+- **Light boards and neon signs**, some of which change their picture. All brands are made up.
+- **Alleys** with fire escapes, skips and steam.
+- **Fronts with depth**: floor slabs, fins and deep balconies that throw shadows.
+- **Mist** lies low over the ground in banks, thicker in the morning, the evening and the rain. **Clouds** have body and turn dark with rain.
+- **Stronger colours** and more contrast everywhere.
+
 **New in 1.44.0: the repair release**
 
 - **Smoother on phones**: far parts of the city are drawn as simple blocks, and the picture adapts sooner when a phone cannot keep up.

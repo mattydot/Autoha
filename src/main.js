@@ -103,8 +103,9 @@ setPointLimit(renderer);
 // quality level (Low applies it in each material, the others in the last pass)
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/(color = ACESOutputMat \* color;[\s\S]*?)return saturate\( color \);/, `$1color = saturate( color );
 	float gradeY = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
-	color = mix( vec3( gradeY ), color, 1.0 );
-	color *= mix( vec3( 0.985, 0.995, 1.02 ), vec3( 1.035, 1.0, 0.95 ), smoothstep( 0.05, 0.75, gradeY ) );
+	color = mix( vec3( gradeY ), color, 1.2 );
+	color = mix( color, color * color * ( 3.0 - 2.0 * color ), 0.3 );
+	color *= mix( vec3( 0.93, 1.0, 1.09 ), vec3( 1.07, 1.0, 0.9 ), smoothstep( 0.04, 0.7, gradeY ) );
 	return saturate( color );`);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
@@ -500,7 +501,7 @@ async function startCourse() {
     track.setVisible(false); country?.setVisible(false); hitch.reset(null); if (variant === 'truck' || variant === 'police') setSpecial(variant); else if (veh.spec.loaner) setCar(settings.car);
     mode = 'loading'; showLoading({ name: 'Hamburg', flag: '🇩🇪', country: 'Germany' });
     try {
-      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.setLow(lightCity); await hamburg.load(); cityView(true); sky.golden = true; if (settings.cityCycle !== '0' && !skyForced) sky.time = 16.8; else if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
+      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.onSteam = (x, y, s) => fx.puff(x, y, s, 0.4, 0.3, 1, false, 2.2); hamburg.setLow(lightCity); await hamburg.load(); cityView(true); sky.golden = true; if (settings.cityCycle !== '0' && !skyForced) sky.time = 16.8; else if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
       for (let k = 0; k < 400 && !hamburg.ready; k++) await new Promise((r) => setTimeout(r, 50));
       await hamburg.warm(renderer, camera, scene);
     } catch (e) { console.error(e); hideLoading(); hamburg?.setVisible(false); hamburg = null; course = null; restoreAutobahn(); go('main'); toast('COULD NOT LOAD HAMBURG', 'Please try again', 'bad'); return; }

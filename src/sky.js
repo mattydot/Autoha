@@ -1,6 +1,6 @@
 // Sky dome, day/night cycle, weather state machine, precipitation.
 import * as THREE from 'three';
-import { packFog } from './view.js';
+import { packFog, VIEW } from './view.js';
 
 export const WEATHERS = {
   clear:    { label: 'Clear',    icon: '☀', cloud: 0.24, fog: 0.00030, rain: 0, snow: 0, storm: 0 },
@@ -31,7 +31,7 @@ const KEYS = [
 
 const skyVert = /* glsl */`varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
 const skyFrag = /* glsl */`
-uniform vec3 zen, hor, sunCol, sunDir, moonDir; uniform float cloud, time, flash, night, dark;
+uniform vec3 zen, hor, sunCol, sunDir, moonDir; uniform float cloud, time, flash, night, dark, haze;
 varying vec3 vDir;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -54,14 +54,18 @@ void main(){
   // clouds on a virtual plane
   if (d.y > 0.0) {
     vec2 uv = d.xz / (d.y + 0.12) * 1.3 + vec2(time * 0.012, time * 0.004);
-    float n = fbm(uv);
-    float cover = smoothstep(1.0 - cloud * 1.05, 1.25 - cloud * 0.95, n + 0.25);
-    float lum = dot(mix(hor, zen, 0.35), vec3(0.3, 0.5, 0.2));
-    vec3 lit = mix(vec3(lum) * 1.25 + 0.05 * (1.0 - night), sunCol * 0.9 + hor * 0.4, pow(sd, 3.0) * 0.6 * (1.0 - night));
-    vec3 shade = lit * mix(0.95, 0.35, fbm(uv * 2.3 + 4.0)) * mix(1.0, 0.45, dark);
-    col = mix(col, shade, cover * smoothstep(0.0, 0.12, d.y));
+    // clouds with body: the field is warped into heaps, and its thickness towards the sun says how much light gets through
+    uv += 0.35 * vec2(noise(uv * 1.7 + 3.0), noise(uv * 1.7 + 9.0)); float n = fbm(uv);
+    float lo = 1.0 - cloud * 1.05, body = 0.42 + 0.75 * cloud * cloud, dens = clamp((n + 0.25 - lo) / body, 0.0, 1.0), cover = smoothstep(0.0, 0.42, dens);
+    vec2 toS = normalize(sunDir.xz / (abs(sunDir.y) + 0.25) - d.xz / (d.y + 0.12) + 1e-4) * 0.16; float ahead = clamp((fbm(uv + toS) + 0.25 - lo) / body, 0.0, 1.0);
+    float through = exp(-(ahead * 1.5 + dens * 0.9)), rim = pow(sd, 8.0) * (1.0 - dens) * 1.4, day = 1.0 - night;
+    float lum = dot(mix(hor, zen, 0.35), vec3(0.3, 0.5, 0.2)); vec3 top = mix(vec3(lum) * 1.55 + 0.09 * day, sunCol * 0.75 + vec3(lum) * 0.7, 0.45 * day), base = mix(zen * 0.55 + hor * 0.25, vec3(lum) * 0.62, 0.6);
+    float rainy = clamp(dark * 2.6, 0.0, 1.0); base *= mix(1.0, 0.42, rainy); top *= mix(1.0, 0.5, rainy);
+    vec3 shade = mix(base, top, clamp(through * 1.25 - 0.06, 0.0, 1.0)) + sunCol * rim * day * (1.0 - rainy);
+    shade *= mix(1.0, clamp(1.75 - 1.6 * n + 0.8 * (n - ahead * body), 0.35, 1.5), smoothstep(0.5, 1.0, cloud));
+    col = mix(col, shade, cover * (0.86 + 0.14 * dens) * smoothstep(0.0, 0.12, d.y));
   }
-  col = mix(col, hor, smoothstep(0.06, -0.02, d.y));
+  col = mix(col, hor, max(smoothstep(0.06, -0.02, d.y), haze * exp(-y * 4.0)));
   col += vec3(0.75, 0.8, 1.0) * flash * (0.35 + 0.65 * smoothstep(-0.1, 0.6, d.y));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -98,7 +102,7 @@ export class Sky {
     this.daylight = 1; this.night = 0; this.fogLevel = 0;
 
     this.u = { zen: { value: C(0) }, hor: { value: C(0) }, sunCol: { value: C(0xffffff) }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
-      moonDir: { value: new THREE.Vector3(0, 1, 0) }, cloud: { value: 0 }, time: { value: 0 }, flash: { value: 0 }, night: { value: 0 }, dark: { value: 0 } };
+      moonDir: { value: new THREE.Vector3(0, 1, 0) }, cloud: { value: 0 }, time: { value: 0 }, flash: { value: 0 }, night: { value: 0 }, dark: { value: 0 }, haze: { value: 0 } };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, fog: false }));
     this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
 
@@ -161,7 +165,7 @@ export class Sky {
 
     // overcast greys the sky, storms darken it
     const cl = this.cur.cloud, grey = (zen.r + zen.g + zen.b) / 3, gh = (hor.r * 0.3 + hor.g * 0.5 + hor.b * 0.2);
-    const dark = this.cur.storm * 0.55 + this.cur.rain * 0.15;
+    const dark = this.cur.storm * 0.4 + this.cur.rain * 0.32;
     zen.lerp(_c.setScalar(grey * 0.9), cl * 0.85).multiplyScalar(1 - dark);
     hor.lerp(_c.setScalar(gh), cl * 0.7 + this.cur.snow * 0.2).multiplyScalar(1 - dark * 0.8);
     const fogMix = Math.min(1, this.cur.fog * 120);
@@ -190,6 +194,8 @@ export class Sky {
     const dawnBank = this.time > 4.5 && this.time < 9 && this.cur.rain < 0.2 ? Math.max(0, n - 0.62) / 0.38 * 0.0055 : 0;
     const density = this.cur.fog * (1 - mistW + mistW * (0.4 + 1.25 * n * n)) + dawnBank;
     this.fogLevel = clamp01((density - 0.0025) / 0.008);
+    // mist near the ground: a breath of it on most evenings and mornings, more in rain, thick in Nebel; steps of 1/12
+    { const t = this.time, eve = t < 9.5 ? 1 - clamp01((t - 7) / 2.5) : clamp01((t - 18.5) / 2.5); const m = Math.round(12 * clamp01(0.1 + 0.26 * eve + 0.34 * rain01(this.cur.rain) + 0.18 * this.cur.cloud + 0.9 * mistW - 0.5 * this.cur.snow)); VIEW.mist = m; this.u.haze.value = Math.min(1, m / 11); }
     this.fogD = density; this.scene.fog.density = packFog(density);
     this.scene.environmentIntensity = 0.12 + 0.75 * this.daylight * (1 - cl * 0.4);
     this.dome.position.copy(camera.position);
@@ -208,5 +214,5 @@ export class Sky {
     }
   }
 }
-const _c = new THREE.Color();
+const _c = new THREE.Color(), rain01 = (v) => clamp01(v / 0.8);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

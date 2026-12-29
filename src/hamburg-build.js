@@ -1,6 +1,7 @@
 // Hamburg, part one: turns the packed map (assets/hamburg/world.bin, made by tools/hamburg/build.py) into plain
 // arrays of vertices. No three.js in here, so it runs in a worker (hamburg-worker.js) and the game never stops
 // to build a street. Coordinates: x east, s north in metres; drawn at (x, height, -s).
+import { zone, remake, SQUARES, SQR, inSquare, plaza, board } from './hamburg-modern.js';
 import { facade, opening, hash, FRONT } from './hamburg-facade.js';
 import { bridges } from './hamburg-bridge.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -118,7 +119,7 @@ class Buf {
 const GC = [[98, 122, 66], [96, 132, 62], [62, 84, 44], [150, 138, 84], [112, 142, 66], [128, 124, 116], [142, 138, 130], [186, 168, 124], [112, 104, 96], [104, 132, 70], [104, 105, 108]];
 const FIELD = [[164, 146, 88], [120, 140, 66], [136, 112, 78], [186, 170, 82], [100, 128, 62]];
 // roof colours per style
-const ROOFC = [[74, 112, 96], [66, 66, 72], [62, 65, 72], [138, 72, 52], [92, 96, 102], [98, 98, 98], [150, 74, 52], [128, 132, 136], [78, 116, 100], [118, 84, 58], [74, 76, 82], [104, 104, 106], [132, 76, 58]];
+const ROOFC = [[74, 112, 96], [66, 66, 72], [62, 65, 72], [138, 72, 52], [92, 96, 102], [98, 98, 98], [150, 74, 52], [128, 132, 136], [78, 116, 100], [118, 84, 58], [74, 76, 82], [104, 104, 106], [132, 76, 58], [96, 100, 104], [112, 108, 100], [104, 106, 108]];
 
 /** pictures on the sign sheet (drawn in citylife.js) */
 /** the haulier's yard in the port, on a plot that is empty in the real map: road point, heading of the road, yard to the right of it */
@@ -167,6 +168,15 @@ export function buildTile(net, a, x0, s0, T, low) {
   const inside = (X, S, x, s) => { let r = false; for (let i = 0, j = X.length - 1; i < X.length; j = i++) if ((S[i] > s) !== (S[j] > s) && x < (X[j] - X[i]) * (s - S[i]) / (S[j] - S[i]) + X[i]) r = !r; return r; };
   /** does a wall look at a street? */
   const byStreet = (x, s, nx, ns) => { net.near(x + nx * 5, s + ns * 5, near); for (const g of near) { const e = net.edges[g]; if (e.cls < 2 || e.link) continue; const d0 = net.proj(e, x, s, pr).dist, h = pr.h, d1 = net.proj(e, x + nx * 3, s + ns * 3, pr).dist; if (h < 2 && d0 < e.w / 2 + 17 && d1 < d0 - 0.8) return true; } return false; };
+  const adB = new Buf(), ad = board(adB), vents = [];
+  /** a narrow street close to this wall */
+  const byAlley = (x, s, nx, ns) => { net.near(x + nx * 4, s + ns * 4, near); for (const g of near) { const e = net.edges[g]; if (e.cls < 5 || e.w > 6.6 || e.len < 25 || hash(e.id, 71) > 0.55) continue; if (net.proj(e, x, s, pr).dist < e.w / 2 + 8 && pr.h < 1 && Math.abs(pr.tx * nx + pr.ts * ns) < 0.4) return true; } return false; };
+  /** what stands in an alley: a skip or bins, boxes, and now and then steam from below */
+  const bins = (x, s, tx, ts, z) => { if (net.blocks(x, s) || inSquare(x, s, 2)) return; const c = z < 0.5 ? [44, 82, 62] : [60, 66, 74]; if (z < 0.6) { box(stuff, x, s, 0.6, 1.05, 0.1, 1.25, c, tx, ts, true); box(stuff, x, s, 0.63, 1.08, 1.25, 1.33, [30, 32, 34], tx, ts, true); } else for (let k = -1; k < 2; k++) box(stuff, x + tx * k * 0.72, s + ts * k * 0.72, 0.3, 0.3, 0, 1.05, [[52, 56, 60], [186, 156, 40], [40, 76, 120]][k + 1], tx, ts, true); for (let k = 0; k < 3; k++) box(stuff, x + tx * (1.6 + k * 0.5), s + ts * (1.6 + k * 0.5), 0.2 + z * 0.1, 0.24, 0, 0.3 + k * 0.12, [148, 116, 76], tx, ts, true); if (z < 0.45) vents.push(x + ts * 1.6, s - tx * 1.6); };
+  /** the tower on its base, stepped back once or twice, with a mast */
+  const shaft = (t, y0, b, id, neon, col) => { let { u0, u1, v0, v1 } = t, y = y0; const { tx, ts } = t, st = id < 0.6 ? 13 : 14; const m = 2 + id * 1.5; let H = t.H; for (let k = 0; k < 2; k++) { const d = k ? 2.4 + id * 2 : m; u0 += d; u1 -= d; v0 += d; v1 -= d; const mxl = 30; if (u1 - u0 > mxl) { const e = (u1 - u0 - mxl) / 2; u0 += e; u1 -= e; } if (Math.min(u1 - u0, v1 - v0) < 7.5) break; const X = [], S = []; for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) { X.push(u * tx - v * ts); S.push(u * ts + v * tx); } const h2 = k ? 7.6 + 11 * id : H - 10; facade({ wall, fine, trim: trimAt(X[0], S[0]), shop: shopB, fronts, ad, seg: () => {} }, X, S, { neon: neon * (k ? 0 : 1), st, h: h2, top: h2, cat: 0, id, base: y, low, up: 1, open: () => false, street: () => true }); y += h2; flatQ(X, S, y, col); }
+    const cx2 = (u0 + u1) / 2, cv = (v0 + v1) / 2, x = cx2 * tx - cv * ts, s = cx2 * ts + cv * tx, w = Math.min(u1 - u0, v1 - v0); if (w > 5) box(flatR, x, s, w * 0.22, w * 0.3, y, y + 3.2, [96, 98, 102], tx, ts, true); if (id > 0.35) { box(flatR, x, s, 0.16, 0.16, y + 3, y + 13 + id * 8, [150, 60, 52], tx, ts, true); } };
+  const flatQ = (X, S, y, c) => { const k = flatR.count; for (let i = 0; i < 4; i++) flatR.v(X[i], y, S[i], 0, 1, 0, X[i] / 5, S[i] / 5, c); flatR.quad(k, k + 1, k + 2, k + 3); };
   /** the way through a building: walls left and right and a ceiling */
   const passage = (e, X, S) => { const m = Math.max(1, Math.ceil(e.len / 1.5)), w = e.w / 2 + 0.7, c = [168, 160, 150], dark = [96, 92, 88]; let p = null;
     for (let t = 0; t <= m; t++) { const o = net.at(e, e.len * t / m), z = o.h < 2 && inside(X, S, o.x, o.s) ? { x: o.x, s: o.s, tx: o.tx, ts: o.ts } : null;
@@ -175,10 +185,14 @@ export function buildTile(net, a, x0, s0, T, low) {
         const A = at(p, -1), B = at(p, 1), C = at(z, 1), D = at(z, -1); b = stone.count; for (const v of [A, B, C, D]) stone.v(v[0], ARCH, v[1], 0, -1, 0, v[0] / 3, v[1] / 3, dark); stone.quad(b, b + 1, b + 2, b + 3); stone.i.push(b, b + 2, b + 1, b, b + 3, b + 2); }
       p = z; } };
   for (let k = 0; k < nb; k++) {
-    const n = a[q++], h = a[q++] / 10, fl = a[q++]; let st = fl & 15, rf = fl >> 4 & 7; const shop = fl >> 7 & 1, arch = fl >> 8 & 1, cat = fl >> 9 & 15, r0 = roof.count, X = [], S = []; let x = 0, s = 0, mx = 0, ms = 0;
+    const n = a[q++]; let h = a[q++] / 10; const fl = a[q++]; let st = fl & 15, rf = fl >> 4 & 7; const shop = fl >> 7 & 1, arch = fl >> 8 & 1, cat = fl >> 9 & 15, r0 = roof.count, X = [], S = []; let x = 0, s = 0, mx = 0, ms = 0;
     for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; X.push(cx(x)); S.push(cs(s)); mx += X[i] / n; ms += S[i] / n; }
     // the inner districts are mostly houses from around 1900: a share of the plain blocks there becomes one
     if ((st === 3 || st === 5) && h > 11 && n < 40) { const g = Math.hypot(mx - 200, ms), z = hash(ms * 3, mx * 5); if (z < (g < 3200 ? 0.6 : g < 6500 ? 0.35 : 0.12)) { st = 2; if (rf === 0) rf = 3; } }
+    // business districts: a share of the plain houses there are towers and modern blocks
+    let tower = null; if (net.hg && !arch && n < 40) { let l = 0, tx = 1, ts = 0, A = 0, u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n, d = Math.hypot(X[j] - X[i], S[j] - S[i]); A += (X[i] * S[j] - X[j] * S[i]) / 2; if (d > l) { l = d; tx = (X[j] - X[i]) / d; ts = (S[j] - S[i]) / d; } } for (let i = 0; i < n; i++) { const u = X[i] * tx + S[i] * ts, v = S[i] * tx - X[i] * ts; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      const m = remake(st, h, n, A, A / ((u1 - u0) * (v1 - v0) || 1), Math.min(u1 - u0, v1 - v0), mx, ms); if (m) { st = m.st; h = m.h; rf = 0; if (m.tower) tower = { H: m.tower, tx, ts, u0, u1, v0, v1 }; } }
+    const zn = net.hg ? zone(mx, ms) : null, neon = zn ? zn.neon : 0, alleys = zn && zn.w > 0.25;
     const id = hash(mx * 10, ms * 10), rc = ROOFC[st], rk = 0.8 + 0.4 * hash(ms * 7, mx * 3), rcol = rc.map((v) => clamp(v * rk, 0, 255)), top = rf === 3 ? Math.max(3, h - 2.6) : h; let L = 0, tx = 1, ts = 0, u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
     if (rf === 1 || rf === 2) {   // gable or hip over the longest wall's direction, if the outline is near enough a rectangle
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(X[j] - X[i], S[j] - S[i]); if (l > L) { L = l; tx = (X[j] - X[i]) / l; ts = (S[j] - S[i]) / l; } }
@@ -188,7 +202,7 @@ export function buildTile(net, a, x0, s0, T, low) {
       // on a slope the house stands level with its uphill side, on a stone base that shows below
       if (b - lo > 0.12) { const c = [[128, 122, 114], [146, 138, 126], [112, 106, 102]][n % 3]; let w = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(X[j] - X[i], S[j] - S[i]) || 1, nx = (S[j] - S[i]) / l, ns = -(X[j] - X[i]) / l, m = Math.max(1, Math.ceil(l / 25)); for (let k = 0; k < m; k++) { const A = [X[i] + (X[j] - X[i]) * k / m, S[i] + (S[j] - S[i]) * k / m], B = [X[i] + (X[j] - X[i]) * (k + 1) / m, S[i] + (S[j] - S[i]) * (k + 1) / m], ya = net.H(...A) - 0.4, yb = net.H(...B) - 0.4, q = flatR.count, o = 0.06; if (b - Math.min(ya, yb) < 0.5 || inStreet((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)) continue; flatR.v(A[0] + nx * o, ya, A[1] + ns * o, nx, 0, ns, w / 3, ya / 3, c); flatR.v(B[0] + nx * o, yb, B[1] + ns * o, nx, 0, ns, (w + l / m) / 3, yb / 3, c); flatR.v(B[0] + nx * o, b + 0.02, B[1] + ns * o, nx, 0, ns, (w + l / m) / 3, b / 3, c); flatR.v(A[0] + nx * o, b + 0.02, A[1] + ns * o, nx, 0, ns, w / 3, b / 3, c); flatR.quad(q, q + 1, q + 2, q + 3); w += l / m; } } } }
      const eaves = rf === 1 || rf === 2; through.clear();
-    const trim = trimAt(X[0], S[0]), fr = facade({ wall, fine, trim, shop: shopB, fronts, seg: (ax, as, bx, bs) => seg(ax, as, bx, bs, 0) }, X, S, { st, h, top, cat: shop ? cat : 0, id, base: b, low, arch, eaves, open: inStreet, street: byStreet }), w0 = wall.count, tint = fr.tint;
+    const trim = trimAt(X[0], S[0]), fr = facade({ wall, fine, trim, shop: shopB, fronts, ad, bins, seg: (ax, as, bx, bs) => seg(ax, as, bx, bs, 0) }, X, S, { neon, alley: alleys ? byAlley : null, st, h, top, cat: shop ? cat : 0, id, base: b, low, arch, eaves, open: inStreet, street: byStreet }), w0 = wall.count, tint = fr.tint;
     /** a triangle or dormer of the same wall, with its own window */
     const extra = (pts, nx, ns, bw, fm, rect, tone = tint) => { const c = wall.count, K = [fr.sp.mat, fr.seed, rect ? 0 : -1]; for (const [x, y, s, u, v] of pts) { wall.v(x, y, s, nx, 0, ns, u, v, tone, K); wall.r.push(...(rect || [0, 0, 0, 0])); wall.q.push(Math.round(bw * 16), Math.round(fm * 16), 0, 17); } return c; };
     if (arch) for (const g of through) passage(net.edges[g], X, S);
@@ -227,6 +241,7 @@ export function buildTile(net, a, x0, s0, T, low) {
       if (!low && h > 11 && n < 9 && id > 0.3) box(flatR, mx, ms, 1.4 + id * 1.6, 1.8, y + b, y + b + 2.3, id > 0.6 ? [120, 118, 114] : [84, 88, 92], tx, ts, true);
     }
     if (net.hg) dress(X, S, n, shop ? cat : 0, id, b); { if (b > 0.01) { for (let v = w0; v < wall.count; v++) wall.p[v * 3 + 1] += b; for (let v = r0; v < roof.count; v++) roof.p[v * 3 + 1] += b; } }
+    if (tower) shaft(tower, b + h, b, id, neon, rcol);
   }
   /** no tree in a carriageway, and none growing through a raised road */
   const byPump = (x, s, d) => net.gas.some((g) => Math.hypot(g[0] - x, g[1] - s) < d);
@@ -413,6 +428,9 @@ export function buildTile(net, a, x0, s0, T, low) {
     for (let d = 4; d < e.len - 4; d += st) for (const sg of [-1, 1]) { const z = hash(d + e.id, sg * 3.7); if (z > 0.72) continue; net.at(e, d + z * 1.5, o); const far = z * z * 9, w = sg * (e.w / 2 + (e.cls < 2 ? 5.2 : 1.7) + far), x = o.x + o.ts * w, s = o.s - o.tx * w; if (x < x0 || x >= x0 + T || s < s0 || s >= s0 + T) continue; net.near(x, s, near); if (near.some((k) => { const f = net.edges[k]; return f !== e && net.proj(f, x, s, pr).dist < f.w / 2 + 1.2; })) continue;
       let ok = true; for (let i = 0; i < segs.length && ok; i += 5) { const ax = segs[i] - x, as = segs[i + 1] - s; if (Math.abs(ax) > 45 || Math.abs(as) > 45) continue; const vx = segs[i + 2] - segs[i], vs = segs[i + 3] - segs[i + 1], u = Math.max(0, Math.min(1, -(ax * vx + as * vs) / (vx * vx + vs * vs || 1))); if (Math.hypot(ax + vx * u, as + vs * u) < (segs[i + 4] === 1 ? 6 : 1.2)) ok = false; } if (!ok) continue;
       if (inYard(x, s, 1.5)) continue; const q = hash(x, s), bush = far > 2.6 && q > 0.8; tufts.push(x, s, bush ? 1.5 + q * 1.4 : 0.55 + q * 0.6, bush ? 2 : q < 0.16 ? 1 : 0); } }
+  // the squares: nothing of the map's own stands on them; then each is built by the tile its middle lies in
+  if (net.hg) { const wipe = (A, w) => { let o = 0; for (let i = 0; i < A.length; i += w) if (!inSquare(A[i], A[i + 1], w === 3 ? 0 : 1)) { for (let k = 0; k < w; k++) A[o + k] = A[i + k]; o += w; } A.length = o; }; const mine = SQUARES.filter((z) => z[0] >= x0 && z[0] < x0 + T && z[1] >= s0 && z[1] < s0 + T); if (SQUARES.some((z) => z[0] > x0 - 40 && z[0] < x0 + T + 40 && z[1] > s0 - 40 && z[1] < s0 + T + 40)) { wipe(trees, 4); wipe(lamps, 3); wipe(parked, 4); wipe(tufts, 4); wipe(spots, 4); }
+    for (const z of mine) plaza({ net, low, pave, stuff, stone, box, tube, ad, trees, lamps, spots, seg, flat: flatQ, house: (X, S, o) => facade({ wall, fine, trim: trimAt(X[0], S[0]), shop: shopB, fronts, ad, seg: o.up ? () => {} : (ax, as, bx, bs) => seg(ax, as, bx, bs, 0) }, X, S, { neon: o.up ? 1 : 0, h: o.top, low, open: () => false, street: () => true, ...o }) }, z); }
   if (hills) { for (const B of [road, pave, kerb, ground, mark, path]) drape(B, true); for (const B of [water, stone, rail, fence, hedge]) drape(B, false); for (const B of [stuff, steel, sign, conc]) for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += net.H(B.p[i], -B.p[i + 2]); }
   /** lay a surface over the hills: every triangle is cut along the squares of the height grid, then lifted */
   function drape(B, shade) {
@@ -425,8 +443,8 @@ export function buildTile(net, a, x0, s0, T, low) {
       for (const p of list) for (let j = 1; j < p.length - 1; j++) out.push(p[0], p[j], p[j + 1]); }
     B.i = out; const n = P.length / 3; for (let v = 0; v < n; v++) { const x = P[v * 3], s = -P[v * 3 + 2]; P[v * 3 + 1] += net.H(x, s); if (shade && B.n[v * 3 + 1] > 100) { const dx = (net.H(x + 30, s) - net.H(x - 30, s)) / 60, ds = (net.H(x, s + 30) - net.H(x, s - 30)) / 60, m = Math.hypot(dx, 1, ds); B.n[v * 3] = -dx / m * 127 | 0; B.n[v * 3 + 1] = 127 / m | 0; B.n[v * 3 + 2] = ds / m * 127 | 0; } else for (let j = 0; j < 3; j++) B.n[v * 3 + j] |= 0; }
   }
-  const bufs = { road, pave, kerb, water, ground, conc, stone, rail, wall, shop: shopB, roof, flat: flatR, mark, stuff, steel, sign, fence, hedge, path }; for (const k in bufs) { bufs[k].c = bufs[k].c.length === bufs[k].p.length ? bufs[k].c : []; R[k] = bufs[k].out(); }
-  R.trim = [...trimC.values()].map((B) => B.out()).filter(Boolean); R.fine = [...fineC.values()].map((B) => B.out()).filter(Boolean); R.fronts = new Float32Array(fronts); R.trees = new Float32Array(trees); R.lamps = new Float32Array(lamps); R.parked = new Float32Array(parked); R.posts = new Float32Array(signs); R.props = new Float32Array(props); R.pumps = new Float32Array(pumps); R.tufts = new Float32Array(tufts); R.walks = walks; { const z = []; for (let i = 0; i < gates.length; i += 4) z.push(gates[i], gates[i + 1]); R.zebra = new Float32Array(z); } R.farm = new Float32Array(farm); R.spots = new Float32Array(spots); R.segs = new Float32Array(segs); return R;
+  const bufs = { road, pave, kerb, water, ground, conc, stone, rail, wall, shop: shopB, roof, flat: flatR, mark, stuff, steel, sign, fence, hedge, path, ad: adB }; for (const k in bufs) { bufs[k].c = bufs[k].c.length === bufs[k].p.length ? bufs[k].c : []; R[k] = bufs[k].out(); }
+  R.trim = [...trimC.values()].map((B) => B.out()).filter(Boolean); R.fine = [...fineC.values()].map((B) => B.out()).filter(Boolean); R.fronts = new Float32Array(fronts); R.trees = new Float32Array(trees); R.lamps = new Float32Array(lamps); R.parked = new Float32Array(parked); R.posts = new Float32Array(signs); R.props = new Float32Array(props); R.vents = new Float32Array(vents); R.pumps = new Float32Array(pumps); R.tufts = new Float32Array(tufts); R.walks = walks; { const z = []; for (let i = 0; i < gates.length; i += 4) z.push(gates[i], gates[i + 1]); R.zebra = new Float32Array(z); } R.farm = new Float32Array(farm); R.spots = new Float32Array(spots); R.segs = new Float32Array(segs); return R;
 }
 /** the walls are sorted into quarters, each with its own ball: only the closest have windows with depth */
 export function quarter(R, x0, s0, T, n = 2) {
