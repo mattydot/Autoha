@@ -8,7 +8,7 @@ import { SIGHTS } from './cityjobs.js';
 import { avatarSVG } from './avatar.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), km = (d) => (d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km'), pick = (l) => l[Math.random() * l.length | 0];
-const ORDER = ['bank', 'tail', 'run', 'bet', 'bag', 'blood'];
+const ORDER = ['bank', 'tail', 'run', 'ship', 'bet', 'bag', 'blood'];
 
 export class CityPhone {
   /** ui: { say(person, text, mood), toast, t, euro, ring(on), pay(n, kind), cast(id) } */
@@ -24,7 +24,7 @@ export class CityPhone {
   _who(k) { const c = CALLERS[k], h = c.host && this.ui.cast(c.host); return h ? { ...h, name: h.name || c.name, voice: { ...h.voice, vid: c.vid } } : { ...c, opts: { accent: c.col }, voice: { g: 'm', pitch: 1, rate: 1, vid: c.vid } }; }
   _say(w, mood) { const l = CALLS[this.kind]?.[w]; if (!l?.length) return; const p = this._who(this.kind); if (this.kind === 'bank' && (w === 'go' || w === 'cops')) { p.name = 'MASKE'; p.voice = { ...p.voice, vid: 'r_loud' }; } this.ui.say(p, pick(l), mood || 'neutral'); }
   ring(kind) {
-    this.kind = kind || ORDER[this.n++ % ORDER.length]; const c = CALLS[this.kind], p = this._who(this.kind), q = (s) => this.el.querySelector(s), t = this.ui.t; this.state = 'ring'; this.t = 0; this.spoke = false; q('.face').innerHTML = avatarSVG(p.look, { ...p.opts, mood: 'neutral' }); this.el.style.setProperty('--c', p.col || '#58c777'); q('.ph-in').textContent = t('INCOMING CALL'); q('.ph-who').textContent = p.name; q('h3').textContent = t(c.title); q('p').textContent = t(c.task); q('.ph-pay').textContent = this.ui.euro(c.pay); q('.ph-risk').textContent = c.risk ? `${t('RISK')} ${'●'.repeat(c.risk)}${'○'.repeat(3 - c.risk)}` : t('LEGAL'); q('.yes').textContent = t('ACCEPT'); q('.no').textContent = t('DECLINE'); this.el.classList.remove('hidden'); document.body.classList.add('ringing'); this.ui.ring(true);
+    if (!kind && !this.done && this.C.port?.near) kind = 'ship'; this.kind = kind || ORDER[this.n++ % ORDER.length]; const c = CALLS[this.kind], p = this._who(this.kind), q = (s) => this.el.querySelector(s), t = this.ui.t; this.state = 'ring'; this.t = 0; this.spoke = false; q('.face').innerHTML = avatarSVG(p.look, { ...p.opts, mood: 'neutral' }); this.el.style.setProperty('--c', p.col || '#58c777'); q('.ph-in').textContent = t('INCOMING CALL'); q('.ph-who').textContent = p.name; q('h3').textContent = t(c.title); q('p').textContent = t(c.task); q('.ph-pay').textContent = this.ui.euro(c.pay); q('.ph-risk').textContent = c.risk ? `${t('RISK')} ${'●'.repeat(c.risk)}${'○'.repeat(3 - c.risk)}` : t('LEGAL'); q('.yes').textContent = t('ACCEPT'); q('.no').textContent = t('DECLINE'); this.el.classList.remove('hidden'); document.body.classList.add('ringing'); this.ui.ring(true);
   }
   answer(yes) { if (this.state !== 'ring') return; this._hide(); this.ui.hush?.(); if (yes) { this._begin(); return; } this._say('no'); this.state = 'idle'; this.next = 60 + Math.random() * 40; }
   /** the job is over, whichever way: everything it put into the street goes */
@@ -39,6 +39,7 @@ export class CityPhone {
     if (this.kind === 'bank') { const p = J._drive(1700, 600, 1700); this.p = null; this._to(p, 'drive'); this.ui.toast('BANK JOB', `${this.ui.t('Park outside the bank')} · ${this._where(p)}`, ''); }
     else if (this.kind === 'run') { const p = J._drive(1300, 400, 1500); this._to(p, 'fetch', person(true)); this.ui.toast('ON THE RUN', this._where(p), ''); }
     else if (this.kind === 'bag' || this.kind === 'blood') { const p = J._drive(1100, 350, 1300); this._to(p, 'fetch'); this.ui.toast(CALLS[this.kind].title, this._where(p), ''); }
+    else if (this.kind === 'ship') { const n = Math.random() * 12 | 0, p = C.port.dock(n); if (!p.box.full) p.box.fill(); this.goods = p.box.goodsName(); this._to(p, 'fetch'); this.bonus = clamp(1 + (J.len - 3000) / 12000, 1, 2.5); this.ui.toast('SHIPMENT', `${this.ui.t('Container')} ${n + 1} · ${this.ui.t(this.goods)} · Terminal Altenwerder`, ''); }
     else if (this.kind === 'bet') { const l = SIGHTS.map((q) => [Math.abs(Math.hypot(q[1] - C.px, q[2] - C.ps) - 3300), q]).sort((a, b) => a[0] - b[0]), q = l[Math.random() * 3 | 0][1]; this._to(J._near(q[1], q[2], q[0]), 'race'); this.lim = J.len / 14.5 + 20; this._say('go', 'urgent'); this.ui.toast('THE BET', `${q[0]} · ${Math.round(this.lim)} s`, ''); }
     else { this.state = 'find'; this.t = 0; }
   }
@@ -99,7 +100,7 @@ export class CityPhone {
     if (this.state === 'wait') {
       if (at > 24) { this._fail('You left them behind.'); return null; } if (!this.men && this.t > 4.5) { this._crew(this.p); this.ui.alarm?.(); this.ui.toast('ALARM!', T('They are coming out!'), 'bad'); } if (this.men && !this._run(dt, veh)) { this.men = null; this._say('go', 'urgent'); this._off(); this.state = 'flee'; this.wait = 2.5; return null; } return ev('WAIT', T(this.men ? 'they are getting in' : 'keep the engine running'), clamp(this.t / 9, 0, 1), this.men ? 'warn' : '');
     }
-    if (this.state === 'fetch') { if (stop) { this.w += dt; if (this.w > 1) { this._say('go'); if (this.kind === 'run') { this._off(); this.state = 'flee'; this.wait = 9; } else { const p = J._drive(2300, 1100, 2600); this._to(p, 'carry'); this.lim = J.len / 10.5 + 30; this.wait = this.kind === 'bag' && Math.random() < 0.65 ? 12 + Math.random() * 14 : 1e9; } } } else this.w = 0; return ev(at < 25 ? 'STOP HERE' : 'PICK UP', `${km(J.nav.left)} · ${go}`); }
+    if (this.state === 'fetch') { if (stop) { this.w += dt; if (this.w > 1) { this._say('go'); if (this.kind === 'run') { this._off(); this.state = 'flee'; this.wait = 9; } else { const sh = this.kind === 'ship', p = sh ? J._drive(7000, 1300, 4300) : J._drive(2300, 1100, 2600); this._to(p, 'carry'); if (sh) this.ui.toast(this.ui.t(this.goods).toUpperCase(), `${this.ui.t('loaded')} · ${this._where(p)}`, 'good'); this.lim = J.len / (sh ? 9 : 10.5) + (sh ? 60 : 30); this.wait = this.kind === 'bag' && Math.random() < 0.65 ? 12 + Math.random() * 14 : 1e9; } } } else this.w = 0; return ev(at < 25 ? 'STOP HERE' : 'PICK UP', `${km(J.nav.left)} · ${go}`); }
     if (this.kind === 'bank' && !this.yard && at < 400 && (this.state === 'flee' || this.state === 'deliver') && this.C._tileAt(J.target.x, J.target.s)) { this.yard = true; const p = this._yard(J.target.x, J.target.s); if (p) { const st = this.state, tm = this.t, len = J.len; this._to(p, st); this._warehouse(p); this.t = tm; J.len = len; return null; } }
     if (this.state === 'flee' || (this.state === 'carry' && (this.hot || this.t > this.wait))) {
       if (!this.hot) { if (this.t > this.wait) this._hunt(K, c.risk); return ev('GO!', `${km(J.nav.left)} · ${go}`, bar, 'good'); }
@@ -108,7 +109,7 @@ export class CityPhone {
     }
     if (this.state === 'deliver' || this.state === 'carry') {
       if (K.active) return ev('LOSE THE POLICE', T('get out of sight before you go to the drop'), clamp(1 - K.heat / 20, 0, 1), 'chase'); if (stop) { this.w += dt; if (this.w > 0.9) { if (this.kind === 'blood') this.bonus = clamp(0.4 + 0.6 * this.ok / 100, 0.4, 1) * (this.t > this.lim ? 0.6 : 1.1); this._pay(); return null; } } else this.w = 0;
-      const n = this.kind === 'bank' ? 'TO THE WAREHOUSE' : this.kind === 'blood' ? 'TO THE CLINIC' : 'TO THE DROP', left = Math.ceil(this.lim - this.t); return ev(at < 25 ? 'STOP HERE' : n, `${km(J.nav.left)} · ${go}${this.kind === 'blood' ? ` · ${left > 0 ? left + ' s' : T('late')} · ${Math.round(this.ok)}%` : ''}`, bar, this.kind === 'blood' && (left < 0 || this.ok < 50) ? 'bad' : 'good');
+      const n = this.kind === 'bank' ? 'TO THE WAREHOUSE' : this.kind === 'blood' ? 'TO THE CLINIC' : this.kind === 'ship' ? 'TO THE CUSTOMER' : 'TO THE DROP', left = Math.ceil(this.lim - this.t); return ev(at < 25 ? 'STOP HERE' : n, `${km(J.nav.left)} · ${go}${this.kind === 'blood' ? ` · ${left > 0 ? left + ' s' : T('late')} · ${Math.round(this.ok)}%` : ''}`, bar, this.kind === 'blood' && (left < 0 || this.ok < 50) ? 'bad' : 'good');
     }
     if (this.state === 'race') { const left = this.lim - this.t; if (at < 24) { this.bonus = 1 + clamp(left / this.lim, 0, 0.4); this._pay(); return null; } if (left < 0) { this._fail('The time ran out.'); return null; } return ev(`${Math.ceil(left)} s`, `${km(J.nav.left)} · ${go}`, clamp(left / this.lim, 0, 1), left < 15 ? 'bad' : 'race'); }
     if (this.state === 'find') {   // somebody nearby drives off, and he must not see you

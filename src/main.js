@@ -53,6 +53,7 @@ import { Hamburg } from './hamburg.js';
 import { CityJobs, startAt, SIGHTS } from './cityjobs.js';
 import { MiniMap } from './minimap.js';
 import { CityPhone } from './cityphone.js';
+import { GOODS } from './port.js';
 import { CityMap } from './citymap.js';
 import { Ghost } from './ghost.js';
 import { StreetSprint, HighwayBattle, Drag, lineUp, repLevel, REP_LEVELS, STAKES, PINK_LEVEL, addNeon, neonLight, NEON_STYLES, NOS_STYLES, weekNo as streetWeek, weekLeft, leagueRows, racePoints, heatNow, heatAdd } from './street.js';
@@ -1312,6 +1313,7 @@ function courseRules(dt) {
   const c = course; run.time += dt; run.top = Math.max(run.top, veh.speed); run.dist += veh.speed * dt;
   const ev = c.update(dt, veh, input);
   if (gameMode === 'city') for (const e of ev) if (e.type === 'bell') audio.tramBell?.();
+  if (gameMode === 'city') for (const e of ev) if (e.type === 'cargo') cargo(e.goods);
   if (gameMode === 'track') {
     for (const e of ev) {
       if (e.type === 'light') { audio.click(); haptic(10); }
@@ -1962,6 +1964,8 @@ function hostFor() {
   return 'jo';
 }
 var phone = new CityPhone({ t, euro, toast, hush: () => { comms.q.length = 0; comms.stop(); }, cast: (id) => ({ ...personOf(id) }), say: (p, text, mood) => comms.say(p, text, mood, 2), ring: (on) => audio.phoneRing?.(on), alarm: () => audio.alarmBell?.(), door: () => audio.thud?.(), pay: (n) => { career.earn(n); run.score += n; audio.bonus(); haptic([20, 30, 60]); } });
+// a container opened in the harbour: what is in it brings a finder's fee, every new kind counts for the collection
+function cargo(g) { audio.thud?.(); if (phone.busy && phone.kind === 'ship') return; const l = settings.cargo || (settings.cargo = []), neu = !l.includes(g.id); if (neu) { l.push(g.id); save?.(); } career.earn(g.pay); run.score += g.pay; audio.bonus(); haptic([20, 30, 60]); toast(t(g.name).toUpperCase(), `+${euro(g.pay)}${neu ? ` · ${t('new product')} ${l.length}/${GOODS.length}` : ''}`, 'good'); }
 var cityMap = new CityMap({ t }); const openMap = () => { if (mode !== 'play' || course !== hamburg || !hamburg || cityMap.open || phone.ringing) return; for (const k in keys) keys[k] = false; cityMap.show(true, hamburg, jobs, veh, variant ? { busy: true, state: '', drop() {} } : phone); };
 $('h-map').addEventListener('click', openMap);
 const personOf = (id) => CAST[id] || RADIO_CAST[id];

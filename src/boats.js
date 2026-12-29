@@ -30,6 +30,8 @@ function build(kind, mat, R) {
   return h.mesh(mat);
 }
 
+/** a container ship lying at the quay */
+export function moored(boats, k) { return build(2, boats.mat, rng(300 + k * 7)); }
 export class Boats {
   constructor(city) {
     this.c = city; this.g = new THREE.Group(); city.group.add(this.g); this.l = []; this.uN = { value: 0 }; const R = rng(77);

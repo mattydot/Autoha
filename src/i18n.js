@@ -8,6 +8,23 @@ export const LANG_NAMES = { en: 'English', de: 'Deutsch', fr: 'Français', es: '
 
 // [en, de, fr, es, it, pl, tr, nl, pt]
 const D = [
+  // ---- 1.46: the container terminal ----
+  ["SHIPMENT", "SHIPMENT", "LIEFERUNG", "LIVRAISON", "ENVÍO", "SPEDIZIONE", "PRZESYŁKA", "SEVKİYAT", "ZENDING", "REMESSA"],
+  ["Drive to the container terminal, stop in front of the numbered container and bring the goods to the customer.", "Drive to the container terminal, stop in front of the numbered container and bring the goods to the customer.", "Fahr zum Containerterminal, halte vor dem Container mit der Nummer und bring die Ware zum Kunden.", "Va au terminal à conteneurs, arrête-toi devant le conteneur numéroté et livre la marchandise au client.", "Ve a la terminal de contenedores, para delante del contenedor numerado y lleva la mercancía al cliente.", "Vai al terminal container, fermati davanti al container numerato e porta la merce al cliente.", "Jedź do terminalu kontenerowego, zatrzymaj się przed kontenerem z numerem i zawieź towar klientowi.", "Konteyner terminaline git, numaralı konteynerin önünde dur ve malları müşteriye götür.", "Rijd naar de containerterminal, stop voor de genummerde container en breng de goederen naar de klant.", "Vai ao terminal de contentores, para em frente ao contentor numerado e leva a mercadoria ao cliente."],
+  ["Container", "Container", "Container", "Conteneur", "Contenedor", "Container", "Kontener", "Konteyner", "Container", "Contentor"],
+  ["loaded", "loaded", "geladen", "chargé", "cargado", "caricato", "załadowano", "yüklendi", "geladen", "carregado"],
+  ["new product", "new product", "neue Ware", "nouveau produit", "producto nuevo", "nuovo prodotto", "nowy towar", "yeni ürün", "nieuw product", "novo produto"],
+  ["TO THE CUSTOMER", "TO THE CUSTOMER", "ZUM KUNDEN", "CHEZ LE CLIENT", "AL CLIENTE", "DAL CLIENTE", "DO KLIENTA", "MÜŞTERİYE", "NAAR DE KLANT", "AO CLIENTE"],
+  ["Coffee from Brazil", "Coffee from Brazil", "Kaffee aus Brasilien", "Café du Brésil", "Café de Brasil", "Caffè dal Brasile", "Kawa z Brazylii", "Brezilya kahvesi", "Koffie uit Brazilië", "Café do Brasil"],
+  ["Bananas from Ecuador", "Bananas from Ecuador", "Bananen aus Ecuador", "Bananes d'Équateur", "Plátanos de Ecuador", "Banane dall'Ecuador", "Banany z Ekwadoru", "Ekvador muzu", "Bananen uit Ecuador", "Bananas do Equador"],
+  ["Televisions", "Televisions", "Fernseher", "Téléviseurs", "Televisores", "Televisori", "Telewizory", "Televizyonlar", "Televisies", "Televisores"],
+  ["Bicycles", "Bicycles", "Fahrräder", "Vélos", "Bicicletas", "Biciclette", "Rowery", "Bisikletler", "Fietsen", "Bicicletas"],
+  ["Teddy bears", "Teddy bears", "Teddybären", "Ours en peluche", "Osos de peluche", "Orsacchiotti", "Misie pluszowe", "Oyuncak ayılar", "Teddyberen", "Ursos de peluche"],
+  ["Wine from Portugal", "Wine from Portugal", "Wein aus Portugal", "Vin du Portugal", "Vino de Portugal", "Vino dal Portogallo", "Wino z Portugalii", "Portekiz şarabı", "Wijn uit Portugal", "Vinho de Portugal"],
+  ["Fish from Norway", "Fish from Norway", "Fisch aus Norwegen", "Poisson de Norvège", "Pescado de Noruega", "Pesce dalla Norvegia", "Ryby z Norwegii", "Norveç balığı", "Vis uit Noorwegen", "Peixe da Noruega"],
+  ["Sneakers", "Sneakers", "Turnschuhe", "Baskets", "Zapatillas", "Scarpe da ginnastica", "Buty sportowe", "Spor ayakkabılar", "Sneakers", "Ténis"],
+  ["A concert piano", "A concert piano", "Ein Konzertflügel", "Un piano de concert", "Un piano de cola", "Un pianoforte a coda", "Fortepian koncertowy", "Bir konser piyanosu", "Een concertvleugel", "Um piano de cauda"],
+  ["Gold bars", "Gold bars", "Goldbarren", "Lingots d'or", "Lingotes de oro", "Lingotti d'oro", "Sztabki złota", "Altın külçeler", "Goudstaven", "Barras de ouro"],
   // ---- 1.43: the phone, the big map and the jobs in Hamburg ----
   ["INCOMING CALL", "INCOMING CALL", "ANRUF", "APPEL ENTRANT", "LLAMADA ENTRANTE", "CHIAMATA IN ARRIVO", "POŁĄCZENIE", "GELEN ARAMA", "INKOMENDE OPROEP", "CHAMADA"],
   ["ACCEPT", "ACCEPT", "ANNEHMEN", "ACCEPTER", "ACEPTAR", "ACCETTA", "PRZYJMIJ", "KABUL ET", "AANNEMEN", "ACEITAR"],

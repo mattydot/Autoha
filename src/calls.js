@@ -6,6 +6,7 @@ export const CALLERS = {
   bag: { vid: 'r_easy', name: 'OLLI', role: 'Knows a guy', col: '#58c777', look: { skin: 0, hair: 3, hairCol: 2, eyes: 1, top: 1, topCol: 2, facial: 1 } },
   tail: { vid: 'r_sharp', name: 'FRAU BRANDT', role: 'Import & Export', col: '#b98cff', look: { skin: 1, hair: 6, hairCol: 0, eyes: 0, top: 2, topCol: 0, glasses: 2 } },
   blood: { vid: 'jo', name: 'JO', role: 'The garage', col: '#ffd60a', host: 'jo' },
+  ship: { vid: 'r_easy', name: 'HAFENMEISTER', role: 'Terminal Altenwerder', col: '#4aa8ff', look: { skin: 0, hair: 1, hairCol: 4, eyes: 0, top: 1, topCol: 4, hat: 1 } },
   bet: { vid: 'r_loud', name: 'DENNIS', role: 'Big mouth', col: '#ff5a3c', look: { skin: 1, hair: 2, hairCol: 3, eyes: 2, top: 1, topCol: 6 } },
 };
 // say: what is spoken on the phone; task: the short explanation on the card
@@ -25,6 +26,8 @@ export const CALLS = {
   blood: { title: 'BLOOD FOR THE CLINIC', task: 'Collect blood bags and bring them to the clinic, fast and without bumps.', pay: 600, risk: 0,
     say: ["Kid, do me a favour. The clinic needs blood bags and their driver has broken down. Quick and gentle, hm?"], no: ["Alright. I'll ask somebody else."],
     go: ["That's it. Go. And no potholes!"], end: ["They've got it. Proud of you, kid."] },
+  // a text message, not a call: nobody speaks
+  ship: { title: 'SHIPMENT', task: 'Drive to the container terminal, stop in front of the numbered container and bring the goods to the customer.', pay: 1500, risk: 0 },
   bet: { title: 'THE BET', task: 'Get across the city before the time runs out. The route is up to you.', pay: 500, risk: 1,
     say: ["I bet five hundred you can't cross the city in time. No excuses, man. You in?"], no: ['Ha! I knew it. Chicken!'],
     go: ['Clock is running! Go!'], end: ['No way. No way! Fine, take the money.'], fail: ['Ha! Too slow, man. You owe me.'] },
