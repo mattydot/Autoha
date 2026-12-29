@@ -468,9 +468,12 @@ def build(cid):
     own.gr = c.get('grille', [])
     for q in c.get('spots', []): own.spot(*q)
     for g in c.get('grille', []): own.grille(g, -1 if g.get('rear') else 1)
-    for g in c.get('spoiler', []): own.spoiler(g, sl)
     for b in c.get('boxes', []): own.box(b[0], b[1], b[2], b[3], b[4] if len(b) > 4 else 0)
     pl = [own.plate(c[k] if k in c else d, e) for k, d, e in (('pf', .42, 1), ('pr', .7, -1)) if c.get(k, 1)]
+    # the car's own spoiler stays a part of its own near the camera, so that a wing from the garage can replace it
+    sp = Own(sl, at, hl)
+    for g in c.get('spoiler', []): sp.spoiler(g, sl)
+    SP = {k: cat(v) for k, v in sp.out.items() if v}
     for k, v in own.out.items(): sl[k] = cat([sl.get(k)] + v)
     # lamps: front and rear; turn signals are the orange parts, or the outer corners
     lamp = sl.pop('lamp', None); ind = {'l': [], 'r': []}
@@ -529,6 +532,9 @@ def build(cid):
         return cat(o)
     out = {'hi': hi}; big = c.get('player')
     if big: tl = level(c.get('ttris', 12000), ('cab',)); tl.update({'il': ind['l'], 'ir': ind['r'], 'plate': cat(pl)}); [tl.__setitem__(f'w{nm}_{k}', decimate(v, max(60, int(1100 * tris(v) / sum(tris(x) for x in wh[nm].values()))))) for nm in 'FR' for k, v in wh[nm].items()]; out['tr'] = tl
+    for q in ('hi', 'tr'):
+        if q in out: out[q].update({'sp_' + k: v for k, v in SP.items()})
+    sl = dict(sl, **{k: cat([sl.get(k), v]) for k, v in SP.items()})
     if c.get('shell'): sl = dict(sl, paint=outer(sl['paint'], .05)); glass = sl.get('glass')
     m = level(c.get('mid', 4200), ('cab',)); gl = faceout(m.get('glass')); dark = lambda s: None if s is None else (s[0], s[1], np.tile(np.array(at.swatch((.012, .015, .018)), np.float32), (len(s[0]), 3, 1)))
     dk = (lambda q: dark(q)) if c.get('shell') else (lambda q: q)

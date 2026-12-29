@@ -10,7 +10,7 @@ import { CARS } from './specs.js';
 /* Player car specs                                                    */
 /* ------------------------------------------------------------------ */
 import { skin, sdPoly, clamp, lerp, sm, smax } from './carbody.js';
-import { MODELS, loadCarModels, assembleModel, bodyFrom, skinTriangles, modelLods, linkHeads } from './carmodel.js';
+import { MODELS, loadCarModels, assembleModel, bodyFrom, skinTriangles, skinTop, modelLods, linkHeads } from './carmodel.js';
 export { CARS };
 
 /* Generic traffic bodies */
@@ -414,7 +414,7 @@ function lineY(a, b, x) { return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0
 
 /** a car from its modelled file, with the same handles as a hand-built one */
 function modelCar(b, mats, detail, sporty) {
-  const car = assembleModel(b, { ...mats, glass: MATS.glass }, { full: detail, cabin: sporty && detail, ind: MATS.amber });
+  const car = assembleModel(b, { ...mats, glass: MATS.glass }, { full: detail, cabin: sporty && detail, ind: MATS.amber, bare: !!mats.bare });
   let pr = null; const probe = () => (pr || (pr = MODELS[b.model].probe || (MODELS[b.model].probe = skinProbe(skinTriangles(b.model)))));
   car.skin = { skinZ: (x, y, s = 1) => probe()(0, 1, 2, x, y, s), skinX: (y, z, e) => probe()(1, 2, 0, y, z, e), skinY: (x, z) => probe()(0, 2, 1, x, z, 1) };
   return car;
@@ -490,10 +490,11 @@ const RIM_MATS = [null, RIM_BLACK,
   new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.32, metalness: 0.85 }),
   new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.35, metalness: 0.3 })];
 function addWing(car, b, kind, paint) {
-  const W = b.W, z = b.L / 2;
-  if (kind === 1) { const d = box(W * 0.78, 0.045, 0.2, paint, 0, b.tailH + 0.035, z - 0.14); d.rotation.x = -0.3; car.add(d); return; }
-  const carbon = MATS.black, y = b.tailH + 0.3, blade = box(W * 0.9, 0.03, 0.3, carbon, 0, y, z - 0.28); blade.rotation.x = 0.1; car.add(blade);
-  for (const sx of [-1, 1]) { car.add(box(0.03, 0.3, 0.16, carbon, sx * W * 0.24, b.tailH + 0.15, z - 0.26)); car.add(box(0.015, 0.1, 0.34, carbon, sx * W * 0.45, y + 0.01, z - 0.28)); }
+  // hatchbacks, estates and off-roaders carry it on the back of the roof, the others on the boot lid
+  const W = b.W, onRoof = b.model && b.roofR < -b.L / 2 + 0.75, z = onRoof ? 0.12 - b.roofR : b.L / 2, y0 = (onRoof && skinTop(b.model, b.roofR + 0.1)) || b.tailH, w = onRoof ? 0.8 : 1;
+  if (kind === 1) { const d = box(W * (onRoof ? 0.6 : 0.62), 0.045, onRoof ? 0.26 : 0.2, paint, 0, y0 + (onRoof ? 0.005 : 0.035), z - (onRoof ? 0.04 : 0.22)); d.rotation.x = onRoof ? 0.06 : -0.3; car.add(d); return; }
+  const carbon = MATS.black, h = onRoof ? 0.2 : 0.3, y = y0 + h, blade = box(W * 0.9 * w, 0.03, 0.3, carbon, 0, y, z - 0.28); blade.rotation.x = 0.1; car.add(blade);
+  for (const sx of [-1, 1]) { car.add(box(0.03, h + 0.06, 0.16, carbon, sx * W * 0.24, y0 + h / 2 - 0.03, z - 0.26)); car.add(box(0.015, 0.1, 0.34, carbon, sx * W * 0.45 * w, y + 0.01, z - 0.28)); }
 }
 // a little Christmas tree strapped to the roof, with a star and baubles
 function addRoofTree(car, b) {
@@ -666,7 +667,7 @@ export function buildPlayerCar(spec, colorIndex = 0, style = {}) {
   const roof = spec.twoTone ? new THREE.MeshPhysicalMaterial({ color: spec.twoTone[colorIndex], metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 }) : paint;
   const tail = tailProto.clone();
   const plates = { maybach: 'K IM 680', m3: 'M TY 40', rs6: 'DO TS 6', w16: 'AU S 16', r6: 'H WF 600', m5b: 'M NA 750', g4: 'A VK 4', kay: 'B CR 640', xm: 'M KO 748', dakar: 'B RA 70', gt3: 'B RS 525', gtb: 'K RA 730' };
-  const mats = { paint, roof, tail, plate: plateMat(plates[spec.id] || 'A TR ' + spec.sound.cyl),
+  const mats = { bare: style.wing > 0, paint, roof, tail, plate: plateMat(plates[spec.id] || 'A TR ' + spec.sound.cyl),
     rim: style.club?.rims ? new THREE.MeshStandardMaterial({ color: style.club.col, roughness: 0.3, metalness: 0.8 }) : RIM_MATS[style.rim || 0] || (spec.blackWheels ? RIM_BLACK : MATS.rim), chrome: spec.blackout ? CHROME_BLACK : null,
     accent: spec.id === 'r6' ? new THREE.MeshStandardMaterial({ color: 0x2a6cff, emissive: 0x0a2050, roughness: 0.4 }) : null };
   if (style.club?.paint) { paint.color.setHex(style.club.col); paintFinish(paint, spec, 0); }

@@ -62,12 +62,12 @@ function outsideOnly(g, b, slot) {
   const r = g.clone(); r.setIndex(out); return r;
 }
 const ROOF = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.95 });
-export function assembleModel(b, mats, { full = false, cabin = false, ind: indMat }) {
+export function assembleModel(b, mats, { full = false, cabin = false, ind: indMat, bare = false }) {
   const m = MODELS[b.model], M = m.M, P = (full && m.lv.hi) || m.lv.tr || m.lv.hi, car = new THREE.Group(), body = new THREE.Group();
   mats.paint.map = m.map; mats.tail.map = mats.tail.emissiveMap = m.map; mats.tail.color.setHex(0xffffff); mats.tail.emissive.setHex(0xff5040); mats.tail.roughness = 0.25;
   if (!m.head) m.head = headMat(m); if (full) { if (m.headP) { HEADS.delete(m.headP); m.headP.dispose(); } m.headP = headMat(m); }
   const head = full ? m.headP : m.head, black = !!mats.chrome, chrome = black ? mats.chrome : m.chrome;
-  const of = { paint: mats.paint, rest: m.rest, chrome, glass: mats.glass, lh: head, lt: mats.tail, plate: mats.plate };
+  const of = { paint: mats.paint, rest: m.rest, chrome, glass: mats.glass, lh: head, lt: mats.tail, plate: mats.plate, ...(bare ? {} : { sp_paint: mats.paint, sp_rest: m.rest }) };
   for (const k in of) if (P[k]) { const q = new THREE.Mesh(P[k], of[k]); body.add(q); }
   car.add(body);
   const ind = { l: [], r: [] }, ih = new THREE.Group(); for (const [k, a] of [['l', P.il], ['r', P.ir]]) if (a) { const q = new THREE.Mesh(a, indMat); q.visible = false; ind[k].push(q); ih.add(q); } car.add(ih);
@@ -92,6 +92,8 @@ export function skinTriangles(id) {
   for (const k of ['paint', 'glass']) { const g = P[k]; if (!g) continue; const p = g.attributes.position.array, ix = g.index.array; for (let i = 0; i < ix.length; i++) { const j = ix[i] * 3; out.push(-p[j + 2], p[j + 1], p[j]); } }
   return (m.flat = Float32Array.from(out));
 }
+/** height of the skin over the middle of the car at x (metres ahead of the centre) */
+export function skinTop(id, x) { const P = skinTriangles(id); let y = 0; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i] - x) < 0.07 && Math.abs(P[i + 2]) < 0.6 && P[i + 1] > y) y = P[i + 1]; return y; }
 /** the stand-ins for the distance, in the form cars.js uses */
 export function modelLods(id) {
   const { mid, lo, lo2 } = MODELS[id].lv;
