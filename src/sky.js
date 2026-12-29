@@ -138,7 +138,7 @@ export class Sky {
     if (this.weatherMode === 'dynamic') {
       this.nextChange -= dt;
       if (this.nextChange <= 0) { const o = NEXT[this.weather], dawn = this.time > 4 && this.time < 9.5;
-        this.weather = dawn && this.weather !== 'mist' && Math.random() < 0.35 ? 'mist' : o[(Math.random() * o.length) | 0]; this.nextChange = 40 + Math.random() * 45; }
+        const was = this.weather; this.weather = dawn && this.weather !== 'mist' && Math.random() < 0.35 ? 'mist' : o[(Math.random() * o.length) | 0]; if (this.noSnow && this.weather === 'snow') this.weather = was === 'overcast' ? 'rain' : 'overcast'; this.nextChange = (40 + Math.random() * 45) * (this.noSnow ? 1.7 : 1); }
     }
     const tgt = WEATHERS[this.weather], k = 1 - Math.exp(-dt / 6);
     for (const key of ['cloud', 'rain', 'snow', 'storm']) this.cur[key] += (tgt[key] - this.cur[key]) * k;

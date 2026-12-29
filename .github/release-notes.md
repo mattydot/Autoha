@@ -1,5 +1,20 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.43.0: the phone rings, the map opens, the police mean it**
+
+- **Phone jobs**: your phone rings in Hamburg. A card says what the job is, what it pays and how risky it is, with ACCEPT and DECLINE. Six jobs: a bank robbery, a man on the run, a bag with no questions, following a car, blood for the clinic and a bet across the city.
+- **The bank job**: park outside the bank, three masked men with guns and duffel bags come out and get in. Lose the police, then drive to the warehouse outside the city.
+- **Big map**: tap the mini map (or press G). Drag and zoom, tap any place and follow the green line. One button finds the nearest way onto the Autobahn, another the nearest petrol station, another asks for work.
+- **Police**: faster, better at cutting you off, with more cars, road blocks and later a helicopter. They no longer give up quickly.
+- **Fast drivers**: other fast cars race through the traffic, sometimes with the police behind them.
+- **The Autobahn**: real ramps you can find, solid road and walls, blue and yellow direction signs on the way, street names at the corners.
+- **Bridges** rebuilt with steel arches, girders, shaped piers and proper railings.
+- **Water**: dark and deep, with real waves. Ferries, barges, tour boats and container ships move on it.
+- **Day, night and weather** change while you drive in Hamburg. No more snow lying on the city in winter. You can switch this off in the settings.
+- **Smaller city**: about a third less area, with countryside and villages at the edge.
+- **People** stay on the pavements and cross at crossings. **Trees** in the street stand in beds of earth.
+- **Smoother**: the map loads in small pieces, the camera stays with the car and the picture quality no longer jumps up and down.
+
 **New in 1.42.0: a second, bigger step for the look of Hamburg**
 
 - **No more grass down the middle of city streets**: main roads such as Amsinckstraße were treated like country roads, with grass strips and no pavement. They now have proper pavements, and the narrow strips between carriageways and along house fronts are paved.

@@ -11,11 +11,11 @@ import numpy as np, shapely, pyarrow.parquet as pq, mapbox_earcut as earcut
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ring, extras
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ring, extras, boats
 
 SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/hamburg')
 LON0, LAT0 = 9.9920, 53.5503; KX, KY = math.cos(math.radians(LAT0)) * 111320, 111195
-X0, X1, S0, S1 = -6000, 17000, -14500, 5500; T = 500; NX, NS = (X1 - X0) // T, (S1 - S0) // T
+X0, X1, S0, S1 = -6000, 11000, -12500, 5500; T = 500; NX, NS = (X1 - X0) // T, (S1 - S0) // T
 AREA = box(X0, S0, X1, S1)
 P = lambda lon, lat: ((lon - LON0) * KX, (lat - LAT0) * KY)
 def geoms(col): return shapely.transform(shapely.from_wkb(np.array(col, dtype=object)), lambda c: np.column_stack([(c[:, 0] - LON0) * KX, (c[:, 1] - LAT0) * KY]))
@@ -611,7 +611,7 @@ def main():
     if os.environ.get('DRY'): return
     with mp.get_context('fork').Pool(4) as pool: res = pool.map(tile, [(i, j) for j in range(NS) for i in range(NX)], chunksize=8)
     places = [[(r['names'] or {}).get('primary'), round(g.x), round(g.y)] for g, r in load('division', ['names', 'subtype']) if g.geom_type == 'Point' and r['subtype'] in ('neighborhood', 'macrohood', 'locality', 'borough', 'microhood')]
-    head = dict(gas=G['gas'], rounds=rds, trams=lines_, x0=X0, s0=S0, tile=T, nx=NX, ns=NS, nodes=len(nodes), edges=len(edges), points=len(F), names=names, marks=marks3d, cranes=cranes(G['water']), places=places, hg=[X0, S0, GRID, H50.shape[1], H50.shape[0]], power=power, towers=towers, towns=towns(nodes, edges, places), signals=sorted(sig), glob=len(glob), tiles=[[n, len(z)] for _, n, z, _ in res], attribution='© OpenStreetMap contributors, Overture Maps Foundation')
+    head = dict(boats=boats.runs(G['water'], geo, edges, AREA), gas=G['gas'], rounds=rds, trams=lines_, x0=X0, s0=S0, tile=T, nx=NX, ns=NS, nodes=len(nodes), edges=len(edges), points=len(F), names=names, marks=marks3d, cranes=cranes(G['water']), places=places, hg=[X0, S0, GRID, H50.shape[1], H50.shape[0]], power=power, towers=towers, towns=towns(nodes, edges, places), signals=sorted(sig), glob=len(glob), tiles=[[n, len(z)] for _, n, z, _ in res], attribution='© OpenStreetMap contributors, Overture Maps Foundation')
     os.makedirs(OUT, exist_ok=True); hj = zlib.compress(json.dumps(head, ensure_ascii=False, separators=(',', ':')).encode(), 9)
     with open(f'{OUT}/world.bin', 'wb') as f: f.write(b'HHW1' + struct.pack('<I', len(hj)) + hj + glob); [f.write(z) for _, _, z, _ in res]
     json.dump(marks, open(f'{SRC}/marks.json', 'w'), ensure_ascii=False, indent=0)

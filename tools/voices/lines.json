@@ -2976,6 +2976,198 @@
   "kind": "rival"
  },
  {
+  "vid": "r_quiet",
+  "raw": "Listen. Bank job. Park right outside the door and keep the engine running. Three men get in. You drive. Interested?",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Your choice. Forget this number.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Right place. Stay in the car. One minute.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Go, go, go! Drive! Drive!",
+  "mood": "urgent",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Police! Shake them off, man!",
+  "mood": "angry",
+  "kind": "call"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "They're gone. Now the warehouse. Nice and slow.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_quiet",
+  "raw": "Good driving. Your share is on the seat.",
+  "mood": "smile",
+  "kind": "call"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Okay, okay, please don't hang up. The police are looking for me and I can't go home. Can you get me out of the city?",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Oh no. Okay. Okay. I will find somebody else.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Thank you, thank you! Just drive, okay?",
+  "mood": "urgent",
+  "kind": "call"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "That's them! That's them, go!",
+  "mood": "angry",
+  "kind": "call"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "Are they gone? I think they are gone.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_nervy",
+  "raw": "You saved my life. Here, take it. All of it.",
+  "mood": "smile",
+  "kind": "call"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Hey mate. There's a bag waiting for you. Pick it up, bring it where I tell you, and don't let a patrol car follow you. Easy money, eh?",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Fair play, mate. Maybe next time.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "That's the one. Don't look inside.",
+  "mood": "urgent",
+  "kind": "call"
+ },
+ {
+  "vid": "r_easy",
+  "raw": "Lovely. Not a scratch. Same time tomorrow, eh?",
+  "mood": "smile",
+  "kind": "call"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "My business partner is stealing from me. He is leaving now. Follow his car, not too close, and find out where he goes.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "Then I will find somebody with more courage.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "So that is where he hides it. Good work.",
+  "mood": "smile",
+  "kind": "call"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "You're too close. He will see you.",
+  "mood": "angry",
+  "kind": "call"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "You're losing him!",
+  "mood": "angry",
+  "kind": "call"
+ },
+ {
+  "vid": "r_sharp",
+  "raw": "He is gone. That was a waste of my time.",
+  "mood": "angry",
+  "kind": "call"
+ },
+ {
+  "vid": "jo",
+  "raw": "Kid, do me a favour. The clinic needs blood bags and their driver has broken down. Quick and gentle, hm?",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "jo",
+  "raw": "Alright. I'll ask somebody else.",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "jo",
+  "raw": "That's it. Go. And no potholes!",
+  "mood": "urgent",
+  "kind": "call"
+ },
+ {
+  "vid": "jo",
+  "raw": "They've got it. Proud of you, kid.",
+  "mood": "smile",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "I bet five hundred you can't cross the city in time. No excuses, man. You in?",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Ha! I knew it. Chicken!",
+  "mood": "neutral",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Clock is running! Go!",
+  "mood": "urgent",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "No way. No way! Fine, take the money.",
+  "mood": "smile",
+  "kind": "call"
+ },
+ {
+  "vid": "r_loud",
+  "raw": "Ha! Too slow, man. You owe me.",
+  "mood": "angry",
+  "kind": "call"
+ },
+ {
   "vid": "dj_kaz",
   "raw": "PULS, ninety-eight point six. Keep it locked, yeah.",
   "mood": "smile",

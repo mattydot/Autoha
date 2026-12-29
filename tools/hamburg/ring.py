@@ -7,8 +7,8 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
 
 HALF = 10.0          # from the middle of the ring to the middle of one carriageway
-C0, AX, BX = (5500, -4500), 11000, 9550
-CENTRE = (500, 600, 4900, 3500)   # the city, an oval: the ring goes round it
+C0, AX, BX = (2500, -3500), 8000, 8550
+CENTRE = (500, 500, 4300, 3100)   # the city, an oval: the ring goes round it
 
 def line(houses, roads, rcls, water, rails):
     "closed centre line: the cheapest way round, in stretched polar coordinates"

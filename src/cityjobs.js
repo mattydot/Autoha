@@ -9,20 +9,20 @@ import { DEPOT } from './hamburg-build.js';
 const wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 export const BASES = { taxi: [1420, -330, 'TAXI-ZENTRALE', 'Hammerbrook'], courier: [5830, -1700, 'KURIER-DEPOT', 'Billbrook'], truck: [DEPOT.x, DEPOT.s, '', 'Wilhelmsburg'], police: [-2010, -130, 'POLIZEI', 'Wache St. Pauli'], '': [-1390, -455, '', 'Landungsbrücken'] };
 /** other places to begin a free drive: the same world, another corner of it */
-export const PLACES = { a7: [-4600, -10900], hills: [-4706, -11181], dyke: [7215, -12103], port: [-4149, -2694], ring: [12000, 1500, 1] };
+export const PLACES = { a7: [-4600, -10900], hills: [-4706, -11181], dyke: [7215, -12103], port: [-4149, -2694], ring: [10400, -3000, 1] };
 export const startAt = (variant, sub) => (!variant && PLACES[sub]) || BASES[BASES[variant] ? variant : ''];
 // sights: places in the city a passenger would name (game map metres, from the real coordinates)
 export const SIGHTS = [['Rathaus', 95, 75], ['St. Michaelis', -800, -270], ['Elbphilharmonie', -430, -960], ['Landungsbrücken', -1450, -480], ['Hauptbahnhof', 1090, 330], ['Chilehaus', 640, -170], ['Speicherstadt', 80, -620], ['St. Nikolai', -40, -350], ['Reeperbahn', -2050, -80], ['Fernsehturm', -980, 1400], ['Schanzenviertel', -1990, 1400], ['Altonaer Rathaus', -3700, -500], ['Fischmarkt', -2500, -620], ['Planetarium', 1080, 5080], ['Köhlbrandbrücke', -3000, -3150], ['Museum der Arbeit', 3560, 3900], ['Wandsbek Markt', 5150, 2450], ['Alsterdorf', 800, 5000]];
-const OUT = [['Bergedorf', 15522, -7172], ['Curslack', 15680, -11257], ['Neuengamme', 15482, -12498], ['Ochsenwerder', 9300, -10000], ['Moorfleet', 7600, -4300], ['Harburg', -900, -10200], ['Wilhelmsburg', 700, -5900]];
+const OUT = [['Ochsenwerder', 5891, -8350], ['Allermöhe', 8796, -7417], ['Fünfhausen', 9010, -11647], ['Moorfleet', 6005, -4570], ['Moorburg', -3606, -6950], ['Harburg', -900, -10200], ['Wilhelmsburg', 700, -5900]];
 const LOADS = ['Autoteile', 'Bier', 'Möbel', 'Elektronik', 'Holz', 'Lebensmittel', 'Maschinen', 'Getränke', 'Stahl', 'Kaffee', 'Bananen', 'Teppiche'];
 const PARCELS = ['a wedding cake', 'spare parts', 'fresh fish', 'a cello', 'blood samples', 'flowers', 'a chandelier', 'film reels', 'old wine', 'a parrot (alive)'];
 
 /** the way to a place: follows the car along it, plans again when it leaves it */
 export class Nav {
   constructor(city) { this.c = city; this.route = null; this.t = 0; this.left = 0; this.turn = null; this.mesh = null; }
-  to(x, s) { this.x = x; this.s = s; this.route = null; this.t = 0; this.plan(); }
+  to(x, s, goal) { this.x = x; this.s = s; this.goal = goal; this.route = null; this.t = 0; this.plan(); }
   stop() { this.route = null; this.x = undefined; if (this.mesh) this.mesh.visible = false; }
-  plan() { this.route = this.c.route(this.x, this.s); this.i = 0; this.t = 1.5; this._turns(); this._measure(); }
+  plan() { this.route = this.c.route(this.x, this.s, undefined, this.goal); this.i = 0; this.t = 1.5; this._turns(); this._measure(); }
   /** every corner of the route, judged over 30 m, so that one made of several small kinks counts too */
   _turns() {
     const R = this.route, N = this.c.net; this.corners = []; if (!R) return; const at = [0]; for (const { e } of R) at.push(at[at.length - 1] + e.len);
@@ -42,7 +42,7 @@ export class Nav {
     if (k >= 0) { this.i = k; this.lost = 0; } else { this.lost = (this.lost || 0) + 0.2; if (this.lost > 0.8 && this.t <= 0) { this.lost = 0; this.plan(); } } this._measure(); this._line();
   }
   _line() {   // a blue band on the road for the next 350 m
-    if (!this.mesh) { const g = new THREE.BufferGeometry(); this.pos = new Float32Array(160 * 2 * 3); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); const ix = []; for (let i = 0; i < 159; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix); this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x2f8cff, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; }
+    if (!this.mesh) { const g = new THREE.BufferGeometry(); this.pos = new Float32Array(160 * 2 * 3); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); const ix = []; for (let i = 0; i < 159; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix); this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x2fdc78, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; }
     if (this.mesh.parent !== this.c.group) this.c.group.add(this.mesh); const N = this.c.net, R = this.route, L = this.c.loc, P = []; if (!R) { this.mesh.visible = false; return; } let sum = 0;
     for (let k = this.i; k < R.length && sum < 350; k++) { const { e, dir } = R[k], a = k === this.i && L.e === e ? (dir > 0 ? L.d : e.len - L.d) + 6 : 0, b = k === R.length - 1 ? (dir > 0 ? R.end.d : e.len - R.end.d) : e.len; const lat = this.c._lane(e, dir, Math.max(0, e.lanes - 1)); for (let d = a; d < b && sum < 350; d += 4) { const o = N.at(e, dir > 0 ? d : e.len - d); if ((k > this.i && d < 3) || (k < R.length - 1 && b - d < 3 && b > 8)) { sum += 4; continue; } { const x = o.x + o.ts * dir * lat, s = o.s - o.tx * dir * lat; P.push([x, s, o.h + N.H(x, s)]); } sum += 4; } }
     const n = Math.min(160, P.length); this.mesh.visible = n > 1; if (n < 2) return; for (let i = 0; i < n; i++) { const p = P[i], q = P[Math.min(n - 1, i + 1)], r = P[Math.max(0, i - 1)], dx = q[0] - r[0], ds = q[1] - r[1], m = Math.hypot(dx, ds) || 1, w = 0.42; this.pos.set([p[0] - ds / m * w, p[2] + 0.05, -(p[1] + dx / m * w), p[0] + ds / m * w, p[2] + 0.05, -(p[1] - dx / m * w)], i * 6); } this.mesh.geometry.setDrawRange(0, (n - 1) * 6); this.mesh.geometry.attributes.position.needsUpdate = true;
@@ -66,7 +66,7 @@ export class CityJobs {
   }
   /** the same, but judged by the real way there: the best of a few tries, nearest to `want` metres of driving, and no U-turn at the start */
   _drive(want, lo, hi, town = true) { const C = this.C; let best = null; for (let k = 0; k < 5; k++) { const p = this._spot(C.px, C.ps, lo, hi, town); if (!p) continue; const r = C.route(p.x, p.s), d = C.span(r) + (r && r[0].dir !== C.loc.dir ? 1500 : 0), off = Math.abs(d - want); if (!best || off < best.off) best = { off, p }; if (off < want * 0.35) break; } return best.p; }
-  _kerb(e, o) { const sd = e.one || Math.random() < 0.5 ? 1 : -1, lat = sd * (e.w / 2 + 0.9); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, h: o.h, name: e.name, psi: Math.atan2(o.tx, o.ts) }; }
+  _kerb(e, o) { const sd = e.one || Math.random() < 0.5 ? 1 : -1, lat = sd * (e.w / 2 + 0.9); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, h: o.h, name: e.name, psi: Math.atan2(o.tx, o.ts), sd }; }
   _near(x, s, name) { const p = this.C.place(x, s), e = this.C.net.edges[p.i], lat = e.w / 2 + 0.9 - (p.lat ?? 0); return { x: p.x + Math.cos(p.psi) * lat, s: p.s - Math.sin(p.psi) * lat, h: p.h, name, psi: p.psi }; }
   _put(obj, p) { obj.position.set(p.x, p.h + this.C.net.H(p.x, p.s) + (p.h > 0.05 ? 0 : 0.12), -p.s); obj.rotation.y = -p.psi - Math.PI / 2; this.C.group.add(obj); this.objs.push(obj); this.target = p; this.nav.to(p.x, p.s); this.len = Math.max(200, this.nav.left); }
   _quarter(p) { let b = 1e9, n = ''; for (const [nm, x, s] of this.C.head.places) { const d = Math.hypot(x - p.x, s - p.s); if (d < b) { b = d; n = nm; } } return n; }
@@ -85,7 +85,8 @@ export class CityJobs {
   _nextStop() { this._clear(); this.load = this.stops.shift(); if (!this.load) { this.state = 'done'; this.nav.stop(); return; } this._put(beamOnly(), this.load.p); this.allowed = this.len / 9.5 + 30; this.t = 0; this.state = 'carry'; this.msgs.push({ title: `PARCEL ${3 - this.stops.length}/3`, sub: `${this.load.what} · ${this.load.p.name || this._quarter(this.load.p)}`, kind: '' }); }
   update(dt, veh) {
     const C = this.C; if (!C || this.state === 'off') return null; this.nav.update(dt); const kmh = veh.speed * 3.6; for (const o of this.objs) { const a = o.userData.arm; if (a) a.rotation.z = Math.PI * 0.75 + Math.sin(performance.now() / 180) * 0.35; }
-    if (!this.kind) {   // free driving: finding the sights
+    if (!this.kind) {   // free driving: finding the sights, and the place set on the big map
+      if (this.target?.user && (Math.hypot(this.target.x - veh.x, this.target.s - veh.s) < 28 || (this.nav.goal && C.loc.e?.ring && !C.loc.e.link))) { this.msgs.push({ title: 'YOU HAVE ARRIVED', sub: this.target.label, kind: 'good' }); this.target = null; this.nav.stop(); }
       if ((this.t -= dt) <= 0) { this.t = 0.5; for (const [n, x, s] of SIGHTS) if (!this.found.includes(n) && Math.hypot(x - veh.x, s - veh.s) < 130) { this.found.push(n); this.msgs.push({ title: n.toUpperCase(), sub: `sight ${this.found.length}/${SIGHTS.length} found · +500`, kind: 'good', pts: 500, found: this.found }); } } return null;
     }
     const km0 = (d) => (d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km'), at = this.target ? Math.hypot(this.target.x - veh.x, this.target.s - veh.s) : 1e9, stop = at < (this.kind === 'truck' ? 15 : 11) && kmh < 5; if (this.kind === 'truck') return this._haul(dt, stop, at, km0); if (this.kind === 'police') return this._patrol(dt, veh, km0); const go = this.nav.text(), km = (d) => (d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km');

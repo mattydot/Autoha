@@ -1,7 +1,7 @@
 // Offline support: everything the game needs is cached on first load, then
 // served from the cache while a fresh copy is fetched in the background
 // (so an update shows up on the next launch). Bump VERSION to force a refresh.
-const VERSION = 'autobahn-rush-67';
+const VERSION = 'autobahn-rush-68';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   "css/style.css",
@@ -22,11 +22,18 @@ const FILES = [
   "icons/icon-512.png",
   "icons/maskable-512.png",
   "assets/hamburg/world.bin",
+  "assets/hamburg/water.bin",
   "src/hamburg.js",
   "src/tram.js",
   "src/farm.js",
   "src/citycops.js",
   "src/hamburg-build.js",
+  "src/hamburg-bridge.js",
+  "src/boats.js",
+  "src/calls.js",
+  "src/cityphone.js",
+  "src/citymap.js",
+  "src/citysigns.js",
   "src/hamburg-facade.js",
   "src/hamburg-near.js",
   "src/citytrees.js",

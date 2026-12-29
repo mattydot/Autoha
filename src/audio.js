@@ -169,6 +169,10 @@ export class GameAudio {
   /** the double clang of a tram bell */
   tramBell() { for (const d of [0, 0.24]) setTimeout(() => { this._tone(1180, 0.32, 'sine', 0.05); this._tone(1770, 0.2, 'sine', 0.022); }, d * 1000); }
   click() { this._tone(520, 0.045, 'sine', 0.1); }   // soft and low: a high triangle blip was shrill on phones
+  /** the phone on the dashboard: a soft two-note ring until somebody picks up */
+  phoneRing(on) { clearInterval(this._ph); this._ph = 0; if (!on) return; const r = () => { for (const [d, f] of [[0, 784], [0.13, 988], [0.42, 784], [0.55, 988]]) setTimeout(() => this._ph && this._tone(f, 0.11, 'sine', 0.07), d * 1000); }; this._ph = setInterval(r, 1700); r(); }
+  alarmBell() { for (let i = 0; i < 26; i++) setTimeout(() => this._tone(i % 2 ? 1320 : 1240, 0.1, 'triangle', 0.035), i * 130); }
+  thud() { this._tone(92, 0.12, 'sine', 0.22); }
   bonus() { this._tone(494, 0.1, 'sine', 0.16); setTimeout(() => this._tone(659, 0.16, 'sine', 0.16), 70); }
   tuning() { this._burst({ dur: 0.18, type: 'bandpass', f0: 3000, f1: 800, q: 4, gain: 0.12 }); }
   horn(on) {

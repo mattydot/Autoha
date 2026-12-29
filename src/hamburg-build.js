@@ -2,6 +2,7 @@
 // arrays of vertices. No three.js in here, so it runs in a worker (hamburg-worker.js) and the game never stops
 // to build a street. Coordinates: x east, s north in metres; drawn at (x, height, -s).
 import { facade, opening, hash, FRONT } from './hamburg-facade.js';
+import { bridges } from './hamburg-bridge.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export async function inflate(bytes) {
   const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')); return new Uint8Array(await new Response(st).arrayBuffer());
@@ -27,12 +28,18 @@ export class Net {
       this.edges.push(e); this.adj[A].push(k); this.adj[B].push(k);
       for (let i = 1; i < n; i++) { const m = Math.ceil((D[i] - D[i - 1]) / 25); let last = null; for (let t = 0; t <= m; t++) { const key = this._key(X[i - 1] + (X[i] - X[i - 1]) * t / m, S[i - 1] + (S[i] - S[i - 1]) * t / m); if (key === last) continue; last = key; let l = this.cell.get(key); if (!l) this.cell.set(key, (l = [])); if (l[l.length - 1] !== k) l.push(k); } }
     }
+    this._merge();
+    // junctions up on a bridge: the deck is widened there, so that cars can take the corner; node -> radius
+    this.knee = new Map(); for (let n = 0; n < nN; n++) { const l = this.adj[n].map((k) => this.edges[k]); if (l.length < 3 || this.NH[n] < 0.6 || l.some((e) => e.ring || !e.up)) continue; this.knee.set(n, Math.max(...l.map((e) => e.w)) / 2 + 4.5); }
   }
   /** height of the ground: a grid every 50 m, each square two flat triangles, so every surface laid on it fits the next */
   H(x, s) {
     const g = this.hg; if (!g) return 0; const u = clamp((x - g[0]) / g[2], 0, g[3] - 1.001), v = clamp((s - g[1]) / g[2], 0, g[4] - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = this.hz, k = j * g[3] + i, A = h[k], C = h[k + g[3] + 1];
     return a > b ? A + (h[k + 1] - A) * a + (C - h[k + 1]) * b : A + (h[k + g[3]] - A) * b + (C - h[k + g[3]]) * a;
   }
+  /** metres of water between a place and the nearest bank, 0 on land (assets/hamburg/water.bin, one byte per 10 m) */
+  setWater(w, x0, s0, nx) { this.wd = w; this.wq = [x0, s0, nx, w.length / nx]; }
+  wet(x, s) { const q = this.wq; if (!q) return 0; const i = Math.floor((x - q[0]) / 10), j = Math.floor((s - q[1]) / 10); return i < 0 || j < 0 || i >= q[2] || j >= q[3] ? 0 : this.wd[j * q[2] + i]; }
   _key(x, s) { return (Math.floor(x / 50) + 1000) * 4096 + Math.floor(s / 50) + 1000; }
   /** edges within reach of a place (about 25 to 75 m) */
   near(x, s, out = []) { out.length = 0; const c = Math.floor(x / 50) + 1000, d = Math.floor(s / 50) + 1000; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = this.cell.get((c + i) * 4096 + d + j); if (l) for (const k of l) if (!out.includes(k)) out.push(k); } return out; }
@@ -43,6 +50,16 @@ export class Net {
     o.dist = Math.sqrt(best); o.e = e; return o;
   }
   /** place at distance d along an edge */
+  /** is this place on the widened deck at one of the ends of e */
+  disc(e, x, s, m = 0) { for (const n of [e.a, e.b]) { const R = this.knee.get(n); if (R && Math.hypot(this.NX[n] - x, this.NS[n] - s) < R + m) return true; } return false; }
+  /** ramps of the Ring: level with the motorway wherever the two lie side by side, and the whole climb before that */
+  _merge() {
+    const P = {}; for (const e of this.edges) { if (!e.link || e.ring) continue; for (const end of [0, 1]) {
+      const rg = this.adj[end ? e.b : e.a].map((k) => this.edges[k]).filter((r) => r.ring); if (!rg.length) continue; const I = (i) => (end ? e.n - 1 - i : i), old = Float32Array.from(e.Y); let m = 0;
+      for (let i = 0; i < e.n - 3; i++) { const j = I(i); let h = null, w = 1e9; for (const r of rg) { this.proj(r, e.X[j], e.S[j], P); if (P.dist < w) { w = P.dist; h = P.dist < r.w / 2 + e.w / 2 + 1.2 ? P.h : null; } } if (h === null) break; e.Y[j] = h; m = i; }
+      let k = m + 1; { const j = I(m), t = I(k); e.Y[t] += (e.Y[j] - e.Y[t]) * 0.75; } const y0 = old[I(e.n - 1)], y1 = e.Y[I(k)], o1 = old[I(k)], z = Math.abs(o1 - y0) > 1 ? (y1 - y0) / (o1 - y0) : 0; for (let i = k + 1; i < e.n - 1; i++) { const j = I(i); if (z) e.Y[j] = y0 + (old[j] - y0) * z; else { const u = Math.abs(e.D[j] - e.D[I(e.n - 1)]) / Math.abs(e.D[I(k)] - e.D[I(e.n - 1)]); e.Y[j] = y0 + (y1 - y0) * u; } }
+    } }
+  }
   at(e, d, o = {}) { d = clamp(d, 0, e.len); let i = 0, j = e.n - 1; while (j - i > 1) { const m = i + j >> 1; if (e.D[m] <= d) i = m; else j = m; } const L = e.D[i + 1] - e.D[i] || 1e-6, t = (d - e.D[i]) / L; o.x = e.X[i] + (e.X[i + 1] - e.X[i]) * t; o.s = e.S[i] + (e.S[i + 1] - e.S[i]) * t; o.h = e.Y[i] + (e.Y[i + 1] - e.Y[i]) * t; o.tx = (e.X[i + 1] - e.X[i]) / L; o.ts = (e.S[i + 1] - e.S[i]) / L; o.i = i; return o; }
   /** is there a roundabout at this node */
   isRound(n) { for (const k of this.adj[n]) if (this.edges[k].rb) return true; return false; }
@@ -129,7 +146,7 @@ export function buildTile(net, a, x0, s0, T, low) {
   for (let k = 0; k < nc; k++) { const c = a[q++], m = verts(); if (c === 11 || c === 6) { flat(pave, m, 0.09, 1 / 1.9, (x, s) => { const t = hash(Math.floor(x / 37), Math.floor(s / 37)) * 14; return [140 + t, 132 + t, 120 + t]; }); continue; } if (c === 10) { flat(road, m, 0.005, 1 / 7); continue; } flat(ground, m, 0, 1 / 4, c === 3 ? (x, s) => { const f = FIELD[hash(Math.floor((x * 0.8 + s * 0.6) / 90), Math.floor((s * 0.8 - x * 0.6) / 170)) * 5 | 0]; return f; } : GC[c]);
     if (c === 2) for (let i = 0; i < m.I.length; i += 3) { const A = m.I[i], B = m.I[i + 1], C = m.I[i + 2], ar = Math.abs((m.X[B] - m.X[A]) * (m.S[C] - m.S[A]) - (m.X[C] - m.X[A]) * (m.S[B] - m.S[A])) / 2, n = ar / (low ? 130 : 75) + hash(A, i) | 0; for (let t = 0; t < n; t++) { let u = hash(i * 7 + t, A), v = hash(B + t, i * 3 + 1); if (u + v > 1) { u = 1 - u; v = 1 - v; } woods.push(m.X[A] + (m.X[B] - m.X[A]) * u + (m.X[C] - m.X[A]) * v, m.S[A] + (m.S[B] - m.S[A]) * u + (m.S[C] - m.S[A]) * v); } } }
   /* quay walls and railings */
-  const stone = new Buf(), rail = new Buf(); const nl = a[q++];
+  const stone = new Buf(), rail = new Buf(), conc = new Buf(); const nl = a[q++];
   for (let k = 0; k < nl; k++) { const kind = a[q++], n = a[q++]; let x = 0, s = 0, px, ps, run = 0; for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; const X = cx(x), S = cs(s);
     if (i && net.blocks((X + px) / 2, (S + ps) / 2)) { px = X; ps = S; continue; }
     if (i) { const l = Math.hypot(X - px, S - ps) || 1, nx = (S - ps) / l, ns = -(X - px) / l, yb = kind ? -1.1 : -2.9, c = kind ? [150, 148, 142] : [146, 118, 100];
@@ -204,12 +221,14 @@ export function buildTile(net, a, x0, s0, T, low) {
   /** no tree in a carriageway, and none growing through a raised road */
   const byPump = (x, s, d) => net.gas.some((g) => Math.hypot(g[0] - x, g[1] - s) < d);
   const treeAt = (x, s, k, kind) => { if (byPump(x, s, 19)) return; net.near(x, s, near); for (const g of near) { const e = net.edges[g], d = net.proj(e, x, s, pr).dist - e.w / 2; if (d < (pr.h > 0.6 ? 4.5 * k : e.cls < 2 ? 2.6 * k : 0.8)) return; } trees.push(x, s, k, kind); };
+  /** a tree in a street stands in a bed of earth with a stone edge, in line with the street */
+  const bed = (x, s) => { net.near(x, s, near); let b = 26, tx = 0, ts = 1, w = 0; for (const g of near) { const e = net.edges[g]; net.proj(e, x, s, pr); const d = pr.dist - e.w / 2; if (d < b && pr.h < 1) { b = d; tx = pr.tx; ts = pr.ts; w = 1; } } if (!w) return; const h = Math.min(0.85, Math.max(0.5, b - 0.25)), l = 1.05, X = [x - tx * l, x + tx * l], S = [s - ts * l, s + ts * l], z = hash(x, s) * 16; strip(ground, X, S, -h, h, 0.17, [84 + z, 66 + z, 48 + z], 1 / 2); for (const q of [-1, 1]) { strip(stone, X, S, q * h - 0.06, q * h + 0.06, 0.2, [158, 154, 146], 1 / 2); strip(stone, [x + tx * q * l - tx * 0.06, x + tx * q * l + tx * 0.06], [s + ts * q * l - ts * 0.06, s + ts * q * l + ts * 0.06], -h - 0.06, h + 0.06, 0.2, [158, 154, 146], 1 / 2); } };
   /* mapped trees, railway lines */
-  { const n = a[q++]; let x = 0, s = 0; for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; const z = hash(x, s); if (low && z > 0.6) continue; const k = kindAt(cx(x), cs(s)); treeAt(cx(x), cs(s), (0.75 + 0.45 * z) * SIZE[k], k); } }
+  { const n = a[q++]; let x = 0, s = 0; for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; const z = hash(x, s); if (low && z > 0.6) continue; const k = kindAt(cx(x), cs(s)); const n0 = trees.length; treeAt(cx(x), cs(s), (0.75 + 0.45 * z) * SIZE[k], k); if (trees.length > n0) bed(cx(x), cs(s)); } }
   for (let i = 0; i < woods.length; i += 2) { const k = kindAt(woods[i], woods[i + 1], true); treeAt(woods[i], woods[i + 1], (0.75 + 0.55 * hash(i, woods[i])) * SIZE[k], k); }
   { const n = a[q++]; for (let k = 0; k < n; k++) { const lev = a[q++], m = a[q++], X = [], S = []; let x = 0, s = 0; for (let i = 0; i < m; i++) { x += a[q++]; s += a[q++]; X.push(cx(x)); S.push(cs(s)); }
     const y = lev ? 6.2 : 0.2; strip(ground, X, S, -1.7, 1.7, y, [108, 100, 92], 1 / 9); for (const o of [-0.75, 0.75]) strip(stone, X, S, o - 0.05, o + 0.05, y + 0.12, [170, 166, 160], 1 / 3);
-    if (lev) { side(stone, X, S, -1.75, y, y - 1.2, [148, 132, 118], -1); side(stone, X, S, 1.75, y, y - 1.2, [148, 132, 118], 1); let g = 9; for (let i = 1; i < m; i++) { g += Math.hypot(X[i] - X[i - 1], S[i] - S[i - 1]); if (g > 16) { g = 0; box(stone, X[i], S[i], 0.5, 0.5, 0, y - 1.1, [140, 124, 110], 0, 1); } } } } }
+    if (lev) { for (const sg of [-1, 1]) side(conc, X, S, sg * 1.95, y + 0.25, y - 0.9, [176, 172, 164], sg); { const b0 = conc.count; strip(conc, X, S, -1.95, 1.95, y - 0.9, [118, 116, 110], 1 / 4); for (let v = b0; v < conc.count; v++) conc.n[v * 3 + 1] = -127; const L = conc.i, from = L.length - (m - 1) * 6; for (let t = from; t < L.length; t += 3) { const z = L[t + 1]; L[t + 1] = L[t + 2]; L[t + 2] = z; } } let g = 9; for (let i = 1; i < m; i++) { g += Math.hypot(X[i] - X[i - 1], S[i] - S[i - 1]); if (g > 16) { g = 0; if (!net.blocks(X[i], S[i])) { tube(conc, X[i], S[i], 0.55, -0.3, y - 0.9, [172, 168, 160], 12, 0.5); } } } } } }
   /** tables outside a cafe; everything else on a front is in hamburg-facade.js */
   function dress(X, S, n, cat, id, base) {
     let tables = 0;
@@ -238,12 +257,14 @@ export function buildTile(net, a, x0, s0, T, low) {
       else if (ty === 1) { if (z > 0.4) { b(0, 0, 0.35, 0.95, 0.36, 0.3, RD); b(0, 0, 0, 0.35, 0.06, 0.06, MT); } else b(0, 0, 0, 0.9, 0.4, 0.4, GN); }
       else if (ty === 2 || ty === 3) halt(x, s, an, z, ty === 3);
       else if (ty === 4) { b(0, 0, 0.55, 1.35, 0.55, 0.4, YL); b(0, 0, 0, 0.55, 0.1, 0.1, MT); }
-      else if (ty === 5) for (let i = 0; i < 3; i++) b(i * 1.6 - 1.6, -0.6, 0, 1.6, 1.3, 1.2, [[60, 92, 74], [92, 96, 100], [66, 84, 120]][i]);
+      else if (ty === 5) for (let i = 0; i < 3; i++) {   // bottle banks: round bins with a domed lid, dark openings and a sticker
+        const c = [[56, 88, 68], [168, 172, 170], [64, 82, 112]][i], X = x + Math.cos(an) * (i * 1.65 - 1.65) - Math.sin(an) * 0.6, S = s - Math.sin(an) * (i * 1.65 - 1.65) - Math.cos(an) * 0.6; tube(stuff, X, S, 0.66, 0.06, 1.25, c, 14, 0.72); tube(stuff, X, S, 0.75, 1.25, 1.34, c.map((v) => v * 0.8), 14); tube(stuff, X, S, 0.72, 1.34, 1.72, c, 14, 0.26); const g = put(X, S, an); g(0, 0.62, 1.05, 1.22, 0.2, 0.2, [24, 26, 26]); g(0, 0.68, 0.5, 0.86, 0.42, 0.06, [232, 232, 226]); g(0, 0, 1.72, 1.8, 0.12, 0.12, MT); }
       else if (ty === 6) { b(0, 0, 0, 1.6, 0.45, 0.32, [226, 230, 232]); b(0, 0.17, 1.05, 1.4, 0.3, 0.02, [40, 90, 150]); }
       else if (ty === 7) { b(-0.5, 0, 0, 1.9, 0.08, 0.08, WD); b(0.5, 0, 0, 1.9, 0.08, 0.08, WD); b(0, 0, 0.9, 1.8, 1.0, 0.06, [226, 222, 208]); }
-      else if (ty === 8) b(0, 0, 0, 1.75, 0.8, 0.6, z > 0.5 ? RD : [50, 78, 120]);
+      else if (ty === 8) {   // vending machine: a lit window with rows of packets, keypad, flap
+        const c = z > 0.5 ? [150, 36, 32] : [38, 62, 104]; b(0, 0, 0.08, 1.78, 0.86, 0.66, c); b(0, 0, 0, 0.08, 0.78, 0.58, [40, 42, 44]); b(-0.12, 0.332, 0.62, 1.62, 0.54, 0.012, [22, 26, 32]); for (let v = 0; v < 4; v++) { b(-0.12, 0.342, 0.66 + v * 0.24, 0.68 + v * 0.24, 0.52, 0.02, [170, 174, 178]); if (!low) for (let i = 0; i < 5; i++) b(-0.33 + i * 0.105, 0.345, 0.69 + v * 0.24, 0.8 + v * 0.24 + hash(i, v + x) * 0.05, 0.07, 0.014, [[226, 190, 60], [196, 52, 44], [236, 236, 230], [70, 140, 90], [70, 110, 190]][hash(i + x, v) * 5 | 0]); } b(0, 0.336, 1.64, 1.76, 0.8, 0.02, [236, 232, 214]); b(0.3, 0.338, 0.98, 1.3, 0.14, 0.02, [200, 204, 206]); b(-0.12, 0.338, 0.2, 0.42, 0.5, 0.02, [28, 30, 32]); }
       else if (ty === 9) b(0, 0, 0, 0.9, 0.12, 0.12, z > 0.5 ? MT : [196, 196, 190]);
-      else if (ty === 10) b(0, 0, 0, 1.25, 1.1, 0.35, [142, 148, 144]);
+      else if (ty === 10) { b(0, 0, 0.1, 1.2, 1.1, 0.34, [142, 148, 144]); b(0, 0, 1.2, 1.26, 1.18, 0.42, [122, 128, 124]); b(0, 0, 0, 0.1, 1.14, 0.38, [96, 96, 92]); b(0, 0.172, 0.14, 1.16, 0.012, 0.01, [70, 74, 72]); b(0.1, 0.18, 0.62, 0.74, 0.03, 0.03, MT); }
       else if (ty === 13) { b(0, 0, 0, 0.5, 4.2, 4.2, [164, 160, 150]); b(0, 0, 0.5, 0.54, 3.7, 3.7, [70, 110, 124]); b(0, 0, 0.5, 1.7, 0.6, 0.6, [164, 160, 150]); }
       else if (ty === 14) { b(0, 0, 0, 1.0, 1.1, 1.1, [150, 146, 138]); b(0, 0, 1.0, 2.1, 0.5, 0.4, [76, 104, 92]); b(0, 0, 2.1, 2.7, 0.62, 0.34, [76, 104, 92]); b(0, 0, 2.7, 3.0, 0.24, 0.24, [76, 104, 92]); }
       else if (ty === 15) { const e = net.near(x, s, near).map((g) => net.edges[g]).find((g) => net.proj(g, x, s, pr).dist < 2.5); if (e) { gates.push(x, s, 0, e.id); for (const sd of [-1, 1]) { const X = x + Math.cos(an) * sd * (e.w / 2 + 0.8), S = s - Math.sin(an) * sd * (e.w / 2 + 0.8); post(X, S, 2.7); plate(X, S, an + Math.PI, 2.4, 0.66, 0.66, SIGN.zebra, false); plate(X, S, an, 2.4, 0.66, 0.66, SIGN.zebra, false); } } }
@@ -266,6 +287,7 @@ export function buildTile(net, a, x0, s0, T, low) {
     }
     const nl2 = a[q++];
     for (let k = 0; k < nl2; k++) { const kd = a[q++], n = a[q++], X = [], S = []; let x = 0, s = 0; for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; X.push(cx(x)); S.push(cs(s)); }
+      if (kd === 0 || kd === 2) { let L = 0; for (let i = 1; i < n; i++) L += Math.hypot(X[i] - X[i - 1], S[i] - S[i - 1]); if (L < 12) continue; }   // odd ends of fence and wall standing alone look like a mistake
       if (kd === 6) { const w = []; for (let i = 0; i < n; i++) w.push(X[i], S[i]); walks.push(new Float32Array(w)); }
       if (kd === 6) strip(path, X, S, -0.95, 0.95, 0.045, [168, 154, 126], 1 / 4);
       else if (kd === 7) { strip(path, X, S, -1.5, -0.45, 0.045, [146, 122, 92], 1 / 4); strip(path, X, S, -0.45, 0.45, 0.04, [104, 122, 70], 1 / 4); strip(path, X, S, 0.45, 1.5, 0.045, [146, 122, 92], 1 / 4); }
@@ -280,24 +302,20 @@ export function buildTile(net, a, x0, s0, T, low) {
   function box(B, x, s, hw, hl, y0, y1, c, tx, ts, lid = false) { const P = [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([u, v]) => [x + u * ts + v * tx, s - u * tx + v * ts]); for (let i = 0; i < 4; i++) { const A = P[i], C = P[(i + 1) % 4], l = Math.hypot(C[0] - A[0], C[1] - A[1]), nx = (C[1] - A[1]) / l, ns = -(C[0] - A[0]) / l, b = B.count; B.v(A[0], y0, A[1], nx, 0, ns, 0, y0 / 3, c); B.v(C[0], y0, C[1], nx, 0, ns, l / 3, y0 / 3, c); B.v(C[0], y1, C[1], nx, 0, ns, l / 3, y1 / 3, c); B.v(A[0], y1, A[1], nx, 0, ns, 0, y1 / 3, c); B.quad(b, b + 1, b + 2, b + 3); } if (lid || B === roof) { const b = B.count; for (const p of P) B.v(p[0], y1, p[1], 0, 1, 0, 0, 0, c); B.quad(b, b + 1, b + 2, b + 3); } }
   /* what belongs to the streets themselves: bridges and ramps, lines, lamps, parked cars */
   const mark = new Buf(), lamps = [], signs = [], nodes = new Set(), o = {}, W8 = [186, 186, 180];
+  bridges(net, { road, conc, stuff, stone, rail, fence, tube, seg, near, low, tile: [x0, s0, T] });
   for (const e of net.edges) {
     const mi = net.at(e, e.len / 2, o); if (mi.x < x0 || mi.x >= x0 + T || mi.s < s0 || mi.s >= s0 + T) continue;
-    if (e.up) { nodes.add(e.a); nodes.add(e.b); const hw = e.w / 2 + 0.6; let i = 0; while (i < e.n) { if (e.Y[i] <= 0) { i++; continue; } let j = i; while (j < e.n - 1 && e.Y[j + 1] > 0) j++; const f = Math.max(0, i - 1), l = Math.min(e.n - 1, j + 1), X = [...e.X.slice(f, l + 1)], S = [...e.S.slice(f, l + 1)], Y = [...e.Y.slice(f, l + 1)], high = Y.map((y) => y > 4.4);
-      strip(road, X, S, -hw, hw, Y.map((y) => y + 0.015), null, 1 / 7);
-      for (const sg of [-1, 1]) {
-        side(stone, X, S, sg * hw, Y.map((y) => y + 0.02), Y.map((y) => { const f = clamp((y - 3.5) / 0.9, 0, 1); return -0.05 * (1 - f) + (y - 1.3) * f; }), [158, 154, 146], sg);
-        for (let t = 0; t < X.length - 1; t++) { if (Y[t] < 0.9 && Y[t + 1] < 0.9) continue; const dx = X[t + 1] - X[t], ds = S[t + 1] - S[t], m = Math.hypot(dx, ds) || 1, rx = ds / m * (hw - 0.15) * sg, rs = -dx / m * (hw - 0.15) * sg, mx = (X[t] + X[t + 1]) / 2 + rx, ms = (S[t] + S[t + 1]) / 2 + rs; net.near(mx, ms, near);
-          if (near.some((k) => k !== e.id && net.edges[k].up && net.proj(net.edges[k], mx, ms, pr).dist < net.edges[k].w / 2 + 0.5 && Math.abs(pr.h - (Y[t] + Y[t + 1]) / 2) < 1.5)) continue;
-          const b = rail.count; rail.v(X[t] + rx, Y[t], S[t] + rs, sg * ds / m, 0, -sg * dx / m, 0, 0); rail.v(X[t + 1] + rx, Y[t + 1], S[t + 1] + rs, sg * ds / m, 0, -sg * dx / m, m / 2, 0); rail.v(X[t + 1] + rx, Y[t + 1] + 1, S[t + 1] + rs, sg * ds / m, 0, -sg * dx / m, m / 2, 1); rail.v(X[t] + rx, Y[t] + 1, S[t] + rs, sg * ds / m, 0, -sg * dx / m, 0, 1); rail.quad(b, b + 1, b + 2, b + 3); } }
-      let since = 20; for (let t = 0; t < X.length - 1; t++) if (high[t] && high[t + 1]) { const mx = (X[t] + X[t + 1]) / 2, ms = (S[t] + S[t + 1]) / 2, dx = X[t + 1] - X[t], ds = S[t + 1] - S[t], m = Math.hypot(dx, ds) || 1; since += m; if (since < (Y[t] > 14 ? 52 : 26)) continue; since = 0; net.near(mx, ms, near); if (near.some((k) => k !== e.id && net.proj(net.edges[k], mx, ms, pr).dist < net.edges[k].w / 2 + 1.5 && pr.h < Y[t] - 2)) continue; box(stone, mx, ms, Math.min(hw * 0.7, 4), 0.7, -3, (Y[t] + Y[t + 1]) / 2 - 1.2, [150, 146, 138], dx / m, ds / m); }
-      i = j + 1; } }
+    if (e.up) { nodes.add(e.a); nodes.add(e.b); }
     const t0 = net.trim(e, e.a), t1 = e.len - net.trim(e, e.b), urban = e.urban; if (t1 - t0 < 4) continue;
     const line = (off, from, to, w) => { const st = Math.max(1, Math.ceil((to - from) / 9)); let px, ps, ph; for (let k = 0; k <= st; k++) { net.at(e, from + (to - from) * k / st, o); const X = o.x + o.ts * off, S = o.s - o.tx * off; if (k) { const b = mark.count, l = Math.hypot(X - px, S - ps) || 1, rx = (S - ps) / l * w / 2, rs = -(X - px) / l * w / 2; mark.v(px - rx, ph, ps - rs, 0, 1, 0, 0, 0, W8); mark.v(px + rx, ph, ps + rs, 0, 1, 0, 0, 0, W8); mark.v(X + rx, o.h + 0.03, S + rs, 0, 1, 0, 0, 0, W8); mark.v(X - rx, o.h + 0.03, S - rs, 0, 1, 0, 0, 0, W8); mark.quad(b, b + 1, b + 2, b + 3); } px = X; ps = S; ph = o.h + 0.03; } };
     const dash = (off, on, gap) => { for (let d = t0 + 1; d + on < t1; d += on + gap) line(off, d, d + on, 0.13); };
     const fast = e.cls < 2, nl = Math.max(1, e.lanes);
     if (e.one) { if (nl > 1) for (let k = 1; k < nl; k++) dash(-e.w / 2 + (fast ? 0.6 : 0.2) + (e.w - (fast ? 1.2 : 0.4)) * k / nl, fast ? 6 : 3, fast ? 12 : 6); }
     else if (e.cls < 5 || (!urban && e.cls === 6)) { if (nl > 1 && e.w > 10) { line(0, t0, t1, 0.14); for (const sg of [-1, 1]) dash(sg * e.w / 4, 3, 6); } else dash(0, urban ? 3 : 4, urban ? 6 : 8); }
-    if (fast || (!urban && e.cls < 5)) for (const sg of [-1, 1]) line(sg * (e.w / 2 - 0.35), t0, t1, 0.16);
+    if (fast || (!urban && e.cls < 5)) for (const sg of [-1, 1]) {   // the edge line; where a ramp lies alongside only the main road has one, and it is broken
+      const off = sg * (e.w / 2 - 0.35); if (!fast) { line(off, t0, t1, 0.16); continue; } let from = -1; const shut = (d) => { if (from >= 0 && d - from > 0.5) line(off, from, d, 0.16); from = -1; };
+      for (let d = t0; ; d = Math.min(t1, d + 6)) { net.at(e, d, o); const X = o.x + o.ts * off, S = o.s - o.tx * off, h = o.h; let j = null; for (const k of net.near(X, S, near)) { const f = net.edges[k]; if (k === e.id || f.cls > 1 || (f.link === e.link && !e.link && f.ring === e.ring)) continue; net.proj(f, X, S, pr); if (pr.dist < f.w / 2 - 0.1 && Math.abs(pr.h - h) < 1.2) { j = f; break; } } if (j) { shut(d); if (!e.link && d + 3 < t1 && Math.round((d - t0) / 6) % 2) line(off, d, d + 4, 0.26); } else if (from < 0) from = d; if (d >= t1) { shut(d); break; } }
+    }
     // stop lines where the street meets a bigger one or a traffic light
     for (const [node, end] of [[e.b, 1], [e.a, 0]]) { if (net.deg(node) < 3 || (e.one && !end)) continue; const big = net.adj[node].some((k) => net.edges[k].cls < e.cls && !net.edges[k].link) || (!e.rb && net.isRound(node)); if (e.rb) continue; if (!(net.sig.has(node) || big) || fast) continue;
       const sg = end ? 1 : -1; if (urban && net.sig.has(node) && t1 - t0 > 14) for (const q of [0.5, 3.2]) { net.at(e, end ? t1 - q + 0.4 : t0 + q - 0.4, o); const y = o.h + 0.03; for (let u = -e.w / 2 + 0.3; u < e.w / 2 - 0.4; u += 0.8) { const b = mark.count; for (const [a, v] of [[u, -0.07], [u + 0.45, -0.07], [u + 0.45, 0.07], [u, 0.07]]) mark.v(o.x + o.ts * a + o.tx * v, y, o.s - o.tx * a + o.ts * v, 0, 1, 0, 0, 0, W8); mark.quad(b, b + 1, b + 2, b + 3); } }
@@ -344,7 +362,7 @@ export function buildTile(net, a, x0, s0, T, low) {
   for (const [x, s, r] of net.rounds) { if (x < x0 || x >= x0 + T || s < s0 || s >= s0 + T) continue; const R0 = Math.min(r, 15) - 0.3, N = 30, z = hash(x, s), g = [96, 134, 62]; if (r > 24) continue;
     const ringAt = (B, ra, ya, rb, yb, c) => { const b = B.count; for (let i = 0; i <= N; i++) { const a = i / N * 6.28318, X = Math.cos(a), Z = Math.sin(a), sl = (yb - ya) / Math.max(0.01, ra - rb), m = Math.hypot(1, sl); B.v(x + X * ra, ya, s + Z * ra, X * sl / m, 1 / m, Z * sl / m, X * ra / 9, Z * ra / 9, c); B.v(x + X * rb, yb, s + Z * rb, X * sl / m, 1 / m, Z * sl / m, X * rb / 9, Z * rb / 9, c); if (i) { const k = b + i * 2; B.i.push(k - 2, k, k + 1, k - 2, k + 1, k - 1); } } };
     ringAt(pave, R0 + 0.9, 0.03, R0 + 0.8, 0.14, [190, 186, 178]); ringAt(pave, R0 + 0.8, 0.14, R0, 0.15, [176, 150, 138]); ringAt(ground, R0, 0.16, R0 * 0.55, 0.62, g); ringAt(ground, R0 * 0.55, 0.62, 0.02, 0.85, g);
-    if (r > 6) { const n = r > 11 ? 3 : 1; if (z < 0.7) for (let i = 0; i < n; i++) trees.push(x + (n > 1 ? Math.cos(i * 2.1 + z * 6) * r * 0.32 : 0), s + (n > 1 ? Math.sin(i * 2.1 + z * 6) * r * 0.32 : 0), 0.7 + z * 0.4, i + (z * 9 | 0) & 3); else { tube(stone, x, s, 1.5, 0.6, 1.5, [168, 160, 148], 8); tube(stone, x, s, 0.45, 1.5, 4.4, [120, 96, 76], 6, 0.2); } for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + z; tube(stuff, x + Math.cos(a) * R0 * 0.62, s + Math.sin(a) * R0 * 0.62, 0.55, 0.4, 0.95, [[188, 62, 74], [226, 190, 70], [150, 96, 160]][i % 3], 7, 0.3); } const w = Math.min(2.2, R0 * 0.3); seg(x - w, s - w, x + w, s - w, 0); seg(x + w, s - w, x + w, s + w, 0); seg(x + w, s + w, x - w, s + w, 0); seg(x - w, s + w, x - w, s - w, 0); } }
+    if (r > 6) { const n = r > 11 ? 3 : 1; if (z < 0.7) for (let i = 0; i < n; i++) trees.push(x + (n > 1 ? Math.cos(i * 2.1 + z * 6) * r * 0.32 : 0), s + (n > 1 ? Math.sin(i * 2.1 + z * 6) * r * 0.32 : 0), 0.7 + z * 0.4, i + (z * 9 | 0) & 3); else { tube(conc, x, s, 1.5, 0.6, 1.5, [168, 160, 148], 8); tube(stone, x, s, 0.45, 1.5, 4.4, [120, 96, 76], 6, 0.2); } for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + z; tube(stuff, x + Math.cos(a) * R0 * 0.62, s + Math.sin(a) * R0 * 0.62, 0.55, 0.4, 0.95, [[188, 62, 74], [226, 190, 70], [150, 96, 160]][i % 3], 7, 0.3); } const w = Math.min(2.2, R0 * 0.3); seg(x - w, s - w, x + w, s - w, 0); seg(x + w, s - w, x + w, s + w, 0); seg(x + w, s + w, x - w, s + w, 0); seg(x - w, s + w, x - w, s - w, 0); } }
   /* tram lines: the track in the street, the wire above it on poles, and the stops */
   { const done = new Set(), RC = [92, 96, 100], BED = [150, 148, 144]; net.trams.forEach((_, li) => { const t = net.track(li); let X = [], S = [], Y = []; const flush = () => { if (X.length > 1) { strip(kerb, X, S, -1.25, 1.25, Y.map((y) => y + 0.02), BED, 1); for (const o of [-0.72, 0.72]) strip(mark, X, S, o - 0.05, o + 0.05, Y.map((y) => y + 0.045), RC, 1); } X = []; S = []; Y = []; }; let gap = 0;
       for (let i = 0; i < t.n; i++) { const j = (i + 1) % t.n, mx = (t.X[i] + t.X[j]) / 2, ms = (t.S[i] + t.S[j]) / 2, key = Math.round(mx * 2) * 1e5 + Math.round(ms * 2); if (mx < x0 || mx >= x0 + T || ms < s0 || ms >= s0 + T || done.has(key)) { flush(); continue; } done.add(key); if (!X.length) { X.push(t.X[i]); S.push(t.S[i]); Y.push(t.Y[i]); } X.push(t.X[j]); S.push(t.S[j]); Y.push(t.Y[j]);
@@ -358,7 +376,7 @@ export function buildTile(net, a, x0, s0, T, low) {
     for (let d = 4; d < e.len - 4; d += st) for (const sg of [-1, 1]) { const z = hash(d + e.id, sg * 3.7); if (z > 0.72) continue; net.at(e, d + z * 1.5, o); const far = z * z * 9, w = sg * (e.w / 2 + (e.cls < 2 ? 5.2 : 1.7) + far), x = o.x + o.ts * w, s = o.s - o.tx * w; if (x < x0 || x >= x0 + T || s < s0 || s >= s0 + T) continue; net.near(x, s, near); if (near.some((k) => { const f = net.edges[k]; return f !== e && net.proj(f, x, s, pr).dist < f.w / 2 + 1.2; })) continue;
       let ok = true; for (let i = 0; i < segs.length && ok; i += 5) { const ax = segs[i] - x, as = segs[i + 1] - s; if (Math.abs(ax) > 45 || Math.abs(as) > 45) continue; const vx = segs[i + 2] - segs[i], vs = segs[i + 3] - segs[i + 1], u = Math.max(0, Math.min(1, -(ax * vx + as * vs) / (vx * vx + vs * vs || 1))); if (Math.hypot(ax + vx * u, as + vs * u) < (segs[i + 4] === 1 ? 6 : 1.2)) ok = false; } if (!ok) continue;
       if (inYard(x, s, 1.5)) continue; const q = hash(x, s), bush = far > 2.6 && q > 0.8; tufts.push(x, s, bush ? 1.5 + q * 1.4 : 0.55 + q * 0.6, bush ? 2 : q < 0.16 ? 1 : 0); } }
-  if (hills) { for (const B of [road, pave, kerb, ground, mark, path]) drape(B, true); for (const B of [water, stone, rail, fence, hedge]) drape(B, false); for (const B of [stuff, sign]) for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += net.H(B.p[i], -B.p[i + 2]); }
+  if (hills) { for (const B of [road, pave, kerb, ground, mark, path]) drape(B, true); for (const B of [water, stone, rail, fence, hedge]) drape(B, false); for (const B of [stuff, sign, conc]) for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += net.H(B.p[i], -B.p[i + 2]); }
   /** lay a surface over the hills: every triangle is cut along the squares of the height grid, then lifted */
   function drape(B, shade) {
     const G = net.hg, st = G[2], P = B.p, f = [(v) => (P[v * 3] - G[0]) / st, (v) => (-P[v * 3 + 2] - G[1]) / st, (v) => (P[v * 3] - G[0] + P[v * 3 + 2] + G[1]) / st], out = [], old = B.i, seen = new Map();
@@ -370,7 +388,7 @@ export function buildTile(net, a, x0, s0, T, low) {
       for (const p of list) for (let j = 1; j < p.length - 1; j++) out.push(p[0], p[j], p[j + 1]); }
     B.i = out; const n = P.length / 3; for (let v = 0; v < n; v++) { const x = P[v * 3], s = -P[v * 3 + 2]; P[v * 3 + 1] += net.H(x, s); if (shade && B.n[v * 3 + 1] > 100) { const dx = (net.H(x + 30, s) - net.H(x - 30, s)) / 60, ds = (net.H(x, s + 30) - net.H(x, s - 30)) / 60, m = Math.hypot(dx, 1, ds); B.n[v * 3] = -dx / m * 127 | 0; B.n[v * 3 + 1] = 127 / m | 0; B.n[v * 3 + 2] = ds / m * 127 | 0; } else for (let j = 0; j < 3; j++) B.n[v * 3 + j] |= 0; }
   }
-  const bufs = { road, pave, kerb, water, ground, stone, rail, wall, shop: shopB, roof, flat: flatR, mark, stuff, sign, fence, hedge, path }; for (const k in bufs) { bufs[k].c = bufs[k].c.length === bufs[k].p.length ? bufs[k].c : []; R[k] = bufs[k].out(); }
-  R.trim = [...trimC.values()].map((B) => B.out()).filter(Boolean); R.fine = [...fineC.values()].map((B) => B.out()).filter(Boolean); R.fronts = new Float32Array(fronts); R.trees = new Float32Array(trees); R.lamps = new Float32Array(lamps); R.parked = new Float32Array(parked); R.posts = new Float32Array(signs); R.pumps = new Float32Array(pumps); R.tufts = new Float32Array(tufts); R.walks = walks; R.farm = new Float32Array(farm); R.spots = new Float32Array(spots); R.segs = new Float32Array(segs); return R;
+  const bufs = { road, pave, kerb, water, ground, conc, stone, rail, wall, shop: shopB, roof, flat: flatR, mark, stuff, sign, fence, hedge, path }; for (const k in bufs) { bufs[k].c = bufs[k].c.length === bufs[k].p.length ? bufs[k].c : []; R[k] = bufs[k].out(); }
+  R.trim = [...trimC.values()].map((B) => B.out()).filter(Boolean); R.fine = [...fineC.values()].map((B) => B.out()).filter(Boolean); R.fronts = new Float32Array(fronts); R.trees = new Float32Array(trees); R.lamps = new Float32Array(lamps); R.parked = new Float32Array(parked); R.posts = new Float32Array(signs); R.pumps = new Float32Array(pumps); R.tufts = new Float32Array(tufts); R.walks = walks; { const z = []; for (let i = 0; i < gates.length; i += 4) z.push(gates[i], gates[i + 1]); R.zebra = new Float32Array(z); } R.farm = new Float32Array(farm); R.spots = new Float32Array(spots); R.segs = new Float32Array(segs); return R;
 }
 export function buffers(R) { const l = []; for (const k in R) { const v = R[k]; if (!v) continue; if (k === 'fine' || k === 'trim') { for (const f of v) for (const j in f) if (f[j] && ArrayBuffer.isView(f[j])) l.push(f[j].buffer); } else if (ArrayBuffer.isView(v)) l.push(v.buffer); else for (const j in v) if (v[j] && ArrayBuffer.isView(v[j])) l.push(v[j].buffer); } return [...new Set(l)]; }
