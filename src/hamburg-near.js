@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { canvasTex, rng } from './course.js';
 import { F } from './hamburg-facade.js';
+import { isTouch as TOUCH } from './mobile.js';
 
 /* ------------------------------ surfaces ------------------------------ */
 let _surf = null;
@@ -137,7 +138,7 @@ function unitMaterial(U, low) {
 /** the window units round the player, refilled as one moves */
 export class Units {
   constructor(U, low) { this.U = U; this.set(low); }
-  set(low) { this.low = low; this.max = low ? 750 : 3600; this.R = low ? 46 : 105; const g = unitGeo(low), a = (k) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }; this.A = a('iA'); this.B = a('iB'); this.C = a('iC'); this.D = a('iD'); g.instanceCount = 0; this.mesh?.geometry.dispose(); const m = unitMaterial(this.U, low); if (this.mesh) { this.mesh.geometry = g; this.mesh.material = m; } else { this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; } this.mesh.receiveShadow = !low; this.x = 1e9; }
+  set(low) { this.low = low; this.max = low ? 750 : TOUCH ? 1700 : 3600; this.R = low ? 46 : TOUCH ? 75 : 105; const g = unitGeo(low), a = (k) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }; this.A = a('iA'); this.B = a('iB'); this.C = a('iC'); this.D = a('iD'); g.instanceCount = 0; this.mesh?.geometry.dispose(); const m = unitMaterial(this.U, low); if (this.mesh) { this.mesh.geometry = g; this.mesh.material = m; } else { this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; } this.mesh.receiveShadow = !low; this.x = 1e9; }
   /** x, z: where the camera is; tiles: with .fronts (20 numbers per piece of wall, see facade()) */
   update(x, y, z, tiles, force) {
     if (!force && Math.hypot(x - this.x, z - this.z) < (this.low ? 6 : 9)) return; this.x = x; this.z = z; const s0 = -z, R = this.R, L = this._l || (this._l = []); L.length = 0;

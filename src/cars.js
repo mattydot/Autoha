@@ -1076,7 +1076,7 @@ function buildPolice(detail = false) {
     }
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, bq = a + nv + 1; idx.push(a, bq, a + 1, bq, bq + 1, a + 1); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    car.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: liveryTexture(sd < 0, b, len, y0, y1), transparent: true, roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })));
+    const liv = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: liveryTexture(sd < 0, b, len, y0, y1), transparent: true, roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })); liv.userData.beacon = true; car.add(liv);
   }
   // bonnet lettering, tailgate band, roof number
   const hood = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), new THREE.MeshStandardMaterial({ map: textTex('POLIZEI', '#1f4aa8'), transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 }));
@@ -1103,7 +1103,7 @@ function buildPolice(detail = false) {
   for (const sd of [-1, 1]) car.add(box(0.07, 0.07, b.wb * 0.62, carbon, sd * (W / 2 - 0.02), b.c + 0.05, -(hl - b.fo - b.wb / 2)));
   for (const x of [-0.3, -0.1, 0.1, 0.3]) car.add(box(0.025, 0.12, 0.3, carbon, x, b.c + 0.08, hl - 0.1));
   car.add(shadowMesh(L, W));
-  Object.assign(car.userData, { paint, tail, blue: [blueA, blueB], isPolice: true, policeBody: b });
+  car.traverse((o) => { if (o.isMesh && (o.material === blueA || o.material === blueB)) o.userData.beacon = true; }); Object.assign(car.userData, { paint, roof: paint, tail, blue: [blueA, blueB], isPolice: true, policeBody: b });
   return car;
 }
 
@@ -1133,11 +1133,23 @@ function cluster(geo, cell) {
   if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
+// round wheels for the stand-ins: a tyre, a bright rim with a dark ring and five dark gaps. The clustering above would turn real ones into grey lumps.
+function plainWheels(t, seg) {
+  const p = [], n = [], c = [], v = new THREE.Vector3(), put = (a, b, d, N, col) => { for (const q of [a, b, d]) { p.push(...q); n.push(...N); c.push(...col); } }, TY = [0.012, 0.012, 0.014], RM = [0.42, 0.44, 0.47], GP = [0.03, 0.03, 0.035];
+  for (const w of t.userData.wheels || []) {
+    w.getWorldPosition(v); const R = t.userData.isTruck || !t.userData.wheelR ? Math.max(0.3, v.y) : t.userData.wheelR, sd = v.x < 0 ? -1 : 1, hw = R > 0.45 ? 0.15 : 0.115, xo = v.x + sd * hw, xi = v.x - sd * hw, at = (x, r, a) => [x, v.y + Math.sin(a) * r, v.z + Math.cos(a) * r];
+    for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, b = (i + 1) / seg * Math.PI * 2, m = (a + b) / 2, N = [0, Math.sin(m), Math.cos(m)], O = [sd, 0, 0], [e, f] = sd > 0 ? [a, b] : [b, a];
+      put(at(xo, R, e), at(xo, R, f), at(xi, R, f), N, TY); put(at(xo, R, e), at(xi, R, f), at(xi, R, e), N, TY);
+      put(at(xo, R, f), at(xo, R, e), at(xo, R * 0.7, e), O, TY); put(at(xo, R, f), at(xo, R * 0.7, e), at(xo, R * 0.7, f), O, TY);
+      put(at(xo, R * 0.7, f), at(xo, R * 0.7, e), [xo - sd * 0.02, v.y, v.z], O, i % 2 ? GP : RM); }
+  }
+  if (!p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+}
 function lodGeometry(t, paint, roof, exact = false, tailM = null) {
   t.updateMatrixWorld(true);
-  const by = { paint: [], rest: [], lamps: [], tail: [] }, c = new THREE.Color();
+  const by = { paint: [], rest: [], lamps: [], tail: [] }, c = new THREE.Color(), roots = new Set((t.userData.wheels || []).map((w) => (w.parent && w.parent !== t ? w.parent : w))), onWheel = (o) => { for (; o && o !== t; o = o.parent) if (roots.has(o)) return true; return false; };
   t.traverse((o) => {
-    if (!o.isMesh || !o.visible || o.material.transparent && o.material.map) return;          // the blob shadow stays separate
+    if (!o.isMesh || !o.visible || o.userData.beacon || (o.material.transparent && o.material.map)) return; if (!exact && onWheel(o)) return;          // the blob shadow stays separate
     const m = o.material; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
     const keepUv = exact && m === tailM && m.map;
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(keepUv && k === 'uv')) g.deleteAttribute(k);
@@ -1152,7 +1164,8 @@ function lodGeometry(t, paint, roof, exact = false, tailM = null) {
   // exact: the full car merged as it is (middle distance: same look, a few draw calls instead of ~40)
   if (exact) { const j = (l) => (l.length ? mergeGeometries(l) : null); return { paint: j(by.paint), rest: j(by.rest), lamps: j(by.lamps), tail: j(by.tail) }; }
   const m = (l, cell) => l.length ? cluster(mergeGeometries(l), cell) : null;
-  return { paint: m(by.paint, 0.08), rest: m(by.rest, 0.12), lamps: m(by.lamps, 0.03), paint2: m(by.paint, 0.22), rest2: m(by.rest, 0.3) };
+  const j = (g, w) => (g && w ? mergeGeometries([g, w]) : g || w);
+  return { paint: m(by.paint, 0.08), rest: j(m(by.rest, 0.12), plainWheels(t, 14)), lamps: m(by.lamps, 0.03), paint2: m(by.paint, 0.22), rest2: j(m(by.rest, 0.3), plainWheels(t, 10)) };
 }
 
 export class TrafficFactory {
@@ -1180,7 +1193,7 @@ export class TrafficFactory {
     }
     // the far-away stand-in, from a coarse second build of the same car
     const u = t.userData;
-    if (u.paint && !u.isPolice) {
+    if (u.paint) {
       let src = t;
       const sport = CARS.find((c) => c.id === kind), b = sport ? sport.body : TRAFFIC_BODIES[kind];
       if (b) { COARSE = true; try { src = assemble(b, { paint: u.paint, roof: u.paint, tail: u.tail, plate: MATS.plate }, false, false); } finally { COARSE = false; } }
@@ -1231,7 +1244,7 @@ export class TrafficFactory {
       { const m = one(u.lod.paint2, u.lod.rest2); if (m) lo2.add(m); }
       if (u.lod.lamps) lo2.add(lamp());
       car.add(lo2);
-      const shadow = hi.filter((o) => o.isMesh && o.material.transparent && o.material.map);
+      const shadow = hi.filter((o) => o.isMesh && ((o.material.transparent && o.material.map) || o.userData.beacon));   // the blob shadow, and a patrol car's stripes and lights: seen from afar too
       car.userData.lo = lo; car.userData.lo2 = lo2; car.userData.shadowM = shadow; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false; car.userData.lv = 0;
       if (u.mid) { const mid = new THREE.Group(); mid.name = 'mid'; mid.visible = false;
         if (u.mid.paint) mid.add(new THREE.Mesh(u.mid.paint, paint));

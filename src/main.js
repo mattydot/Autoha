@@ -116,6 +116,7 @@ let composer = null, bloom = null, blurPass = null, atmosPass = null, gfxReady =
 // dynamic resolution: when frames come too slowly the picture is drawn a little smaller (never below 60 %)
 // and scaled up, which keeps every model and effect; it climbs back once there is headroom
 const dyn = { s: 1, base: 1, t: 0, n: 0 };
+let lightCity = false;   // the city with fewer small parts: Low everywhere, and Medium on a phone
 let lowQ = false;   // Low draws straight to the screen and never lets the picture go soft
 // Settings → TEST PERFORMANCE: the car drives itself down the Autobahn while each graphics level is timed
 const BENCH_Q = ['high', 'medium', 'low'], bench = { on: false, phase: 0, t: 0, n: 0, res: [] };
@@ -125,12 +126,12 @@ const DYN = [1, 0.86, 0.74, 0.64];
 function dynRes(real) {
   if (mode !== 'play' || settings.quality === 'saver' || bench.on || document.hidden) { dyn.t = dyn.n = 0; return; }
   if (real > 0.12) return; dyn.t += real; dyn.n++; if (dyn.t < 2) return;
-  const fps = dyn.n / dyn.t; dyn.t = dyn.n = 0; dyn.bad = fps < 47 ? (dyn.bad || 0) + 1 : 0; dyn.good = fps > 57 ? (dyn.good || 0) + 1 : 0; const lv = DYN.reduce((a, v, i) => (Math.abs(v - dyn.s) < Math.abs(DYN[a] - dyn.s) ? i : a), 0), worst = up ? 2 : lowQ ? 1 : 3;
+  const fps = dyn.n / dyn.t; dyn.t = dyn.n = 0; dyn.bad = fps < 47 ? (dyn.bad || 0) + 1 : 0; dyn.good = fps > 57 ? (dyn.good || 0) + 1 : 0; const lv = DYN.reduce((a, v, i) => (Math.abs(v - dyn.s) < Math.abs(DYN[a] - dyn.s) ? i : a), 0), worst = up ? 2 : lowQ ? (VIEW.city ? 2 : 1) : 3;
   // when frames come too slowly: first pull the draw distance in (down to 60 %; High gets one if it had none), only then draw smaller
   if (dyn.bad >= 2) {
-    dyn.bad = 0; if (!VIEW.base && !course) { setView(1600); VIEW.auto = true; return; }
+    dyn.bad = 0; if (!VIEW.base && (!course || VIEW.city)) { setView(1600); VIEW.auto = true; return; }
     const vmin = lowQ ? 0.5 : 0.6;   // Low gives up more distance so the picture can stay sharp
-    if (VIEW.base && VIEW.scale > vmin + 0.01 && !course) { scaleView(Math.max(vmin, VIEW.scale * 0.85)); return; }
+    if (VIEW.base && VIEW.scale > vmin + 0.01 && (!course || VIEW.city)) { scaleView(Math.max(vmin, VIEW.scale * 0.85)); return; }
     if (lv < worst) { if (dyn.climbed) dyn.hold = Math.min(150, (dyn.hold || 8) * 2.5); dyn.climbed = false; dyn.s = DYN[Math.min(worst, lv + (fps < 34 ? 2 : 1))]; dyn.want = true; }   // a new size empties the canvas: done right before the next frame is drawn, or the screen flashes black
   } else if (dyn.good >= (dyn.hold || 8)) {
     dyn.good = 0; if (lv > 0) { dyn.s = DYN[lv - 1]; dyn.climbed = dyn.want = true; }
@@ -148,7 +149,7 @@ function applyRes() {
 let autoQ = isTouch ? 'medium' : 'high';
 // draw distance (see view.js): circuits keep their full view, they are much lighter than the open road
 function viewTick() {
-  const d = course || !VIEW.base ? 0 : Math.round(VIEW.base * VIEW.scale);
+  const d = (course && !VIEW.city) || !VIEW.base ? 0 : Math.round(VIEW.base * VIEW.scale);
   if (d !== VIEW.d) VIEW.d = d;
   const far = d ? d + 60 : 6000; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
   LOD.night = sky.night;
@@ -158,7 +159,7 @@ function setupQuality() {
   // Low keeps a sharp picture: it draws straight to the screen (no glow, no effect passes) and the shorter draw
   // distance and simpler far objects pay for the pixels
   const dpr = saver ? 0.8 * Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1.6) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.5));
-  lowQ = q === 'low';
+  lowQ = q === 'low'; lightCity = lowQ || (isTouch && q === 'medium'); if (gfxReady && hamburg) hamburg.setLow(lightCity);
   dyn.base = dpr;
   if (up) { up.rt.dispose(); up.pass.dispose(); up = null; }
   const screen = Math.min(window.devicePixelRatio || 1, 2);
@@ -168,7 +169,7 @@ function setupQuality() {
     applyRes();
   } else { renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false); }
   setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
-  VIEW.auto = false; VIEW.scale = 1; setView(q === 'low' ? 750 : q === 'medium' ? 1100 : VIEW.city ? 1500 : 0);
+  VIEW.auto = false; VIEW.scale = 1; setView(VIEW.city ? (q === 'low' ? 700 : q === 'medium' ? (isTouch ? 850 : 1100) : isTouch ? 1200 : 1700) : q === 'low' ? 750 : q === 'medium' ? 1100 : 0);
   // far-away stand-ins: traffic and village houses switch sooner on the lower settings (too small to tell apart)
   LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -236,7 +237,7 @@ const BATTLE_RIVALS = [{ name: 'Lukas', kind: 'm3', col: 0x2a6cff, base: 7000 },
 let country = null, hamburg = null, course = null, gameMode = 'autobahn', carH = 0;
 const jobs = new CityJobs();
 /** the city needs its own draw distance (tiles are loaded that far and no further) */
-const cityView = (on) => { skyEnv.set(on); if (!!VIEW.city !== on) { VIEW.city = on; setupQuality(); } if (on && hamburg) { hamburg.low = lowQ; } document.body.classList.toggle('city', on); if (sky && world) { applySeason(); cityCycle(on); } };
+const cityView = (on) => { skyEnv.set(on); if (!!VIEW.city !== on) { VIEW.city = on; setupQuality(); } if (on && hamburg) hamburg.setLow(lightCity); document.body.classList.toggle('city', on); if (sky && world) { applySeason(); cityCycle(on); } };
 // in Hamburg the day runs its course and the weather changes, whatever is set for the other roads (switch: Settings)
 const cityCycle = (on) => { const go = on && settings.cityCycle !== '0' && !skyForced; sky.noSnow = go; sky.dayLength = go ? 840 : 420; if (go) { sky.timeMode = 'cycle'; sky.weatherMode = 'dynamic'; if (sky.weather === 'snow') sky.setWeather('cloudy', true); sky.snowCover = 0; } else if (!skyForced) { sky.setTimeMode(settings.time); sky.setWeatherMode(settings.weather); } };
 // variant: a mode on top of the Autobahn ('police', 'cannon', 'truck') or the Landstraße ('drift'); '' for the plain one
@@ -499,7 +500,7 @@ async function startCourse() {
     track.setVisible(false); country?.setVisible(false); hitch.reset(null); if (variant === 'truck' || variant === 'police') setSpecial(variant); else if (veh.spec.loaner) setCar(settings.car);
     mode = 'loading'; showLoading({ name: 'Hamburg', flag: '🇩🇪', country: 'Germany' });
     try {
-      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.low = lowQ; await hamburg.load(); cityView(true); sky.golden = true; if (settings.cityCycle !== '0' && !skyForced) sky.time = 16.8; else if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
+      if (!hamburg) hamburg = new Hamburg(scene, traffic.factory, (m, k) => world._snowy(m, k), renderer); course = hamburg; hamburg.setLow(lightCity); await hamburg.load(); cityView(true); sky.golden = true; if (settings.cityCycle !== '0' && !skyForced) sky.time = 16.8; else if (settings.time === 'cycle' && !skyForced) sky.time = 18.7; hamburg.setVisible(true); hamburg.start(...startAt(variant, driftKind));
       for (let k = 0; k < 400 && !hamburg.ready; k++) await new Promise((r) => setTimeout(r, 50));
       await hamburg.warm(renderer, camera, scene);
     } catch (e) { console.error(e); hideLoading(); hamburg?.setVisible(false); hamburg = null; course = null; restoreAutobahn(); go('main'); toast('COULD NOT LOAD HAMBURG', 'Please try again', 'bad'); return; }
@@ -1069,10 +1070,10 @@ function endRun(reason) { if (run.wreckT > 0) return; run.end = reason; run.wrec
 const chainsOn = () => settings.chains === '1' && sky.snowCover > 0.25;
 function grip() {
   const winter = settings.tyres === 'winter', snowK = chainsOn() ? 0.12 : winter ? 0.3 : 0.62;
-  let g = 1 - (winter ? 0.34 : 0.38) * sky.wet - 0.12 * sky.cur.storm - snowK * sky.snowCover;
+  let g = 1 - (winter ? 0.11 : 0.14) * sky.wet - 0.03 * sky.cur.storm - snowK * sky.snowCover;
   if (winter && sky.snowCover < 0.1 && sky.wet < 0.2) g *= 0.96;
   if (!veh.spec.loaner) g *= 1 - 0.15 * (settings.wear?.[veh.spec.id] || 0);   // worn tyres
-  if (sky.cur.rain > 0.3) g *= 1 - 0.16 * clamp((veh.speed - 30) / 40, 0, 1) * sky.cur.rain;   // aquaplaning
+  if (sky.cur.rain > 0.3) g *= 1 - 0.06 * clamp((veh.speed - 38) / 40, 0, 1) * sky.cur.rain;   // aquaplaning
   return Math.max(0.3, g);
 }
 // Autobahn mode: a calmer car on the Autobahn itself (less of the extra cornering grip, a slower rack); the
@@ -1614,12 +1615,13 @@ function updateCamera(dt, t) {
     // off the Autobahn roads bend, so the camera sits squarely behind the car and turns fully with it
     // (on the Autobahn it lags a little sideways, which keeps lane changes smooth); blended over ~1 s
     const offA = course || veh.x > 8 && !world.land.onAutobahn(veh.x, veh.s) ? 1 : 0; view.off += (offA - view.off) * Math.min(1, dt * (course ? 20 : 1.5));
-    if (course) camX = veh.x; else camX += (veh.x - camX) * Math.min(1, dt * 30);   // in the city and on the tracks the camera is fixed to the car
-    // the chase camera stays right behind the car through every bend and lane change (only a light smoothing
-    // against jitter); it trails only in a real spin, so the view does not whip round
+    camX = veh.x;   // the car is always exactly in the middle
+    // the chase camera swings round the car a little slower than the car turns: it starts at once, trails by a few degrees
+    // in the bend and is straight behind again a moment after the car is. It looks along its own direction through the
+    // car, so the car never leaves the middle. In a real spin it trails more, so the view does not whip round
     // on a course the road can point anywhere: follow the car all the way round (unwrapped angle)
     const target = veh.rolling ? view.camYaw : view.camYaw + wrapA(veh.psi - view.camYaw);
-    view.camYaw += (target - view.camYaw) * (1 - Math.exp(-dt * (Math.abs(veh.r) > 1.6 ? 4 : course ? 26 : 18)));
+    view.camYaw += (target - view.camYaw) * (1 - Math.exp(-dt * (Math.abs(veh.r) > 1.6 ? 4 : 7 + 5 * clamp((veh.speed - 20) / 40, 0, 1))));
     const cy = Math.cos(view.camYaw), syw = Math.sin(view.camYaw);
     if (inCar) {
       // eye in the driver's seat: the head moves with g-forces, looks a little into turns
@@ -1642,7 +1644,7 @@ function updateCamera(dt, t) {
     // on hills the camera rides with the car, and never dips under the road behind it
     const camGround = course ? Math.max(carH, course.heightAt(cx - syw * back, -(pz + cy * back)) + 0.6) : 0;
     camera.position.set(cx - syw * back, up + camGround, pz + cy * back);
-    _t.set(veh.x + syw * 14, (camMode === 0 ? 1.05 : 0.8) + carH, pz - cy * (camMode === 0 ? 16 : 20));
+    { const ah = camMode === 0 ? 16 : 20; _t.set(cx + syw * ah, (camMode === 0 ? 1.05 : 0.8) + carH, pz - cy * ah); }
     if (veh.rolling) _t.set(veh.x, veh.yc + carH, pz);
     const fov = viewFov(56 + 30 * vn * vn / (0.35 + vn));
     const k = (shake + vn * vn * vn * 0.045 + (run.roadKind === 'dirt' ? Math.min(0.05, veh.speed * 0.0025) : 0)) * sh;   // gravel rumbles
@@ -2548,7 +2550,7 @@ function frame() {
   // Auto graphics: if driving runs below ~28 fps for a few seconds, step the quality down
   if (settings.quality === 'auto' && mode === 'play' && autoQ !== 'low' && !bench.on) {
     perf.t += real; perf.n++;
-    if (perf.t > 4) { if (perf.t / perf.n > 1 / 28) { autoQ = autoQ === 'high' ? 'medium' : 'low'; setupQuality(); toast('GRAPHICS: ' + autoQ.toUpperCase(), 'for smoother driving', ''); } perf.t = 0; perf.n = 0; }
+    if (perf.t > 4) { if (perf.t / perf.n > (dyn.s <= 0.75 || VIEW.scale <= 0.7 ? 1 / 45 : 1 / 32)) { autoQ = autoQ === 'high' ? 'medium' : 'low'; setupQuality(); toast('GRAPHICS: ' + autoQ.toUpperCase(), 'for smoother driving', ''); } perf.t = 0; perf.n = 0; }
   } else { perf.t = 0; perf.n = 0; }
 }
 function sirenState() {
