@@ -1166,16 +1166,39 @@ function driftFeel() {
   const L = T.lock || 0, H = T.hb || 0, Rr = T.rear || 0, D = DRIFT_FEEL;
   _dfKey = key; return (_df = { ...D, lock: D.lock * (1 + 0.16 * L), flick: D.flick * (1 + 0.15 * L), hbLoss: D.hbLoss * (1 + 0.3 * H), hbDrag: D.hbDrag * (1 + 0.25 * H), grip: D.grip * (1 - 0.07 * Rr), front: D.front * (1 + 0.075 * Rr), spinAt: D.spinAt * (1 + 0.04 * Rr) });
 }
+// how high the car is above the ground on hills, kerbs and roundabouts: when the ground falls away faster than the car can drop, it flies
+const hop = { z: 0, v: 0, g: 0, t: 0, x: 0, s: 0, on: false, side: 0, rough: 0, best: 0 };
+function hopReset(c) { Object.assign(hop, { z: 0, v: 0, t: 0, x: veh.x, s: veh.s, on: true, side: 0, rough: 0 }); hop.g = c.hill(veh.x, veh.s); }
+function hopStep(h, c) {
+  const d = Math.hypot(veh.x - hop.x, veh.s - hop.s); if (!hop.on || d > 6 || veh.rolling) return hopReset(c); hop.x = veh.x; hop.s = veh.s;
+  // the ground under the car, evened out over its wheelbase
+  // (on bridges and the Autobahn over a longer stretch: they are built with rounded tops)
+  const w = c.swell ? c.swell() : 0; hop.w = (hop.w ?? w) + (w - (hop.w ?? w)) * Math.min(1, h * 3); const q = Math.max(veh.L * 0.3, hop.w), sn = Math.sin(veh.psi) * q, cs = Math.cos(veh.psi) * q; let g = (c.hill(veh.x + sn, veh.s + cs) + c.hill(veh.x - sn, veh.s - cs)) / 2; if (q > 3) g = g * 0.4 + (c.hill(veh.x, veh.s) + c.hill(veh.x + sn / 2, veh.s + cs / 2) + c.hill(veh.x - sn / 2, veh.s - cs / 2)) * 0.2;
+  const up = g - hop.g; hop.g = g;
+  if (Math.abs(up) > 0.45) { hop.z = 0; hop.v = 0; hop.t = 0; return; }   // onto or off a bridge: no real step
+  if (hop.z <= 0) {   // on its wheels: the springs follow the ground until it drops away too fast
+    const rate = up / h, free = hop.v - 7.5 * h; if (free - rate > 0.32 && veh.speed > 7) { hop.v = Math.min(free, 3); hop.z = Math.max(0.001, (hop.v - rate) * h); hop.t = 0; } else hop.v += (rate - hop.v) * Math.min(1, h * 15);
+  } else {
+    hop.v -= 7.5 * h; hop.z += hop.v * h - up; hop.t += h; if (hop.z > hop.best) hop.best = hop.z;
+    if (hop.z <= 0) { const hit = up / h - hop.v; hop.z = 0; if (hop.t > 0.14) { view.dive = Math.max(view.dive || 0, clamp(hit * 0.03, 0.03, 0.16)); audio.impact(clamp(hit / 9, 0.12, 0.8)); haptic(Math.round(20 + hit * 9)); shake = Math.max(shake, clamp(hit / 18, 0.06, 0.4)); veh.vx *= 0.985; veh.vs *= 0.985; for (const q of [-1, 1]) fx.puff(veh.x + Math.cos(veh.psi) * q * 0.7, 0.2, veh.s, veh.vx * 0.3, veh.vs * 0.3, 2, false, 0.8); if (hit > 7) hurt((hit - 6) * 1.4, 'land'); } hop.v = clamp(up / h, -3, 3); }
+  }
+}
+// two wheels up a kerb: a knock through the car, and rough going as long as it stays there
+function kerbs(dt, c) {
+  const sn = Math.sin(veh.psi), cs = Math.cos(veh.psi), a = veh.L * 0.33, w = veh.W * 0.44; let side = 0, soft = 0; for (const [f, r] of [[a, w], [a, -w], [-a, w], [-a, -w]]) { const k = c.surf(veh.x + sn * f + cs * r, veh.s + cs * f - sn * r); if (k) side++; if (k === 2) soft++; }
+  const v = veh.speed; if (side !== hop.side && v > 1.5 && hop.z <= 0) { const n = Math.abs(side - hop.side), up = side > hop.side, q = clamp(v / 22, 0.1, 1); audio.thud(); if (up && v > 9) audio.impact(q * 0.35); haptic(Math.round(14 + q * 40)); shake = Math.max(shake, q * (up ? 0.22 : 0.12)); const keep = 1 - (up ? 0.028 : 0.01) * n * q; veh.vx *= keep; veh.vs *= keep; veh.r += (Math.random() - 0.5) * q * (up ? 0.34 : 0.14); if (up && v > 25) hurt(0.35 + (v - 25) * 0.03, 'kerb'); }
+  hop.side = side; hop.rough = (hop.z > 0 ? 0 : side / 4 * 0.35 + soft / 4 * 0.65); if (hop.rough && v > 4) shake = Math.max(shake, hop.rough * clamp(v / 26, 0, 1) * 0.16);
+}
 function coursePhysics(dt, driving) {
   const n = 4, h = dt / n, base = grip(), c = course;
   veh.driftFeel = variant === 'drift' ? driftFeel() : null;
   cenv.assist = variant !== 'drift'; cenv.canRoll = variant !== 'drift'; cenv.drift = variant === 'drift' ? 1 : 0;   // drift mode: stability control off, and a big slide does not trip the car over
-  cenv.base = base; cenv.mu = (x, s) => base * c.grip(x, s); cenv.drag = (x, s) => c.drag(x, s);
-  cenv.grade = (x, s, psi) => { const d = 2.5, a = c.heightAt(x + Math.sin(psi) * d, s + Math.cos(psi) * d), b = c.heightAt(x - Math.sin(psi) * d, s - Math.cos(psi) * d); return (a - b) / (2 * d); };
+  cenv.base = base; const fly = !!c.feel; cenv.mu = (x, s) => base * (fly && hop.z > 0.02 ? 0.03 : c.grip(x, s)); cenv.drag = (x, s) => (fly && hop.z > 0.02 ? 0 : c.drag(x, s));
+  cenv.grade = (x, s, psi) => { if (fly && hop.z > 0.02) return 0; const d = 2.5, a = c.heightAt(x + Math.sin(psi) * d, s + Math.cos(psi) * d), b = c.heightAt(x - Math.sin(psi) * d, s - Math.cos(psi) * d); return (a - b) / (2 * d); };
   const held = (gameMode === 'track' && !track.lightsOut) || (variant === 'sprint' && sprint.count > 0);     // on the grid until the lights go out
   const inp = chainLimit(driving && !veh.wrecked && !held && !(fuelOn() && run.fuel <= 0) ? input : !held && driving && !veh.wrecked ? { ...input, throttle: 0 } : held ? { throttle: 0, brake: 1, steer: 0 } : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 }, dt);
   for (let k = 0; k < n; k++) {
-    veh.step(h, inp, cenv);
+    veh.step(h, inp, cenv); if (fly) hopStep(h, c);
     const hw = c.walls(veh);
     if (hw && hw.j > 0) {
       const dv = hw.j / veh.m;
@@ -1203,7 +1226,7 @@ function coursePhysics(dt, driving) {
     if (e.type === 'impact' && e.strength > 0.3) roofDent(Math.min(1, e.strength));
     if (e.type === 'impact') { audio.impact(e.strength); haptic(Math.round(30 + e.strength * 80)); shake = Math.max(shake, e.strength * 0.5); }
   }
-  veh.events.length = 0; flushDents(dt);
+  veh.events.length = 0; flushDents(dt); if (fly) kerbs(dt, c);
 }
 // dents where the car was hit: the contact point in car space, pushed in along the face it hit.
 // the strongest hit of each frame is kept and applied once (a scrape along a rail does not stack up dents)
@@ -1574,9 +1597,13 @@ function updateCar(dt) {
   let gp = 0, gr = 0; carH = 0;
   if (course && mode !== 'menu' && mode !== 'garage') {   // hills and banking: sit the car on the road
     const sn = Math.sin(veh.psi), cs = Math.cos(veh.psi), a = veh.L * 0.4, w = veh.W * 0.45;
-    const hf = course.heightAt(veh.x + sn * a, veh.s + cs * a), hr = course.heightAt(veh.x - sn * a, veh.s - cs * a);
-    const hR = course.heightAt(veh.x + cs * w, veh.s - sn * w), hL = course.heightAt(veh.x - cs * w, veh.s + sn * w);
+    const at = course.feel ? (x, s) => course.feel(x, s) : (x, s) => course.heightAt(x, s), hf = at(veh.x + sn * a, veh.s + cs * a), hr = at(veh.x - sn * a, veh.s - cs * a);
+    const hR = at(veh.x + cs * w, veh.s - sn * w), hL = at(veh.x - cs * w, veh.s + sn * w);
     carH = (hf + hr + hR + hL) / 4; gp = Math.atan2(hf - hr, 2 * a); gr = Math.atan2(hR - hL, 2 * w);
+    if (course.feel) {   // the body takes a moment to follow the ground, and keeps its attitude in the air
+      const k = 1 - Math.exp(-dt * (hop.z > 0.02 ? 1.6 : 15)); hop.gp = (hop.gp || 0) + (gp - (hop.z > 0.02 ? 0.05 : 0) - (hop.gp || 0)) * k; hop.gr = (hop.gr || 0) + (gr - (hop.gr || 0)) * k; gp = hop.gp; gr = hop.gr;
+      hop.sm = hop.sm === undefined || Math.abs(carH - hop.sm) > 1 ? carH : hop.sm + (carH - hop.sm) * (1 - Math.exp(-dt * 28)); view.dive = (view.dive || 0) * Math.exp(-dt * 6); const q = (hop.rough || 0) * clamp(veh.speed / 14, 0, 1); carH = hop.sm + Math.max(0, hop.z) - view.dive + q * 0.022 * (Math.sin(ss * 5.1 + veh.x * 3.3) + Math.sin(ss * 11.7 - veh.x * 7.9) * 0.6);
+    }
   }
   rig.position.set(veh.x, carH + (veh.rolling ? veh.yc : H / 2) + bump, -(veh.s - world.s));
   rig.rotation.set((veh.rolling ? 0 : view.pitch) + bump * 0.5 + gp, -veh.psi, -(veh.phi + (veh.rolling ? 0 : view.lean)) + rock * 0.35 + gr);
@@ -2684,9 +2711,9 @@ if (nativeApp) {
   nativeApp.addListener('appStateChange', ({ isActive }) => { if (!isActive && mode === 'play') go('pause'); audio.setHidden(!isActive); });
 }
 sky.setWeather(settings.weather === 'dynamic' ? 'clear' : settings.weather, true);
-window.__game = { get phone() { return phone; }, get cityMap() { return cityMap; }, CARS, career, endRun, renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
+window.__game = { hop, get phone() { return phone; }, get cityMap() { return cityMap; }, CARS, career, endRun, renderer, scene, camera, simulate, input, keys, player: veh, veh, run, sky, world, traffic, police, events, audio, settings, cockpit, fx, go, setCar,
   story, storyLaunch, hitch, haul, jobs, get hamburg() { return hamburg; }, get storyStep() { return storyStep; },
-  get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get city() { return city; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
+  get mode() { return mode; }, duel, sprint, battle, drag, dragGhost, startEvent: (id) => { careerEv = EVENTS.find((e) => e.id === id); gameMode = careerEv.mode; variant = careerEv.variant || ''; driftKind = careerEv.sub || ''; go('play'); }, track, get course() { return course; }, get country() { return country; }, get gameMode() { return gameMode; }, get carMesh() { return carMesh; }, set cam(v) { camMode = v; }, get cam() { return camMode; }, set orbit(v) { orbit = v; }, get variant() { return variant; }, patrol, cannon, haul, drift, bounty, hitch, convoy, replay, photo, savePhoto, wev, camp, coach };
 frame();
 bootStep(1, 'Ready').then(() => { empirePay(); const el = document.getElementById('bootscr'); if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 450); } if (!settings.profile) go('profile'); else setTimeout(guideCheck, 1200); });   // a returning player: anything the guide still has for them (the starter gift)
 // traffic models not needed on the menu are built in the gaps between frames

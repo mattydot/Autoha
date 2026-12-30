@@ -7,7 +7,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
 
 HALF = 10.0          # from the middle of the ring to the middle of one carriageway
-C0, AX, BX = (2500, -3500), 8000, 8550
+C0, AX, BX = (250, -1250), 6050, 6600
 CENTRE = (500, 500, 4300, 3100)   # the city, an oval: the ring goes round it
 
 def line(houses, roads, rcls, water, rails):
@@ -63,7 +63,7 @@ class Work:
 def roundabout(W, n, r, blocked, arms=None):
     "node n becomes a circle; False if there is no room"
     c = W.nodes[n]; arms = [e for e in W.edges if e['a'] == n or e['b'] == n]
-    if len(arms) < 3 or any(e['a'] == e['b'] or LineString(e['p']).length < r + 22 or e['one'] and not e['link'] for e in arms) or blocked(c, r + 7, arms): return False
+    if len(arms) < 3 or any(e['a'] == e['b'] or LineString(e['p']).length < r + 26 or e['one'] and not e['link'] for e in arms) or blocked(c, r + 7, arms): return False
     cut = []
     for e in arms:
         g = LineString(e['p']); L = g.length; end = e['b'] == n; p = np.array(g.interpolate(L - r if end else r).coords[0]); u = p - c; u = u / np.hypot(*u); cut.append((math.atan2(u[1], u[0]) % (2 * math.pi), e, end, c + u * r))
@@ -78,7 +78,7 @@ def roundabout(W, n, r, blocked, arms=None):
         else: e['p'] = np.vstack([p[None], e['p'][k]]); e['lev'] = np.r_[0, e['lev'][k]]; e['a'] = i
     cl = min(4, max(3, min(e['cls'] for _, e, _, _ in cut if not e['link']))) if any(not e['link'] for _, e, _, _ in cut) else 4; nm = max((e['name'] for _, e, _, _ in cut), key=len)
     for k in range(len(cut)):
-        a0, a1 = cut[k][0], cut[(k + 1) % len(cut)][0]; da = (a1 - a0) % (2 * math.pi); m = max(3, int(da * r / 3.2)); t = a0 + np.linspace(0, da, m + 1); W.add(ids[k], ids[(k + 1) % len(cut)], np.column_stack([c[0] + r * np.cos(t), c[1] + r * np.sin(t)]), cl, True, 5.8, 1, 30, nm, rb=True)
+        a0, a1 = cut[k][0], cut[(k + 1) % len(cut)][0]; da = (a1 - a0) % (2 * math.pi); m = max(3, int(da * r / 3.2)); t = a0 + np.linspace(0, da, m + 1); W.add(ids[k], ids[(k + 1) % len(cut)], np.column_stack([c[0] + r * np.cos(t), c[1] + r * np.sin(t)]), cl, True, 7.0, 1, 30, nm, rb=True)
     return True
 
 def build(nodes, edges, houses, water, rails, area):
@@ -123,7 +123,7 @@ def build(nodes, edges, houses, water, rails, area):
         "is there room for this ramp?"
         L0 = LineString(r); inner = shapely.ops.substring(L0, 14, L0.length - 14)
         if any(inner.crosses(geo[j]) for j in old.query(inner, predicate='crosses') if j in mine or trim[0] or trim[1]): return 'road'
-        l = shapely.ops.substring(L0, trim[0], L0.length - trim[1]); b = l.buffer(5.5); d0 = [L0.project(Point(p)) for p in r]; up.clear()
+        l = shapely.ops.substring(L0, trim[0], L0.length - trim[1]); b = l.buffer(6.5); d0 = [L0.project(Point(p)) for p in r]; up.clear()
         for j in old.query(b, predicate='intersects'):
             if j in mine: continue
             c = geo[j].intersection(b); a_ = [L0.project(Point(p)) for q_ in getattr(c, 'geoms', [c]) for p in q_.coords]; lo, hi = min(a_) - 9, max(a_) + 9; road = hi if way == 0 else L0.length - lo
@@ -139,7 +139,7 @@ def build(nodes, edges, houses, water, rails, area):
         if len(h) > 7 or sum(houses[j].area for j in h) > 1800: return 'houses'
         if sum(water[j].intersection(b).area for j in wt.query(b)) > 90: return 'water'
         v = np.diff(r, axis=0); h = np.unwrap(np.arctan2(v[:, 1], v[:, 0])); ln = np.hypot(*v.T)
-        return 'bend' if (np.abs(np.diff(h)) / (ln[1:] + ln[:-1]) * 2 > 1 / 26).any() else ''
+        return 'bend' if (np.abs(np.diff(h)) / (ln[1:] + ln[:-1]) * 2 > 1 / 52).any() else ''
     jobs = []; taken = []; ramps = []; names = []      # ramps: (from, to, points): 'r', metres, side on the ring; 'e', edge, metres on a road
     cross = []
     for k in old.query(mid, predicate='intersects'):
@@ -215,11 +215,11 @@ def build(nodes, edges, houses, water, rails, area):
             if not parts[j]: parts[j] = [(0.0, edges[j])]
             base, e = [p_ for p_ in parts[j] if p_[0] < dj][-1]; nd, f = W.split(e, dj - base); parts[j].append((dj, f)); parts[j].sort(key=lambda p_: p_[0]); onroad[key] = nd
         nd = onroad[key]; term[nd] = kind
-        if way == 0: W.add(at_ring[i], nd, r, 0, True, 5.6, 1, 60, '', link=True, ramp=True, lev=np.ceil(nd_ / 6.7).astype(int), over=(D, nd_))
-        else: W.add(nd, at_ring[i], r, 0, True, 5.6, 1, 60, '', link=True, ramp=True, lev=np.ceil(nd_ / 6.7).astype(int), over=(D, nd_))
+        if way == 0: W.add(at_ring[i], nd, r, 0, True, 7.2, 1, 70, '', link=True, ramp=True, lev=np.ceil(nd_ / 6.7).astype(int), over=(D, nd_))
+        else: W.add(nd, at_ring[i], r, 0, True, 7.2, 1, 70, '', link=True, ramp=True, lev=np.ceil(nd_ / 6.7).astype(int), over=(D, nd_))
     done = 0; term = [k_ for k_, v in term.items() if v == 'x']
     for nd in term:
-        for r in (17, 14.5):
+        for r in (21, 17.5):
             if roundabout(W, nd, r, lambda c, r_, arms: len(bt.query(Point(c), predicate='dwithin', distance=r_ - 4)) or any(geo[j].distance(Point(c)) < r_ and not any(LineString(x['p']).distance(geo[j]) < 0.5 for x in arms) for j in old.query(Point(c).buffer(r_)))): done += 1; break
     # country crossroads
     deg = collections.defaultdict(list)

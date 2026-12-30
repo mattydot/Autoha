@@ -55,6 +55,8 @@ const REACH = { steel: [230, 900], kerb: [30, 160], mark: [120, 420], stone: [25
 // what stands at the kerb: the models and how often each one comes up
 const PARKED = ['hatch', 'wagon', 'sedan', 'suv', 'compact', 'van', 'ev', 'city', 'oldie', 'crossover'], PARK_MIX = [0, 1, 2, 3, 4, 5, 6, 0, 1, 3, 4, 6, 7, 2, 9, 8, 0, 9];
 
+// do two cars overlap (seen from above)
+const touch = (a, b) => { const dx = b.x - a.x, ds = b.s - a.s; for (const h of [a.psi, a.psi + 1.5708, b.psi, b.psi + 1.5708]) { const p = Math.abs(Math.cos(a.psi - h)), q = Math.abs(Math.sin(a.psi - h)), u = Math.abs(Math.cos(b.psi - h)), v = Math.abs(Math.sin(b.psi - h)); if (Math.abs(dx * Math.sin(h) + ds * Math.cos(h)) > (p * a.L + q * a.W + u * b.L + v * b.W) / 2 + 0.05) return false; } return true; };
 export class Hamburg {
   constructor(scene, factory, snowy, renderer) {
     this.renderer = renderer;
@@ -238,8 +240,22 @@ export class Hamburg {
     for (const k of l) { const e = this.net.edges[k]; if (!e.up) continue; this.net.proj(e, x, s, P); if (P.h > h && P.h < y + 1.3 && (P.dist < e.w / 2 + 0.9 || this.net.disc(e, x, s, 0.5))) h = P.h; } return h;
   }
   _onRoad(x, s, m = 0) { const l = this.net.near(x, s, this._g || (this._g = [])), P = this._gp || (this._gp = {}); for (const k of l) { const e = this.net.edges[k]; this.net.proj(e, x, s, P); if ((P.dist < e.w / 2 + m || (e.up && this.net.disc(e, x, s, m - 0.45))) && Math.abs(P.h - this.y) < 2) return e; } return null; }
-  grip(x, s) { if (inYard(x, s) || inPort(x, s)) return 1; const e = this._onRoad(x, s, 0.1); if (e) return 1; return this._onRoad(x, s, 3) ? 0.93 : 0.66; }
-  drag(x, s) { return inYard(x, s) || inPort(x, s) || this._onRoad(x, s, 3.2) ? 0 : 0.14; }
+  /** what is under a wheel: 0 street, 1 pavement or verge, 2 grass and gardens */
+  surf(x, s) {
+    if (this.y > 0.6 || inYard(x, s) || inPort(x, s) || this._onRoad(x, s, 0.12)) return 0; if (this.net.mound(x, s) > 0) return 2; if (this._pumpNear(x, s)) return 0;
+    // the rounded corner of a junction belongs to the street
+    const e = this._onRoad(x, s, 2.2); if (e) { const N = this.net; for (const n of [e.a, e.b]) if (N.adj[n].length > 2) { let w = 0; for (const k of N.adj[n]) w = Math.max(w, N.edges[k].w); if (Math.hypot(N.NX[n] - x, N.NS[n] - s) < w / 2 + e.w / 2 + 1.2) return 0; } return 1; }
+    return this._onRoad(x, s, 3.4) ? 1 : 2;
+  }
+  _pumpNear(x, s) { for (const g of this.head.gas || []) if (Math.abs(g[0] - x) < 24 && Math.abs(g[1] - s) < 24) return true; return false; }
+  /** the ground without kerbs: what a car flies off */
+  hill(x, s) { return this.heightAt(x, s) + (this.y > 0.6 ? 0 : Math.max(0, this.net.mound(x, s) - 0.15)); }
+  /** half the length (m) over which the road is rounded off for a car at speed */
+  swell() { const e = this.loc.e; return e && this.loc.dist < e.w / 2 + 1 ? (e.cls < 2 ? 16 : this.y > 0.4 || e.up ? 10 : 0) : 0; }
+  /** height for the wheels: the ground, the kerb and the hill on a roundabout */
+  feel(x, s) { const h = this.heightAt(x, s); if (this.y > 0.6) return h; const m = this.net.mound(x, s); return h + (m || (this.surf(x, s) ? 0.13 : 0)); }
+  grip(x, s) { return [1, 0.8, 0.56][this.surf(x, s)]; }
+  drag(x, s) { return [0, 0.17, 0.3][this.surf(x, s)]; }
   walls(veh) {
     let best = null; const t = this._tileAt(veh.x, veh.s);
     const hit = (ax, as, bx, bs, th) => { const L = Math.hypot(bx - ax, bs - as); if (L < 0.05) return; WALL.x = (ax + bx) / 2; WALL.s = (as + bs) / 2; WALL.psi = Math.atan2(bx - ax, bs - as); WALL.L = L; WALL.W = th; const h = sat(veh, WALL); if (!h) return; const j = resolve(veh, WALL, h, 0.15, 0.32); if (!best || j > best.j) best = { j, n: h.n, p: h.p, soft }; }; let soft = false;
@@ -258,7 +274,7 @@ export class Hamburg {
   roadHeading() { const l = this.loc; if (!l.e) return 0; return l.dir > 0 ? Math.atan2(l.tx, l.ts) : Math.atan2(-l.tx, -l.ts); }
   recover(veh) { const l = this.locate(veh.x, veh.s, veh.psi, this.y, this.loc.i) || this.loc, e = l.e, dir = e.one ? 1 : this.loc.dir || 1, o = this.net.at(e, clamp(l.d, 6, e.len - 6)), lat = this._lane(e, dir, e.lanes - 1) * dir; veh.reset(o.x + o.ts * lat, o.s - o.tx * lat, 0); veh.psi = Math.atan2(o.tx * dir, o.ts * dir); this.y = o.h; for (const c of this.cars) if (Math.hypot(c.x - veh.x, c.s - veh.s) < 14) c.done = true; }
   /** put the car on the street nearest to a place */
-  place(x, s, ring) { let l = null; if (ring === 1) { let b = 1e9; for (const e of this.net.edges) if (e.ring && !e.link) { const o = this.net.at(e, e.len / 2, {}), d = Math.hypot(o.x - x, o.s - s); if (d < b) { b = d; l = { e, d: e.len / 2 }; } } const o = this.net.at(l.e, l.d), lat = this._lane(l.e, 1, l.e.lanes - 1); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: l.e.id, h: o.h }; } for (let r = 0; r < 12 && !l; r++) for (let k = 0; k < 8 && !l; k++) l = this.locate(x + Math.cos(k * 0.785) * r * 40, s + Math.sin(k * 0.785) * r * 40); const e = l.e, o = this.net.at(e, clamp(l.d, Math.min(8, e.len / 2), Math.max(e.len - 8, e.len / 2))), lat = this._lane(e, 1, e.lanes - 1); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: e.id, h: o.h, lat }; }
+  place(x, s, ring) { let l = null; if (ring === 1) { let b = 1e9; for (const e of this.net.edges) if (e.ring && !e.link) { const o = this.net.at(e, e.len / 2, {}), d = Math.hypot(o.x - x, o.s - s); if (d < b) { b = d; l = { e, d: e.len / 2 }; } } const o = this.net.at(l.e, l.d), lat = this._lane(l.e, 1, l.e.lanes - 1); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: l.e.id, h: o.h }; } for (let r = 0; r < 12 && !l; r++) for (let k = 0; k < 8 && !l; k++) l = this.locate(x + Math.cos(k * 0.785) * r * 40, s + Math.sin(k * 0.785) * r * 40); if (!l) { let b = 1e9; for (const e of this.net.edges) { const o = this.net.at(e, e.len / 2, {}), d = Math.hypot(o.x - x, o.s - s); if (d < b && !e.link) { b = d; l = { e, d: e.len / 2 }; } } } const e = l.e, o = this.net.at(e, clamp(l.d, Math.min(8, e.len / 2), Math.max(e.len - 8, e.len / 2))), lat = this._lane(e, 1, e.lanes - 1); return { x: o.x + o.ts * lat, s: o.s - o.tx * lat, psi: Math.atan2(o.tx, o.ts), i: e.id, h: o.h, lat }; }
   start(x = 60, s = -60, ring = 0) {
     this.live = false; this._feed(1e9); for (const c of this.cars) this._free(c); this.cars.length = 0; this.people?.clear(); this.cops?.reset(); this.farms?.clear(); this.life?.clear(); this.pulse?.reset(); this._tc = []; const p = this.place(x, s, ring); this.trams?.clear(p.x, p.s); this.signs?.clear(); this.px = p.x; this.ps = p.s; this.y = p.h; this.dist = 0; this.loc = { ...this.locate(p.x, p.s, p.psi, p.h), dir: 1, along: 0 }; this.lx = p.x; this.ls = p.s; this._stream(true); return p;
   }
@@ -364,6 +380,15 @@ export class Hamburg {
     const n = c.nx; if (n) { const r1 = Math.min(len * 0.45, c.tr || 7), r2 = Math.min(n.e.len * 0.45, c.tr || 7); if (c.p > len - r1) bend(c.e, c.dir, c.k, n.e, n.dir, c.k, (c.p - len + r1) / (r1 + r2)); } if (c.pv) { const r1 = Math.min(c.pv.e.len * 0.45, c.tr0 || 7), r2 = Math.min(len * 0.45, c.tr0 || 7); if (c.p < r2) { const t = c.tr; c.tr = c.tr0; bend(c.pv.e, c.pv.dir, c.pv.k, c.e, c.dir, c.k, (r1 + c.p) / (r1 + r2)); c.tr = t; } else c.pv = null; }
     h += N.H(x, s); const m = Math.hypot(tx, ts) || 1; tx /= m; ts /= m; if (dt > 0) { c.vx = (x - c.x) / dt; c.vs = (s - c.s) / dt; } c.x = x; c.s = s; c.pitch = Math.atan2(h - c.h, Math.max(0.5, c.v * dt)) * (dt > 0 && c.v > 1 ? 1 : 0); c.h = h; const want = Math.atan2(tx, ts); c.psi += dt > 0 ? wrap(want - c.psi) * Math.min(1, dt * 9) : want - c.psi;
   }
+  /** is another car in the middle of this junction whose way crosses that of c */
+  _busy(c, node) {
+    const N = this.net; for (const o of this.cars) { if (o === c || o.crashed || o.e === c.e && o.dir === c.dir || Math.abs(o.x - c.x) + Math.abs(o.s - c.s) > 60 || Math.abs(o.h - c.h) > 2.5) continue; let psi, turn, to;
+      if (o.pv && (o.dir > 0 ? o.e.a : o.e.b) === node && o.p < (o.tr0 || 7) + o.L / 2) { if (o.pv.e === c.e && o.pv.dir === c.dir) continue; psi = o.pv.psi; turn = o.pv.turn; to = o.e; }
+      else if ((o.dir > 0 ? o.e.b : o.e.a) === node && o.nx && o.e.len - o.p < (o.tr || 7) + o.L * 0.2 && (o.v > 0.6 || o.e.len - o.p < (o.tr || 7) - 1.5)) { psi = o.inPsi ?? o.psi; turn = o.nx.turn; to = o.nx.e; } else continue;
+      const opp = Math.cos(psi - c.psi) < -0.6; if (opp && turn > -0.45 && c.nx.turn > -0.45 && to !== c.nx.e) continue; if (!opp && to !== c.nx.e && c.nx.turn > 0.5 && turn > 0.5) continue; return true; } return false;
+  }
+  /** would c stand inside a car that is in front of it */
+  _bump(c) { const sn = Math.sin(c.psi), cs = Math.cos(c.psi); for (const o of this.cars) { if (o === c || Math.abs(o.x - c.x) + Math.abs(o.s - c.s) > 26 || Math.abs(o.h - c.h) > 2) continue; const f = (o.x - c.x) * sn + (o.s - c.s) * cs; if (f <= 0 || f > (o.L + c.L) / 2 + 1) continue; const g = (c.x - o.x) * Math.sin(o.psi) + (c.s - o.s) * Math.cos(o.psi); if (!o.crashed && g > 0 && (g > f || g === f && o.p > c.p)) continue; if (touch(c, o)) return true; } return false; }
   _traffic(dt, veh) {
     const N = this.net, cap = Math.min(this.low ? 17 : 34, Math.round((this.low ? 14 : 26) * (this.pulse?.factor ?? 1) * (this.dens = (this.dens ?? 1) + ((this.loc.e ? this.loc.e.cls < 2 ? 1 : this.loc.e.urban ? 0.72 + Math.min(0.5, this.loc.e.busy * 0.06) : 0.5 : 0.7) - (this.dens ?? 1)) * Math.min(1, dt * 0.2)))), G = this.npcG ?? 1; this.sT = (this.sT || 0) - dt; if (this.sT <= 0) { this.sT = 0.12; if (this.cars.length < cap) this._spawn(veh); }
     const blue = this.cops.active && this.cops.phase === 'chase' ? this.cops.l : this.siren ? [veh] : []; const vp = veh.speed, by = this._by || (this._by = new Map()); by.clear(); for (const c of this.cars) if (!c.crashed) { let l = by.get(c.e.id); if (!l) by.set(c.e.id, (l = [])); l.push(c); }
@@ -390,6 +415,8 @@ export class Hamburg {
         const line = left - tr - 1.2 - c.L / 2; if (line > (c.v < 2.5 ? -5 : -1.5) && line < 60) { if (N.sig.has(node) && !c.fast) { const ph = this.phase(node, e); if (ph >= 2 || (ph === 1 && line > c.v * c.v / 7)) stop = line; }
           else if (!e.rb && N.isRound(node)) { if (line < 25 && c.wait < 14) { const X = N.NX[node], S = N.NS[node], b = (o, v) => { const dx = X - o.x, ds = S - o.s, d = Math.hypot(dx, ds); return d < 5 || (d < 6 + v * 2.2 && v > 1 && dx * Math.sin(o.psi) + ds * Math.cos(o.psi) > -1); }, p0 = this.loc.e; if ((p0?.rb && b(veh, vp)) || this.cars.some((o) => o !== c && o.e.rb && !o.crashed && b(o, o.v))) stop = line; else if (line < 6) vt = Math.min(vt, 7); } }
           else if (N.deg(node) > 2 && line < 25 && !e.rb) { const big = Math.min(...N.adj[node].map((k) => N.edges[k].cls)); if (e.cls > big && c.wait < 7) { const X = N.NX[node], S = N.NS[node], busy = (x, s, v, psi) => { const d = Math.hypot(X - x, S - s); return d < 7 + v * 2.6 && (d < 7 || ((X - x) * Math.sin(psi) + (S - s) * Math.cos(psi)) > 0) && v > 1.5; }; if (busy(veh.x, veh.s, vp, veh.psi) || this.cars.some((o) => o !== c && o.e !== e && o.e.cls < e.cls && busy(o.x, o.s, o.v, o.psi))) { stop = line; } else if (line < 3 && c.v > 6) vt = Math.min(vt, 6); } } }
+        // nobody drives into a junction while somebody else is still crossing the way through it
+        if (line > -1.5 && line < 9 && !e.rb && !c.fast && c.nx && c.wait < 12 && N.deg(node) > 2 && stop > line && this._busy(c, node)) stop = Math.max(0, line);
         // a light behind a short street has to be seen from the street before it
         if (stop > 1e8 && c.nx && left < 60) { const f = c.nx.e, n2 = c.nx.dir > 0 ? f.b : f.a, l2 = left + f.len - N.trim(f, n2) - 1.2 - c.L / 2; if (N.sig.has(n2) && l2 < 60 && l2 > left - 3) { const ph = this.phase(n2, f); if (ph >= 2 || (ph === 1 && l2 > c.v * c.v / 7)) stop = l2; } }
         if (c.v < 0.4) c.wait += dt; else c.wait = Math.max(0, c.wait - dt * 2);
@@ -397,8 +424,8 @@ export class Hamburg {
         const g = lead - c.gap; if (lead < 150) vt = Math.min(vt, lv + (g > 0 ? Math.sqrt(2 * 3.4 * G * g) * 0.8 : g * 0.8)); vt = Math.max(0, vt);
         if (c.hold > 0) { c.hold -= dt; vt = 0; }
         const acc = clamp((vt - c.v) * (stop < 1e8 && vt < c.v ? 4 : 1.6), -8.5 * G, 2.1 * G); c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -0.8 || (c.v < 0.3 && vt < 0.5); c.p += c.v * dt;
-        if (c.p >= e.len) { if (!c.nx) c.done = true; else { c.pv = { e, dir: c.dir, k: c.k }; c.pvT = Math.abs(c.nx.turn); c.tr0 = c.tr; c.p -= e.len; c.e = c.nx.e; c.dir = c.nx.dir; c.k = Math.min(c.k, c.e.lanes - 1); c.nx = this._next(c); } }
-        if (!c.done) this._where(c, dt); if (c.wait > 45) c.done = true;
+        if (c.p >= e.len) { if (!c.nx) c.done = true; else { c.pv = { e, dir: c.dir, k: c.k, psi: c.inPsi ?? c.psi, turn: c.nx.turn }; c.pvT = Math.abs(c.nx.turn); c.tr0 = c.tr; c.p -= e.len; c.e = c.nx.e; c.dir = c.nx.dir; c.k = Math.min(c.k, c.e.lanes - 1); c.nx = this._next(c); } }
+        if (!c.done) { const x0 = c.x, s0 = c.s, q0 = c.psi, h0 = c.h; if (e === c.e && e.len - c.p > c.tr) c.inPsi = c.psi; this._where(c, dt); if (c.v > 0 && c.wait < 20 && this._bump(c)) { c.x = x0; c.s = s0; c.psi = q0; c.h = h0; if (e === c.e) c.p -= c.v * dt; c.v *= Math.max(0, 1 - 14 * dt); if (c.v < 0.6) c.v = 0; c.brake = true; c.wait += dt * 3; } } if (c.wait > 45) c.done = true;
       }
       const d = Math.hypot(c.x - veh.x, c.s - veh.s); if (d > 430) c.done = true; const m = c.mesh, u = m.userData; m.position.set(c.x, c.h, -c.s); m.rotation.y = -c.psi; m.rotation.x = clamp(c.pitch || 0, -0.2, 0.2); const sp = c.v * dt / u.wheelR; for (const w of u.wheels) w.rotation.z -= sp; if (c.chase && u.blue) { const q = (performance.now() / 60 | 0) % 8; u.blue[0].emissiveIntensity = q === 0 || q === 2 ? 12 : 0.2; u.blue[1].emissiveIntensity = q === 4 || q === 6 ? 12 : 0.2; } u.tail.emissiveIntensity = c.brake || c.crashed ? 6 : 0.3; lodFor(m, d);
     }

@@ -53,7 +53,7 @@ export function bridges(net, B) {
         { const r = sg * (fast ? hw + 0.1 : hw), k = rail.count, nx = sg * p.ts, nn = -sg * p.tx; for (const [z, h, u, v] of [[p, 0.2, p.d / 2, 0], [q, 0.2, q.d / 2, 0], [q, 1.22, q.d / 2, 1], [p, 1.22, p.d / 2, 1]]) { const w = pt(z, r, h); rail.v(w[0], w[1], w[2], nx, 0, nn, u, v); } rail.quad(k, k + 1, k + 2, k + 3); if (!low) bar(stuff, pt(p, r, 1.24), pt(q, r, 1.24), 0.09, 0.07, [58, 66, 64]); }
       }
       // where the ramp ends and the bridge begins: the abutment
-      if (i && open !== (Math.min(P[i - 1].y, p.y) > 4.15)) { const f = open ? 1 : -1, l = [pt(p, -hw * 0.98, -p.y - 0.1), pt(p, hw * 0.98, -p.y - 0.1), pt(p, hw * 0.98, -0.3), pt(p, -hw * 0.98, -0.3)]; face(conc, f > 0 ? [l[1], l[0], l[3], l[2]] : l, CON); }
+      if (i && open !== (Math.min(P[i - 1].y, p.y) > 4.15)) { const f = open ? 1 : -1, l = [pt(p, -hw * 0.98, -p.y - 0.1), pt(p, hw * 0.98, -p.y - 0.1), pt(p, hw * 0.98, -0.3), pt(p, -hw * 0.98, -0.3)]; face(conc, f > 0 ? [l[1], l[0], l[3], l[2]] : l, CON); B.seg(l[0][0], l[0][2], l[1][0], l[1][2], 1); }
       if (!open) { since = 14; continue; } since += len; const gap = y > 14 ? 56 : e.cls < 2 ? 34 : 28; if (since < gap) continue; near.length = 0; near.push(...nr); if (below(e, p.x, p.s, p.y, 2.2) || onDeck(e, p.x, p.s, p.y)) continue; since = 0; pier(p, hw, e);
     }
     flush(-1); flush(1);

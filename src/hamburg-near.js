@@ -55,7 +55,7 @@ export function wallMaterial(U, low, near) {
         if (odd && shop < 0.5) { if (ty < 1.5) r.z = 0.01; else if (ty < 2.5) { float a = min(0.46, 1.2 / M.x); r.xy = vec2(mid - a, mid + a); r.z = 0.01; } else { float a = min(0.46, 0.625 / M.x); r = vec4(mid - a, mid + a, 0.0, min(0.95, 2.6 / M.y)); } }
         vec2 a = (f - r.xz) * M, b = (r.yw - f) * M, px = fwidth(vW); float e = min(min(a.x, a.y), min(b.x, b.y)), w = max(1e-4, max(px.x * M.x, px.y * M.y)), inn = on ? clamp(e / w + 0.5, 0.0, 1.0) : 0.0; bool cut = false;
         #ifdef CUT
-        if (on) { vec2 c = vP.xz + gT.xz * (mid - f.x) * M.x; cut = distance(c, uNear.xz) < uNear.w; if (cut && e > 0.0) discard; }
+        if (on) { vec2 c = vP.xz + gT.xz * (mid - f.x) * M.x; cut = distance(c, uNear.xz) < uNear.w; if (cut && e > 0.025) discard; if (cut) inn = 0.0; }
         #endif
         if (on && !cut) { float far = smoothstep(0.3, 0.8, max(px.x, px.y)), area = (r.y - r.x) * (r.w - r.z); inn = mix(inn, area, far);
           // brick lintels, stone trims and sills around the opening

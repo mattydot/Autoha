@@ -1,5 +1,15 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.50.0: roads that make sense, hills that throw you**
+
+- **Every junction in Hamburg rebuilt.** Streets that were drawn as two thin roads side by side are one proper street now, knots of tiny road pieces are single crossings, and slip roads in town are gone. The map has 3,700 clear junctions instead of 6,400 tangled ones.
+- **Autobahn exits are wide and gentle.** The ramps are wider and their tightest bends went from 11 m to 45 m radius.
+- **A smaller Hamburg:** 169 km² instead of 306, without the empty south and east.
+- **Air time.** Take a hill or a roundabout too fast and all four wheels leave the ground. Roundabouts have real mounds, and hills are higher.
+- **Kerbs matter.** Hitting one knocks the car about, pavements slow you down, grass even more.
+- **Cars no longer drive into each other at the lights:** they wait until the junction is clear.
+- **Fixes:** bright cracks round the windows closed, bridge ends are solid, cyclists keep to the pavement.
+
 **New in 1.49.0: lorries that match the cars**
 
 - **New articulated lorry**, built in Blender like the cars: modern cab with real lamps, grille and mirrors, chassis with tanks and side panels, and a detailed trailer with doors, lamps and three axles. You drive it in the lorry jobs too.

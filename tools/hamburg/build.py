@@ -11,11 +11,11 @@ import numpy as np, shapely, pyarrow.parquet as pq, mapbox_earcut as earcut
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ring, extras, boats
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ring, extras, boats, tidy
 
 SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/hamburg')
 LON0, LAT0 = 9.9920, 53.5503; KX, KY = math.cos(math.radians(LAT0)) * 111320, 111195
-X0, X1, S0, S1 = -6000, 11000, -12500, 5500; T = 500; NX, NS = (X1 - X0) // T, (S1 - S0) // T
+X0, X1, S0, S1 = -6000, 6500, -8000, 5500; T = 500; NX, NS = (X1 - X0) // T, (S1 - S0) // T
 AREA = box(X0, S0, X1, S1)
 P = lambda lon, lat: ((lon - LON0) * KX, (lat - LAT0) * KY)
 def geoms(col): return shapely.transform(shapely.from_wkb(np.array(col, dtype=object)), lambda c: np.column_stack([(c[:, 0] - LON0) * KX, (c[:, 1] - LAT0) * KY]))
@@ -174,7 +174,7 @@ def terrain(water, B):
     for sg in (4, 3, 3):
         a = gaussian_filter(z * w, sg) + 0.002 * gaussian_filter(z * w, 14); b = gaussian_filter(w, sg) + 0.002 * gaussian_filter(w, 14); sm = a / np.maximum(b, 1e-9); z = np.minimum(z, sm + 1.5)
     big = [g for g in water if g.area > 15000]; wt = np.zeros(len(pts), bool); wt[np.unique(STRtree(big).query(pts, predicate='intersects')[0])] = True; d = distance_transform_edt(~wt.reshape(XX.shape)) * st
-    lvl = 6.5; h = sm - lvl; h = np.log1p(np.exp(np.clip(h * 1.4, -30, 60))) / 1.4; low = sm < 12; t = np.clip((d - 70) / 330, 0, 1); f = t * t * (3 - 2 * t); h = np.where(low | (d < 130), h * f, h * np.maximum(f, np.clip((d - 60) / 220, 0, 1))); h[h < 0.12] = 0
+    lvl = 6.5; h = sm - lvl; h = np.log1p(np.exp(np.clip(h * 1.4, -30, 60))) / 1.4; low = sm < 12; t = np.clip((d - 70) / 330, 0, 1); f = t * t * (3 - 2 * t); h = np.where(low | (d < 130), h * f, h * np.maximum(f, np.clip((d - 60) / 220, 0, 1))); h[h < 0.12] = 0; h *= 1.35   # hills one can feel at the wheel
     h = gaussian_filter(h, 1.2) * (d > 75); g = h[pad - 0::2, pad - 0::2][:(S1 - S0) // GRID + 1, :(X1 - X0) // GRID + 1].copy()
     # a lake lies level: the corners round it come down to its lowest
     for q in water:
@@ -577,7 +577,7 @@ def railways():
     return rails
 
 def main():
-    nodes, edges = roads(); print('nodes', len(nodes), 'edges', len(edges), 'km', round(sum(LineString(e['p']).length for e in edges) / 1000))
+    nodes, edges = tidy.tidy(*roads(), extras.rounds); print('nodes', len(nodes), 'edges', len(edges), 'km', round(sum(LineString(e['p']).length for e in edges) / 1000))
     rails = railways()
     heights(nodes, edges, rails); W0 = waters(); H0 = [g if g.geom_type == 'Polygon' else max(g.geoms, key=lambda q: q.area) for g, r in load('building', ['class']) if g.geom_type in ('Polygon', 'MultiPolygon') and g.area > 38]
     nodes, edges, corridor, _ = ring.build(nodes, edges, H0, W0, rails, AREA); nh = heights(nodes, edges, rails); clearance(edges); rds = extras.rounds(nodes, edges); G['rails'] = rails; G['rlt'] = STRtree([r[0] for r in rails])

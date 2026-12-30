@@ -10,11 +10,11 @@ import { DEPOT } from './hamburg-build.js';
 const wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 export const BASES = { taxi: [1420, -330, 'TAXI-ZENTRALE', 'Hammerbrook'], courier: [5830, -1700, 'KURIER-DEPOT', 'Billbrook'], truck: [DEPOT.x, DEPOT.s, '', 'Wilhelmsburg'], police: [-2010, -130, 'POLIZEI', 'Wache St. Pauli'], '': [-1390, -455, '', 'Landungsbrücken'] };
 /** other places to begin a free drive: the same world, another corner of it */
-export const PLACES = { a7: [-4600, -10900], hills: [-4706, -11181], dyke: [7215, -12103], port: [-3800, -4378], ring: [10400, -3000, 1] };
+export const PLACES = { a7: [-4700, -6900], hills: [-4820, -348], dyke: [-3606, -6950], port: [-3800, -4378], ring: [6300, -1250, 1] };
 export const startAt = (variant, sub) => (!variant && PLACES[sub]) || BASES[BASES[variant] ? variant : ''];
 // sights: places in the city a passenger would name (game map metres, from the real coordinates)
 export const SIGHTS = [['Rathaus', 95, 75], ['St. Michaelis', -800, -270], ['Elbphilharmonie', -430, -960], ['Landungsbrücken', -1450, -480], ['Hauptbahnhof', 1090, 330], ['Chilehaus', 640, -170], ['Speicherstadt', 80, -620], ['St. Nikolai', -40, -350], ['Reeperbahn', -2050, -80], ['Fernsehturm', -980, 1400], ['Schanzenviertel', -1990, 1400], ['Altonaer Rathaus', -3700, -500], ['Fischmarkt', -2500, -620], ['Planetarium', 1080, 5080], ['Köhlbrandbrücke', -3000, -3150], ['Museum der Arbeit', 3560, 3900], ['Wandsbek Markt', 5150, 2450], ['Alsterdorf', 800, 5000], ['Terminal Altenwerder', -3760, -4596]];
-const OUT = [['Ochsenwerder', 5891, -8350], ['Allermöhe', 8796, -7417], ['Fünfhausen', 9010, -11647], ['Moorfleet', 6005, -4570], ['Moorburg', -3606, -6950], ['Harburg', -900, -10200], ['Wilhelmsburg', 700, -5900]];
+const OUT = [['Rothenburgsort', 2700, -1500], ['Kirchdorf', 1400, -7180], ['Hamm', 4100, 1100], ['Moorfleet', 5750, -4570], ['Moorburg', -3606, -6950], ['Harburg', 74, -7940], ['Wilhelmsburg', 700, -5900]];
 const LOADS = ['Autoteile', 'Bier', 'Möbel', 'Elektronik', 'Holz', 'Lebensmittel', 'Maschinen', 'Getränke', 'Stahl', 'Kaffee', 'Bananen', 'Teppiche'];
 const PARCELS = ['a wedding cake', 'spare parts', 'fresh fish', 'a cello', 'blood samples', 'flowers', 'a chandelier', 'film reels', 'old wine', 'a parrot (alive)'];
 
