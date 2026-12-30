@@ -8,6 +8,7 @@ Download **AutobahnRush.apk** below, open it on your Android phone and allow ins
 - **Air time.** Take a hill or a roundabout too fast and all four wheels leave the ground. Roundabouts have real mounds, and hills are higher.
 - **Kerbs matter.** Hitting one knocks the car about, pavements slow you down, grass even more.
 - **Cars no longer drive into each other at the lights:** they wait until the junction is clear.
+- **Shops and doors sit at the pavement on hills** instead of metres up on a bare wall.
 - **Fixes:** bright cracks round the windows closed, bridge ends are solid, cyclists keep to the pavement.
 
 **New in 1.49.0: lorries that match the cars**
