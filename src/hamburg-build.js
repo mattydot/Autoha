@@ -1,6 +1,7 @@
 // Hamburg, part one: turns the packed map (assets/hamburg/world.bin, made by tools/hamburg/build.py) into plain
 // arrays of vertices. No three.js in here, so it runs in a worker (hamburg-worker.js) and the game never stops
 // to build a street. Coordinates: x east, s north in metres; drawn at (x, height, -s).
+import * as yards from './yards.js';
 import { zone, remake, SQUARES, SQR, inSquare, plaza, board } from './hamburg-modern.js';
 import { facade, opening, hash, FRONT } from './hamburg-facade.js';
 import { bridges } from './hamburg-bridge.js';
@@ -157,15 +158,25 @@ export function buildTile(net, a, x0, s0, T, low) {
       let run = 0; for (let i = 0; i < m; i++) { const j = (i + 1) % m, l = N[i][2]; if (ok[i]) { const b = kerb.count, A = k + i, B = k + j; kerb.v(pv.X[A], 0.136, pv.S[A], 0, 1, 0, run, 0, C); kerb.v(pv.X[B], 0.136, pv.S[B], 0, 1, 0, run + l, 0, C); kerb.v(O[j][0], 0.136, O[j][1], 0, 1, 0, run + l, 1, C); kerb.v(O[i][0], 0.136, O[i][1], 0, 1, 0, run, 1, C); kerb.quad(b, b + 1, b + 2, b + 3); } run += l; } }
     k += m; } }
   flat(water, verts(), -2.2, 1 / 16);
-  const trees = []; const woods = []; const nc = a[q++];
-  for (let k = 0; k < nc; k++) { const c = a[q++], m = verts(); if (c === 11 || c === 6) { flat(pave, m, 0.09, 1 / 1.9, (x, s) => { const t = hash(Math.floor(x / 37), Math.floor(s / 37)) * 14; return [140 + t, 132 + t, 120 + t]; }); continue; } if (c === 10) { flat(road, m, 0.005, 1 / 7); continue; } flat(ground, m, 0, 1 / 4, c === 3 ? (x, s) => { const f = FIELD[hash(Math.floor((x * 0.8 + s * 0.6) / 90), Math.floor((s * 0.8 - x * 0.6) / 170)) * 5 | 0]; return f; } : GC[c]);
+  const trees = []; const woods = [], hard = new Uint8Array((T / 10) ** 2); const nc = a[q++];
+  for (let k = 0; k < nc; k++) { const c = a[q++], m = verts(); if (c === 11 || c === 6) { flat(pave, m, 0.09, 1 / 1.9, (x, s) => { const t = hash(Math.floor(x / 37), Math.floor(s / 37)) * 14; return [140 + t, 132 + t, 120 + t]; }); continue; } if (c === 10) { flat(road, m, 0.005, 1 / 7); continue; }
+    if (c === 5) { yards.mark(hard, m, x0, s0, T); if (hash(m.X[0], m.S[0]) < 0.7) { flat(road, m, 0.03, 1 / 7); continue; } flat(pave, m, 0.03, 1 / 9, (x, s) => { const t = hash(Math.floor(x / 60), Math.floor(s / 60)) * 26; return [128 + t, 126 + t, 120 + t]; }); continue; } flat(ground, m, 0, 1 / 4, c === 3 ? (x, s) => { const f = FIELD[hash(Math.floor((x * 0.8 + s * 0.6) / 90), Math.floor((s * 0.8 - x * 0.6) / 170)) * 5 | 0]; return f; } : GC[c]);
     if (c === 2) for (let i = 0; i < m.I.length; i += 3) { const A = m.I[i], B = m.I[i + 1], C = m.I[i + 2], ar = Math.abs((m.X[B] - m.X[A]) * (m.S[C] - m.S[A]) - (m.X[C] - m.X[A]) * (m.S[B] - m.S[A])) / 2, n = ar / (low ? 130 : 75) + hash(A, i) | 0; for (let t = 0; t < n; t++) { let u = hash(i * 7 + t, A), v = hash(B + t, i * 3 + 1); if (u + v > 1) { u = 1 - u; v = 1 - v; } woods.push(m.X[A] + (m.X[B] - m.X[A]) * u + (m.X[C] - m.X[A]) * v, m.S[A] + (m.S[B] - m.S[A]) * u + (m.S[C] - m.S[A]) * v); } } }
   /* quay walls and railings */
   const stone = new Buf(), rail = new Buf(), conc = new Buf(); const nl = a[q++];
   for (let k = 0; k < nl; k++) { const kind = a[q++], n = a[q++]; let x = 0, s = 0, px, ps, run = 0; for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; const X = cx(x), S = cs(s);
     if (i && (net.blocks((X + px) / 2, (S + ps) / 2) || inPort((X + px) / 2, (S + ps) / 2, 1))) { px = X; ps = S; continue; }
     if (i) { const l = Math.hypot(X - px, S - ps) || 1, nx = (S - ps) / l, ns = -(X - px) / l, yb = kind ? -1.1 : -2.9, c = kind ? [150, 148, 142] : [146, 118, 100];
-      let b = stone.count; stone.v(px, yb, ps, nx, 0, ns, run / 3, yb / 3, c); stone.v(X, yb, S, nx, 0, ns, (run + l) / 3, yb / 3, c); stone.v(X, 0.13, S, nx, 0, ns, (run + l) / 3, 0.04, c); stone.v(px, 0.13, ps, nx, 0, ns, run / 3, 0.04, c); stone.quad(b, b + 1, b + 2, b + 3);
+      // the wall: green and black with weed where the tide reaches, washed stone above; a granite coping on top
+      const Y = kind ? [yb, 0.13] : [yb, yb + 1.35, 0.13], wet = [44, 50, 36], mid = c.map((v) => v * 0.82), C = kind ? [wet, c] : [wet, mid, c]; let b;
+      for (let j = 1; j < Y.length; j++) { b = stone.count; stone.v(px, Y[j - 1], ps, nx, 0, ns, run / 3, Y[j - 1] / 3, C[j - 1]); stone.v(X, Y[j - 1], S, nx, 0, ns, (run + l) / 3, Y[j - 1] / 3, C[j - 1]); stone.v(X, Y[j], S, nx, 0, ns, (run + l) / 3, Y[j] / 3, C[j]); stone.v(px, Y[j], ps, nx, 0, ns, run / 3, Y[j] / 3, C[j]); stone.quad(b, b + 1, b + 2, b + 3); }
+      const tx = (X - px) / l, ts = (S - ps) / l, at = (d, o) => [px + tx * d + nx * o, ps + ts * d + ns * o]; { const [mx, ms] = at(l / 2, -0.12); box(stone, mx, ms, 0.24, l / 2, 0, 0.2, [176, 174, 168], tx, ts, true); }
+      if (!kind) {   // timber fenders, iron ladders and bollards, each at its own even distance along the whole wall
+        const every = (step, off, f) => { for (let d = Math.ceil((run - off) / step) * step + off - run; d < l; d += step) if (d > 0.4 && d < l - 0.4) f(d); }, WOOD = [74, 58, 42], IRON = [40, 42, 44];
+        every(low ? 11 : 5.5, 2, (d) => { const [x1, s1] = at(d, 0.14); box(stone, x1, s1, 0.14, 0.15, yb, -0.25, WOOD, tx, ts, true); });
+        every(22, 7, (d) => { const [x1, s1] = at(d, -0.62); box(stone, x1, s1, 0.17, 0.17, 0.08, 0.5, IRON, tx, ts, true); box(stone, x1, s1, 0.25, 0.25, 0.5, 0.62, IRON, tx, ts, true); });
+        if (!low) every(44, 15, (d) => { for (const o of [-0.22, 0.22]) { const [x1, s1] = at(d + o, 0.12); box(stone, x1, s1, 0.025, 0.025, yb, 0.3, [96, 72, 52], tx, ts, true); } for (let y = -2.6; y < 0; y += 0.32) { const [x1, s1] = at(d, 0.12); box(stone, x1, s1, 0.02, 0.22, y, y + 0.035, [96, 72, 52], tx, ts, true); } });
+      }
       b = rail.count; rail.v(px, 0.1, ps, nx, 0, ns, run / 2, 0); rail.v(X, 0.1, S, nx, 0, ns, (run + l) / 2, 0); rail.v(X, 1.15, S, nx, 0, ns, (run + l) / 2, 1); rail.v(px, 1.15, ps, nx, 0, ns, run / 2, 1); rail.quad(b, b + 1, b + 2, b + 3); seg(px, ps, X, S, 1); run += l; }
     px = X; ps = S; } }
   /* buildings */
@@ -197,6 +208,8 @@ export function buildTile(net, a, x0, s0, T, low) {
     // the inner districts are mostly houses from around 1900: a share of the plain blocks there becomes one
     if ((st === 3 || st === 5) && h > 11 && n < 40) { const g = Math.hypot(mx - 200, ms), z = hash(ms * 3, mx * 5); if (z < (g < 3200 ? 0.6 : g < 6500 ? 0.35 : 0.12)) { st = 2; if (rf === 0) rf = 3; } }
     // business districts: a share of the plain houses there are towers and modern blocks
+    // a tall works building is a brick warehouse or an office block with windows, never a forty metre blank wall
+    if (st === 7 && h > 12.5) { const k = hash(mx * 1.7, ms * 2.9); st = k < 0.5 ? 0 : k < 0.75 ? 1 : 11; if (rf === 1 || rf === 2) rf = 0; if (h > 30) h = 24 + (h - 30) * 0.4; }
     let tower = null; if (net.hg && !arch && n < 40) { let l = 0, tx = 1, ts = 0, A = 0, u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n, d = Math.hypot(X[j] - X[i], S[j] - S[i]); A += (X[i] * S[j] - X[j] * S[i]) / 2; if (d > l) { l = d; tx = (X[j] - X[i]) / d; ts = (S[j] - S[i]) / d; } } for (let i = 0; i < n; i++) { const u = X[i] * tx + S[i] * ts, v = S[i] * tx - X[i] * ts; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
       const m = remake(st, h, n, A, A / ((u1 - u0) * (v1 - v0) || 1), Math.min(u1 - u0, v1 - v0), mx, ms); if (m) { st = m.st; h = m.h; rf = 0; if (m.tower) tower = { H: m.tower, tx, ts, u0, u1, v0, v1 }; } }
     const zn = net.hg ? zone(mx, ms) : null, neon = zn ? zn.neon : 0, alleys = zn && zn.w > 0.25;
@@ -257,9 +270,11 @@ export function buildTile(net, a, x0, s0, T, low) {
   /** a tree in a street stands in a bed of earth with a stone edge, in line with the street */
   const bed = (x, s) => { net.near(x, s, near); let b = 26, tx = 0, ts = 1, w = 0; for (const g of near) { const e = net.edges[g]; net.proj(e, x, s, pr); const d = pr.dist - e.w / 2; if (d < b && pr.h < 1) { b = d; tx = pr.tx; ts = pr.ts; w = 1; } } if (!w) return; const h = Math.min(0.85, Math.max(0.5, b - 0.25)), l = 1.05, X = [x - tx * l, x + tx * l], S = [s - ts * l, s + ts * l], z = hash(x, s) * 16; strip(ground, X, S, -h, h, 0.17, [84 + z, 66 + z, 48 + z], 1 / 2); for (const q of [-1, 1]) { strip(stone, X, S, q * h - 0.06, q * h + 0.06, 0.2, [158, 154, 146], 1 / 2); strip(stone, [x + tx * q * l - tx * 0.06, x + tx * q * l + tx * 0.06], [s + ts * q * l - ts * 0.06, s + ts * q * l + ts * 0.06], -h - 0.06, h + 0.06, 0.2, [158, 154, 146], 1 / 2); } };
   /* mapped trees, railway lines */
+  const tracks = [];
   { const n = a[q++]; let x = 0, s = 0; for (let i = 0; i < n; i++) { x += a[q++]; s += a[q++]; const z = hash(x, s); if (low && z > 0.6) continue; const k = kindAt(cx(x), cs(s)); const n0 = trees.length; treeAt(cx(x), cs(s), (0.75 + 0.45 * z) * SIZE[k], k); if (trees.length > n0) bed(cx(x), cs(s)); } }
   for (let i = 0; i < woods.length; i += 2) { const k = kindAt(woods[i], woods[i + 1], true); treeAt(woods[i], woods[i + 1], (0.75 + 0.55 * hash(i, woods[i])) * SIZE[k], k); }
   { const n = a[q++]; for (let k = 0; k < n; k++) { const lev = a[q++], m = a[q++], X = [], S = []; let x = 0, s = 0; for (let i = 0; i < m; i++) { x += a[q++]; s += a[q++]; X.push(cx(x)); S.push(cs(s)); }
+    for (let i = 1; i < m; i++) { const l = Math.hypot(X[i] - X[i - 1], S[i] - S[i - 1]); for (let t = 0; t <= l; t += 10) tracks.push([X[i - 1] + (X[i] - X[i - 1]) * t / l, S[i - 1] + (S[i] - S[i - 1]) * t / l]); }
     const y = lev ? 6.2 : 0.2; strip(ground, X, S, -1.7, 1.7, y, [108, 100, 92], 1 / 9); for (const o of [-0.75, 0.75]) strip(stone, X, S, o - 0.05, o + 0.05, y + 0.12, [170, 166, 160], 1 / 3);
     if (lev) { for (const sg of [-1, 1]) side(conc, X, S, sg * 1.95, y + 0.25, y - 0.9, [176, 172, 164], sg); { const b0 = conc.count; strip(conc, X, S, -1.95, 1.95, y - 0.9, [118, 116, 110], 1 / 4); for (let v = b0; v < conc.count; v++) conc.n[v * 3 + 1] = -127; const L = conc.i, from = L.length - (m - 1) * 6; for (let t = from; t < L.length; t += 3) { const z = L[t + 1]; L[t + 1] = L[t + 2]; L[t + 2] = z; } } let g = 9; for (let i = 1; i < m; i++) { g += Math.hypot(X[i] - X[i - 1], S[i] - S[i - 1]); if (g > 16) { g = 0; if (!net.blocks(X[i], S[i])) { tube(conc, X[i], S[i], 0.55, -0.3, y - 0.9, [172, 168, 160], 12, 0.5); } } } } } }
   /** tables outside a cafe; everything else on a front is in hamburg-facade.js */
@@ -452,6 +467,8 @@ export function buildTile(net, a, x0, s0, T, low) {
   if (net.hg) { const wipe = (A, w) => { let o = 0; for (let i = 0; i < A.length; i += w) if (!inSquare(A[i], A[i + 1], w === 3 ? 0 : 1) && !inPort(A[i], A[i + 1], 2)) { for (let k = 0; k < w; k++) A[o + k] = A[i + k]; o += w; } A.length = o; }; const mine = SQUARES.filter((z) => z[0] >= x0 && z[0] < x0 + T && z[1] >= s0 && z[1] < s0 + T); if (SQUARES.some((z) => z[0] > x0 - 40 && z[0] < x0 + T + 40 && z[1] > s0 - 40 && z[1] < s0 + T + 40) || (PORT.x > x0 - 170 && PORT.x < x0 + T + 170 && PORT.s > s0 - 170 && PORT.s < s0 + T + 170)) { wipe(trees, 4); wipe(lamps, 3); wipe(parked, 4); wipe(tufts, 4); wipe(spots, 4); }
     if (PORT.x >= x0 && PORT.x < x0 + T && PORT.s >= s0 && PORT.s < s0 + T) terminal();
     for (const z of mine) plaza({ net, low, pave, stuff, stone, box, tube, ad, trees, lamps, spots, seg, flat: flatQ, house: (X, S, o) => facade({ wall, fine, trim: trimAt(X[0], S[0]), shop: shopB, fronts, ad, seg: o.up ? () => {} : (ax, as, bx, bs) => seg(ax, as, bx, bs, 0) }, X, S, { neon: o.up ? 1 : 0, h: o.top, low, open: () => false, street: () => true, ...o }) }, z); }
+  { const houses = []; for (let i = 0; i < segs.length; i += 5) if (segs[i + 4] === 0 || segs[i + 4] === 2) houses.push([(segs[i] + segs[i + 2]) / 2, (segs[i + 1] + segs[i + 3]) / 2, Math.hypot(segs[i + 2] - segs[i], segs[i + 3] - segs[i + 1]) / 2]);
+    R.boxes = new Float32Array(net.hg ? yards.fill({ net, mask: hard, x0, s0, T, low, stuff, stone, box, tube, seg, block: (x, s, r) => inPort(x, s, 6) || inYard(x, s) || byPump(x, s, 45) || houses.some((h) => Math.hypot(h[0] - x, h[1] - s) < h[2] + r) || tracks.some((h) => Math.hypot(h[0] - x, h[1] - s) < r + 3) }) : []); R.hard = hard; }
   if (hills) { for (const B of [road, pave, kerb, ground, mark, path]) drape(B, true); for (const B of [water, stone, rail, fence, hedge]) drape(B, false); for (const B of [stuff, steel, sign, conc]) for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += net.H(B.p[i], -B.p[i + 2]); }
   /** lay a surface over the hills: every triangle is cut along the squares of the height grid, then lifted */
   function drape(B, shade) {

@@ -148,7 +148,7 @@ function applyRes() {
   renderer.setPixelRatio(dyn.base * dyn.s); renderer.setSize(innerWidth, innerHeight, false);
   if (composer) composer.setPixelRatio(renderer.getPixelRatio());
 }
-let autoQ = isTouch ? 'medium' : 'high';
+let autoQ = isTouch ? 'mobile' : 'high';   // a phone starts on the setting made for it
 // draw distance (see view.js): circuits keep their full view, they are much lighter than the open road
 function viewTick() {
   const d = (course && !VIEW.city) || !VIEW.base ? 0 : Math.round(VIEW.base * VIEW.scale);
@@ -157,10 +157,13 @@ function viewTick() {
   LOD.night = sky.night;
 }
 function setupQuality() {
-  const saver = settings.quality === 'saver' && !bench.on, q = bench.on ? BENCH_Q[bench.phase] : settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
+  const saver = settings.quality === 'saver' && !bench.on, want = bench.on ? BENCH_Q[bench.phase] : settings.quality === 'auto' ? autoQ : saver ? 'low' : settings.quality;
+  // Mobile: the light way of drawing that Low uses (straight to the screen, simple far objects), with the surface detail of Medium,
+  // a little more to see, and a picture size that a phone's chip can hold for a long drive
+  const mob = want === 'mobile', q = mob ? 'low' : want;
   // Low keeps a sharp picture: it draws straight to the screen (no glow, no effect passes) and the shorter draw
   // distance and simpler far objects pay for the pixels
-  const dpr = saver ? 0.8 * Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, isTouch ? (q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1.6) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.5));
+  const dpr = saver ? 0.8 * Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, isTouch ? (mob ? 1.45 : q === 'high' ? 1.75 : q === 'medium' ? 1.3 : 1.6) : (q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.5));
   lowQ = q === 'low'; lightCity = lowQ || (isTouch && q === 'medium'); if (gfxReady && hamburg) hamburg.setLow(lightCity);
   dyn.base = dpr;
   if (up) { up.rt.dispose(); up.pass.dispose(); up = null; }
@@ -170,8 +173,8 @@ function setupQuality() {
     up = { rt: new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 }), pass: new SharpOutput() };
     applyRes();
   } else { renderer.setPixelRatio(dpr * dyn.s); renderer.setSize(innerWidth, innerHeight, false); }
-  setSceneryDetail(q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
-  VIEW.auto = false; VIEW.scale = 1; setView(VIEW.city ? (q === 'low' ? 700 : q === 'medium' ? (isTouch ? 850 : 1100) : isTouch ? 1200 : 1700) : q === 'low' ? 750 : q === 'medium' ? 1100 : 0);
+  setSceneryDetail(mob ? 0.65 : q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1);
+  VIEW.auto = false; VIEW.scale = 1; setView(VIEW.city ? (mob ? 780 : q === 'low' ? 700 : q === 'medium' ? (isTouch ? 850 : 1100) : isTouch ? 1200 : 1700) : q === 'low' ? 750 : q === 'medium' ? 1100 : 0);
   // far-away stand-ins: traffic and village houses switch sooner on the lower settings (too small to tell apart)
   LOD.d = q === 'low' ? 70 : q === 'medium' ? 90 : 115; LOD.xfar = q === 'low' ? 220 : q === 'medium' ? 260 : 320; FAR.d = q === 'low' ? 150 : q === 'medium' ? 190 : 240;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -188,7 +191,7 @@ function setupQuality() {
     blurPass = new ShaderPass(RadialBlurShader); blurPass.enabled = false; composer.addPass(blurPass);
     composer.addPass(new OutputPass());
   }
-  if (gfxReady) applyGfx(q);
+  if (gfxReady) applyGfx(want);
 }
 addEventListener('resize', setupQuality);
 
@@ -2601,7 +2604,7 @@ function frame() {
   // Auto graphics: if driving runs below ~28 fps for a few seconds, step the quality down
   if (settings.quality === 'auto' && mode === 'play' && autoQ !== 'low' && !bench.on) {
     perf.t += real; perf.n++;
-    if (perf.t > 4) { if (perf.t / perf.n > (dyn.s <= 0.75 || VIEW.scale <= 0.7 ? 1 / 45 : 1 / 32)) { autoQ = autoQ === 'high' ? 'medium' : 'low'; setupQuality(); toast('GRAPHICS: ' + autoQ.toUpperCase(), 'for smoother driving', ''); } perf.t = 0; perf.n = 0; }
+    if (perf.t > 4) { if (perf.t / perf.n > (dyn.s <= 0.75 || VIEW.scale <= 0.7 ? 1 / 45 : 1 / 32)) { autoQ = autoQ === 'high' ? (isTouch ? 'mobile' : 'medium') : 'low'; setupQuality(); toast('GRAPHICS: ' + autoQ.toUpperCase(), 'for smoother driving', ''); } perf.t = 0; perf.n = 0; }
   } else { perf.t = 0; perf.n = 0; }
 }
 function sirenState() {
@@ -2662,9 +2665,9 @@ function simulate(dt) {
   audio.update({ rpm: veh.rpm, throttle: thr, engineOn, bedsOn: mode === 'play', interior: camMode === 2, speed: veh.speed, wet: sky.wet, rain: sky.cur.rain, scrape: veh.scrape,
     skid: mode === 'play' && !veh.rolling ? veh.skid : 0, slip: mode === 'play' && !veh.rolling ? Math.abs(Math.asin(clamp(veh.w / Math.max(veh.speed, 1), -1, 1))) * 57.3 : 0, night: sky.night,
     city: mode === 'play' && gameMode === 'city' && hamburg?.loc.e ? (hamburg.loc.e.urban ? 0.45 : 0.05) : mode === 'play' && course === country && country && gameMode === 'land' ? (country.VIL[country.loc.i] === 2 ? 0.45 : 0) : 0, siren: mode === 'play' || mode === 'over' ? sirenState() : null, tunnel: mode === 'play' ? run.tunnel || 0 : 0, bridge: mode === 'play' ? run.bridge || 0 : 0, heli: mode === 'play' ? police.heliLevel || 0 : 0 });
-  if (bloom) bloom.strength = 0.35 + sky.night * 0.45 + sky.cur.fog * 20;
+  if (bloom) bloom.strength = course === hamburg && hamburg ? 0.24 - sky.night * 0.06 + sky.cur.fog * 14 : 0.35 + sky.night * 0.45 + sky.cur.fog * 20;   // the town has hundreds of lamps: a halo, no glare
   const tun = !course && mode !== 'replay' ? world.tunnelAt(veh.s) : 0; run.tunnel = tun; run.bridge = !course ? world.bridgeAt(veh.s) : 0;
-  renderer.toneMappingExposure = (course === hamburg && hamburg ? 1.12 : 1) * (1.0 - sky.night * 0.1) * (1 - 0.42 * tun * (1 - sky.night));
+  renderer.toneMappingExposure = (course === hamburg && hamburg ? 1.12 + 0.24 * clamp(1 - Math.abs(sky.u.sunDir.value.y - 0.04) / 0.2, 0, 1) : 1) * (1.0 - sky.night * 0.1) * (1 - 0.42 * tun * (1 - sky.night));
 }
 function render() {
   if (dyn.want) { dyn.want = false; applyRes(); }

@@ -400,6 +400,7 @@ const D = [
   ['RUN · 20 S', 'RUN · 20 S', 'STARTEN · 20 S', 'LANCER · 20 S', 'INICIAR · 20 S', 'AVVIA · 20 S', 'START · 20 S', 'BAŞLAT · 20 SN', 'START · 20 S', 'INICIAR · 20 S'],
   ['FPS counter', 'FPS counter', 'FPS-Anzeige', 'Compteur FPS', 'Contador FPS', 'Contatore FPS', 'Licznik FPS', 'FPS sayacı', 'FPS-teller', 'Contador FPS'],
   ['Battery saver', 'Battery saver', 'Akku sparen', 'Économie de batterie', 'Ahorro de batería', 'Risparmio batteria', 'Oszczędzanie baterii', 'Pil tasarrufu', 'Batterijbesparing', 'Poupança de bateria'],
+  ['Mobile', 'Mobile', 'Handy', 'Mobile', 'Móvil', 'Telefono', 'Telefon', 'Mobil', 'Mobiel', 'Telemóvel'],
   ['Low', 'Low', 'Niedrig', 'Basse', 'Baja', 'Bassa', 'Niska', 'Düşük', 'Laag', 'Baixa'],
   ['Medium', 'Medium', 'Mittel', 'Moyenne', 'Media', 'Media', 'Średnia', 'Orta', 'Gemiddeld', 'Média'],
   ['High', 'High', 'Hoch', 'Haute', 'Alta', 'Alta', 'Wysoka', 'Yüksek', 'Hoog', 'Alta'],

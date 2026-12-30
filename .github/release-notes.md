@@ -1,5 +1,14 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.52.0: a working harbour, moving water and better light**
+
+- **The port is full.** Container stacks, tanks with pipes and stairs, timber, pipes, gravel heaps and parked trailers fill the works yards that used to be empty fields. All of it is solid, and the yards are paved.
+- **Water that moves**: long swell, quick ripples and gusts, foam washing along the walls and small white caps in the open. The level rises and falls a little.
+- **Quay walls** with granite edges, weed at the water line, timber fenders, ladders and bollards.
+- **No more giant blank halls**: tall ones are brick warehouses or offices with real windows, low ones have posts, a stripe in the firm's colour, canopies over the doors and lamps.
+- **Night without glare**: lamps and headlights keep a soft halo, and trees beside a lamp are lit. Streets at sunset are brighter.
+- **New graphics setting: Mobile.** Made for phones: a steady picture with the surface detail of Medium. Phones on Auto start with it.
+
 **New in 1.51.0: a denser, greener city**
 
 - **No more empty gaps along the streets.** 14,000 houses in the style of their neighbours close the rows, so blocks look like blocks. The city itself is about half the size it was before 1.50.
