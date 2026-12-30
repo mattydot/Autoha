@@ -1,5 +1,11 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.49.0: lorries that match the cars**
+
+- **New articulated lorry**, built in Blender like the cars: modern cab with real lamps, grille and mirrors, chassis with tanks and side panels, and a detailed trailer with doors, lamps and three axles. You drive it in the lorry jobs too.
+- **Three hauliers** on the road, all made up: Nordfracht, Frostfuchs and Wattkorn.
+- **Two delivery lorries** are new in the traffic, in Hamburg and on the Autobahn.
+
 **New in 1.48.1: cars at their real size**
 
 - **Every car has a realistic width** for its class. Several were far too wide, the hypercar almost as wide as a lorry.

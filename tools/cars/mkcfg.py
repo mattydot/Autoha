@@ -53,7 +53,9 @@ C = {
  'gtb': dict(src='452cd113', L=4.6, **sport, smooth=60, spoiler=[dict(kind='wing', w=1.6, up=.24, ch=.28)], slots={'paint': '^Affekta_Body$', 'drop': '^Chrome', 'glass': '^Windows', 'tail': '^Red_lamps', 'head': '^Front_lamp', 'rim': '^Rim|^Bolts'}),
 }
 # body widths without mirrors, metres, as on real cars of each class (a lorry is 2.55)
-WID = dict(compact=1.68, city=1.60, hatch=1.79, sedan=1.83, wagon=1.83, suv=1.92, mpv=1.85, bus=1.95, coupe=1.80, pickup=1.92, offroad=1.76, crossover=1.84, classic=1.64, oldie=1.70, roadster=1.68, ev=1.86, limo=1.92, van=2.02,
+C['kasten'] = dict(src='3be03b6a', L=7.1, slots={'paint': '^BODY$', 'cab': '^VOID', 'glass': '^GLASS$', 'lamp': '^LIGHT', 'chrome': '^METALL'}, grille=[dict(shape=[[.52, .62], [.58, .86]], bars='h', n=4)])
+C['koffer'] = dict(src='663a0953', L=6.9, slots={'paint': '^bodycolor', 'cab': 'INTERIOR', 'glass': 'GLASS_CLEAN', 'lamp': 'headlights'}, grille=[dict(shape=[[.55, .92], [.6, 1.1]], bars='h', n=3)])
+WID = dict(kasten=2.2, koffer=2.25, compact=1.68, city=1.60, hatch=1.79, sedan=1.83, wagon=1.83, suv=1.92, mpv=1.85, bus=1.95, coupe=1.80, pickup=1.92, offroad=1.76, crossover=1.84, classic=1.64, oldie=1.70, roadster=1.68, ev=1.86, limo=1.92, van=2.02,
     golfo=1.67, drei=1.68, d250=1.74, gti=1.77, drei330=1.79, s4=1.79, c32=1.73, e46=1.77, m3=1.89, rs6=1.94, maybach=1.93, m5b=1.90, v10=1.94, v12=1.99, w16=2.02, r6=1.80, g4=1.92, kay=1.95, xm=2.0, dakar=1.77, gt3=1.90, gtb=1.92)
 for k, w in WID.items(): C[k]['W'] = w
 for k in ('w16', 'city', 'golfo', 'rs6', 'gtb', 'drei', 'classic'): C[k]['steered'] = True      # front wheels turned in the source model

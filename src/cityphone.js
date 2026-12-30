@@ -113,7 +113,7 @@ export class CityPhone {
     }
     if (this.state === 'race') { const left = this.lim - this.t; if (at < 24) { this.bonus = 1 + clamp(left / this.lim, 0, 0.4); this._pay(); return null; } if (left < 0) { this._fail('The time ran out.'); return null; } return ev(`${Math.ceil(left)} s`, `${km(J.nav.left)} · ${go}`, clamp(left / this.lim, 0, 1), left < 15 ? 'bad' : 'race'); }
     if (this.state === 'find') {   // somebody nearby drives off, and he must not see you
-      const l = this.C.cars.filter((q) => !q.crashed && !q.race && q.v > 3 && !['bus', 'police', 'tractor', 'truck', 'post', 'taxi'].includes(q.kind)).map((q) => [Math.hypot(q.x - veh.x, q.s - veh.s) + (Math.sin(veh.psi) * (q.x - veh.x) + Math.cos(veh.psi) * (q.s - veh.s) > 0 ? 0 : 200), q]).filter(([d]) => d > 25 && d < 380).sort((a, b) => a[0] - b[0]);
+      const l = this.C.cars.filter((q) => !q.crashed && !q.race && q.v > 3 && !['bus', 'police', 'tractor', 'truck', 'kasten', 'koffer', 'post', 'taxi'].includes(q.kind)).map((q) => [Math.hypot(q.x - veh.x, q.s - veh.s) + (Math.sin(veh.psi) * (q.x - veh.x) + Math.cos(veh.psi) * (q.s - veh.s) > 0 ? 0 : 200), q]).filter(([d]) => d > 25 && d < 380).sort((a, b) => a[0] - b[0]);
       if (l.length) { this.car = l[0][1]; this.car.booked = true; this.need = 65; this.got = this.bad = 0; this.state = 'tail'; J._clear(); this.mark = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xb98cff })); this.C.group.add(this.mark); J.objs.push(this.mark); this.ui.toast('FOLLOW THAT CAR', T('the one with the purple marker'), ''); } else if (this.t > 25) this._fail('He is gone.'); return ev('FOLLOW THAT CAR', T('looking for the car'), 0);
     }
     if (this.state === 'tail') {

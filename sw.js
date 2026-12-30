@@ -1,7 +1,7 @@
 // Offline support: everything the game needs is cached on first load, then
 // served from the cache while a fresh copy is fetched in the background
 // (so an update shows up on the next launch). Bump VERSION to force a refresh.
-const VERSION = 'autobahn-rush-74';
+const VERSION = 'autobahn-rush-75';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   "css/style.css",
@@ -45,7 +45,9 @@ const FILES = [
   "assets/cars/gtb.car",
   "assets/cars/gti.car",
   "assets/cars/hatch.car",
+  "assets/cars/kasten.car",
   "assets/cars/kay.car",
+  "assets/cars/koffer.car",
   "assets/cars/limo.car",
   "assets/cars/m3.car",
   "assets/cars/m5b.car",
@@ -62,6 +64,7 @@ const FILES = [
   "assets/cars/suv.car",
   "assets/cars/v10.car",
   "assets/cars/v12.car",
+  "assets/cars/truck.car",
   "assets/cars/van.car",
   "assets/cars/w16.car",
   "assets/cars/wagon.car",

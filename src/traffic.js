@@ -15,7 +15,7 @@ import { npcGrip } from './racer.js';
 const KMH = 1 / 3.6;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = THREE.MathUtils.clamp;
-const MASS = { compact: 1250, sedan: 1500, wagon: 1650, suv: 2150, van: 2600, truck: 16000, m3: 1730, rs6: 2075, maybach: 2350, v10: 1490, r6: 1520, m5b: 1940, police: 2075, swat: 3800, tractor: 4200, city: 1050, hatch: 1350, mpv: 1700, crossover: 1550, bus: 2300, coupe: 1600, g4: 3020, kay: 2220, xm: 2710, gtb: 1520 };
+const MASS = { compact: 1250, sedan: 1500, wagon: 1650, suv: 2150, van: 2600, truck: 16000, kasten: 5200, koffer: 6400, m3: 1730, rs6: 2075, maybach: 2350, v10: 1490, r6: 1520, m5b: 1940, police: 2075, swat: 3800, tractor: 4200, city: 1050, hatch: 1350, mpv: 1700, crossover: 1550, bus: 2300, coupe: 1600, g4: 3020, kay: 2220, xm: 2710, gtb: 1520 };
 
 export class Traffic {
   constructor(world) {
@@ -23,7 +23,7 @@ export class Traffic {
     this.cars = []; this.oncoming = []; this.pool = {}; this.density = 1; this.police = null;
     this.spawnT = 0;
     // the everyday kinds now; the rest later in the gaps between frames (or the moment one is needed)
-    this.warmQ = [...new Set([...TRAFFIC_KINDS, 'truck', 'tractor', ...FAST, 'police', 'swat'])];
+    this.warmQ = [...new Set([...TRAFFIC_KINDS, 'truck', 'kasten', 'koffer', 'tractor', ...FAST, 'police', 'swat'])];
     for (const k of ['hatch', 'sedan', 'truck']) this.factory._template(k);
   }
   warmLater() {
@@ -40,7 +40,7 @@ export class Traffic {
 
   _kindFor(lane) {
     const r = Math.random();
-    if (lane === 2) return r < 0.5 ? 'truck' : r < 0.62 ? 'van' : everyday();
+    if (lane === 2) return r < 0.5 ? 'truck' : r < 0.58 ? (Math.random() < 0.5 ? 'kasten' : 'koffer') : r < 0.66 ? 'van' : everyday();
     if (lane === 0 && r < 0.13) return FAST[(Math.random() * FAST.length) | 0];
     return r < 0.08 ? 'van' : everyday();
   }
@@ -50,6 +50,7 @@ export class Traffic {
   heavyAt(s) { const w = 0.5 + 0.5 * Math.sin(s / 1900 + 1.3 * Math.sin(s / 770)); return w * w * (3 - 2 * w); }
   _speedFor(kind, lane, s = 0) {
     if (kind === 'truck') return rand(80, 92) * KMH;
+    if (kind === 'kasten' || kind === 'koffer') return rand(84, 98) * KMH;
     if (this.density > 0.8 && Math.random() < this.heavyAt(s)) return (lane === 2 ? rand(84, 108) : lane === 1 ? rand(98, 124) : rand(112, 142)) * KMH;
     if (lane === 2) return rand(98, 125) * KMH;
     if (lane === 1) return rand(120, 152) * KMH;

@@ -86,6 +86,24 @@ export function assembleModel(b, mats, { full = false, cabin = false, ind: indMa
   car.userData = { wheels, front, ind, body, cabinBody, L: b.L, W: b.W, H: b.H, wheelR: M.F[2], head, model: m, restM: m.rest };
   return car;
 }
+/** the articulated lorry: cab and trailer have a colour each, five axles, lettering on the trailer's sides.
+ *  look: true for the lorry you drive, whose cab is hidden in the cockpit view (the trailer stays, for the mirrors) */
+export function assembleTruck({ paint, boxM, tail, plate, glass, ind: indMat, decal }, look = false) {
+  const m = MODELS.truck, M = m.M, P = m.lv.hi, car = new THREE.Group(), body = new THREE.Group(), add = (to, g, mat) => { const q = new THREE.Mesh(g, mat); to.add(q); return q; };
+  paint.map = m.map; boxM.map = m.map; tail.map = tail.emissiveMap = m.map; tail.color.setHex(0xffffff); tail.emissive.setHex(0xff5040);
+  if (!m.head) m.head = headMat(m);
+  const of = { paint, rest: m.rest, chrome: m.chrome, glass, lh: m.head, plate }; for (const k in of) if (P[k]) add(body, P[k], of[k]);
+  car.add(body); add(car, P.box, boxM); add(car, P.lt, tail);
+  const [bx, y0, y1, z0, z1] = M.box; for (const s of [-1, 1]) { const q = add(car, new THREE.PlaneGeometry(y1 - y0 - 0.3, z1 - z0 - 0.24), decal); q.rotation.y = s * Math.PI / 2; q.position.set(s * (bx + 0.008), (z0 + z1) / 2, -(y0 + y1) / 2); }
+  const ind = { l: [], r: [] }; for (const [k, g] of [['l', P.il], ['r', P.ir]]) if (g) { const q = add(car, g, indMat); q.visible = false; ind[k].push(q); }
+  const wheels = [], front = []; M.axles.forEach(([y, kind, x], i) => { for (const s of [-1, 1]) {
+    const steer = new THREE.Group(), axle = new THREE.Group(), spin = new THREE.Group(), turn = new THREE.Group(); steer.position.set(s * (x - 0.16), M.F[2], -y); axle.rotation.y = Math.PI / 2; turn.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; steer.add(axle); axle.add(spin); spin.add(turn); spin.userData.spin = axle.userData.spin = spin;
+    for (const k of ['rest', 'chrome']) if (P[`w${kind}_${k}`]) add(turn, P[`w${kind}_${k}`], k === 'rest' ? m.rest : m.chrome).position.x = 0.16;
+    car.add(steer); wheels.push(spin); if (!i && look) front.push(steer); } });
+  let cabinBody = null; if (look) { cabinBody = new THREE.Group(); cabinBody.visible = false; car.add(cabinBody); }
+  car.userData = { wheels, front, ind, L: M.L, W: M.W, H: M.H, wheelR: M.F[2], paint, boxM, tail, isTruck: true, head: m.head, model: m, restM: m.rest, ...(look ? { body, cabinBody } : {}) };
+  return car;
+}
 /** triangles of the painted skin in build axes (x forward, y up, z right), for lettering and stripes that follow the body */
 export function skinTriangles(id) {
   const m = MODELS[id]; if (m.flat) return m.flat; const out = [], P = m.lv.tr || m.lv.hi;
@@ -97,5 +115,5 @@ export function skinTop(id, x) { const P = skinTriangles(id); let y = 0; for (le
 /** the stand-ins for the distance, in the form cars.js uses */
 export function modelLods(id) {
   const { mid, lo, lo2 } = MODELS[id].lv;
-  return { lod: { paint: lo.paint, rest: lo.rest, lamps: lo.lamps || null, paint2: lo2.paint, rest2: lo2.rest }, mid: { paint: mid.paint, rest: mid.rest, lamps: mid.lh || null, tail: mid.lt || null } };
+  return { lod: { paint: lo.paint, rest: lo.rest, lamps: lo.lamps || null, paint2: lo2.paint, rest2: lo2.rest, box: lo.box || null, box2: lo2.box || null }, mid: { paint: mid.paint, box: mid.box || null, rest: mid.rest, lamps: mid.lh || null, tail: mid.lt || null } };
 }

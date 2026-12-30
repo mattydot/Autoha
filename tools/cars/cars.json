@@ -1228,5 +1228,60 @@
   },
   "W": 1.92,
   "steered": true
+ },
+ "kasten": {
+  "src": "3be03b6a",
+  "L": 7.1,
+  "slots": {
+   "paint": "^BODY$",
+   "cab": "^VOID",
+   "glass": "^GLASS$",
+   "lamp": "^LIGHT",
+   "chrome": "^METALL"
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.52,
+      0.62
+     ],
+     [
+      0.58,
+      0.86
+     ]
+    ],
+    "bars": "h",
+    "n": 4
+   }
+  ],
+  "W": 2.2
+ },
+ "koffer": {
+  "src": "663a0953",
+  "L": 6.9,
+  "slots": {
+   "paint": "^bodycolor",
+   "cab": "INTERIOR",
+   "glass": "GLASS_CLEAN",
+   "lamp": "headlights"
+  },
+  "grille": [
+   {
+    "shape": [
+     [
+      0.55,
+      0.92
+     ],
+     [
+      0.6,
+      1.1
+     ]
+    ],
+    "bars": "h",
+    "n": 3
+   }
+  ],
+  "W": 2.25
  }
 }

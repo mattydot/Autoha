@@ -1098,7 +1098,7 @@ function physics(dt, driving) {
   if (!env.land && veh.vs * KMH > 100 && !veh.wrecked) for (const c of traffic.cars) {
     if (c.crashed || c.vs * KMH < 60 || Math.abs(c.x - veh.x) > 1.4) continue;
     const d = (c.s - veh.s - (c.L + veh.L) / 2) / PACE;
-    if (d > 0.5 && d < 30) draft = Math.max(draft, (1 - d / 30) * clamp((veh.vs * KMH - 100) / 60, 0, 1) * (c.kind === 'truck' || c.kind === 'van' || c.kind === 'bus' ? 1.25 : 1));
+    if (d > 0.5 && d < 30) draft = Math.max(draft, (1 - d / 30) * clamp((veh.vs * KMH - 100) / 60, 0, 1) * (c.kind === 'truck' || c.kind === 'kasten' || c.kind === 'koffer' || c.kind === 'van' || c.kind === 'bus' ? 1.25 : 1));
   }
   run.draft = (run.draft || 0) + (Math.min(1, draft) - (run.draft || 0)) * Math.min(1, dt * 4); env.dragMul = 1 - 0.5 * run.draft;
   let inp = driving && !veh.wrecked ? input : { throttle: 0, brake: veh.wrecked ? 0.6 : 0, steer: 0 };

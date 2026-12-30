@@ -1,6 +1,6 @@
 # Car model credits
 
-The cars in the game were built with `tools/cars/build.py` (Blender) from the works below. All of them are licensed
+The cars in the game were built with `tools/cars/build.py` and `tools/cars/truck.py` (Blender) from the works below. All of them are licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changes made to every one:** scaled and re-proportioned, repainted,
 parts mixed between models, own grilles, spoilers, wheels, lamps and number plates added, emblems removed, simplified for the
 distance. Car makes and names in the game are fictional.
@@ -24,4 +24,8 @@ distance. Car makes and names in the game are fictional.
 | [Affekta Deamon 2015 Concept](https://sketchfab.com/3d-models/452cd113b13f4be38c75a43532713058) | greatone0506 | Kronberg GT Rabe, wheels |
 | [Low Poly Vehicle Mini Pack 4](https://sketchfab.com/3d-models/e317cd11c0e44e328403718ba7e9b120) | vladek27 | Alpin Vierkant |
 | [Low Poly Vehicle Mini Pack 5](https://sketchfab.com/3d-models/8deab9d97646487fbe6390012775a4ba) | vladek27 | Bergfalk Cresta, crossover |
+| [Truck](https://sketchfab.com/3d-models/eda924f23ba04cd5b1e5160abf2320fa) | roy.gearloft.in | articulated lorry: cab, wheels |
+| [Semi Trailer](https://sketchfab.com/3d-models/f507a422e9344e76934c5fbf06eb81d7) | NoblecatSoft | articulated lorry: trailer |
+| [Light Commercial Truck '07](https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052) | Daniel Zhabotinsky | delivery lorry |
+| ['90 Light Commercial Truck](https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa) | Daniel Zhabotinsky | older delivery lorry |
 | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick | Aurelian Seize |

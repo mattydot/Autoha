@@ -10,7 +10,7 @@ import { CARS } from './specs.js';
 /* Player car specs                                                    */
 /* ------------------------------------------------------------------ */
 import { skin, sdPoly, clamp, lerp, sm, smax } from './carbody.js';
-import { MODELS, loadCarModels, assembleModel, bodyFrom, skinTriangles, skinTop, modelLods, linkHeads } from './carmodel.js';
+import { MODELS, loadCarModels, assembleModel, assembleTruck, bodyFrom, skinTriangles, skinTop, modelLods, linkHeads } from './carmodel.js';
 export { CARS };
 
 /* Generic traffic bodies */
@@ -26,6 +26,7 @@ const TRAFFIC_BODIES = {
   van: { L: 5.3, W: 2.0, H: 2.35, c: 0.2, wheelR: 0.36, wb: 3.3, fo: 0.95, hoodH: 1.25, noseH: 0.75, cowlH: 1.4, cowlX: 1.85,
     roofF: 1.3, roofR: -2.5, baseR: -2.58, beltR: 1.42, deckH: 1.4, tailH: 1.38, pillars: [0.75], grille: 'plain', head: 'plain', tail: 'plain', wing: 'none', exhaust: 'none', flare: 0, panel: true },
 };
+for (const k of ['kasten', 'koffer']) TRAFFIC_BODIES[k] = { ...TRAFFIC_BODIES.van };   // delivery lorries up to 7.5 t (the shape comes from their files)
 // more everyday cars: small city car, hatchback, people carrier, crossover, minibus, coupe
 const NONE = { wing: 'none', exhaust: 'none', flare: 0 };
 Object.assign(TRAFFIC_BODIES, {
@@ -60,6 +61,7 @@ for (const k of ['g4', 'dakar', 'maybach', 'golfo', 'd250']) { const c = CARS.fi
 TRAFFIC_BODIES.crossover.clad = true; TRAFFIC_BODIES.wagon.rails = true; TRAFFIC_BODIES.mpv.rails = true; TRAFFIC_BODIES.compact.tail = 'tall'; TRAFFIC_BODIES.city.soft = 1.3;
 TRAFFIC_BODIES.sedan.head = 'slim'; TRAFFIC_BODIES.wagon.tail = 'bar'; TRAFFIC_BODIES.suv.head = 'angular'; TRAFFIC_BODIES.suv.grille = 'hex';
 export const TRAFFIC_COLORS = [0xd8d8da, 0xd8d8da, 0x9a9ea3, 0x9a9ea3, 0x18181b, 0x18181b, 0x2a2d33, 0x1d3f7a, 0x8a1c1c, 0xf2f2f2, 0x4a5a48, 0x6b4a2e, 0xb8a888, 0x2a6a8a];
+const LKW_COLORS = [0xf2f2f0, 0xf2f2f0, 0xe9e9e6, 0xd9dcdf, 0x1b4fa8, 0xc8281e, 0xe0a800, 0x2e6e48];   // most delivery lorries are white
 const TRUCK_COLORS = [0xf0f0f0, 0xd22b2b, 0x1b4fa8, 0xf2b600, 0x2e7d4a, 0x30343a, 0xe8660c];
 
 /* ------------------------------------------------------------------ */
@@ -420,7 +422,7 @@ function modelCar(b, mats, detail, sporty) {
   return car;
 }
 /** every kind of car that has a modelled file */
-export const MODELLED = ['bus', 'c32', 'city', 'classic', 'compact', 'coupe', 'crossover', 'd250', 'dakar', 'drei', 'drei330', 'e46', 'ev', 'g4', 'golfo', 'gt3', 'gtb', 'gti', 'hatch', 'kay', 'limo', 'm3', 'm5b', 'maybach', 'mpv', 'offroad', 'oldie', 'pickup', 'r6', 'roadster', 'rs6', 's4', 'sedan', 'suv', 'v10', 'v12', 'van', 'w16', 'wagon', 'xm'];
+export const MODELLED = ['bus', 'c32', 'city', 'classic', 'compact', 'coupe', 'crossover', 'd250', 'dakar', 'drei', 'drei330', 'e46', 'ev', 'g4', 'golfo', 'gt3', 'gtb', 'gti', 'hatch', 'kasten', 'kay', 'koffer', 'limo', 'm3', 'm5b', 'maybach', 'mpv', 'offroad', 'oldie', 'pickup', 'r6', 'roadster', 'rs6', 's4', 'sedan', 'suv', 'truck', 'v10', 'v12', 'van', 'w16', 'wagon', 'xm'];
 export async function loadCars(onStep) {
   linkHeads(MATS.head); await loadCarModels(MODELLED, onStep);
   for (const c of CARS) bodyFrom(c.body, c.id);
@@ -692,30 +694,35 @@ export function setCarColor(car, spec, i) {
 /** Polizei mode: the patrol car, with the cabin for the cockpit view; returns { car, body } */
 export function buildPlayerPolice() { const car = buildPolice(true); car.userData.roof = car.userData.paint; return { car, body: car.userData.policeBody }; }
 /** LKW mode: the articulated lorry, with a hollow cab for the cockpit view */
-export function buildPlayerTruck(cab = 0xc8281e) { const car = buildTruck(true); car.userData.paint.color.setHex(cab); return car; }
+export function buildPlayerTruck(cab = 0xc8281e) { const car = buildTruck(true); car.userData.paint.color.setHex(cab); if (car.userData.model) car.userData.boxM.color.setHex(0xc9cccd); return car; }
 
 // curtain-sider decal: strap lines, the haulier's name and a swoosh, drawn over any trailer colour
-let trailerDecal = null;
-function trailerDecalMat() {
-  if (trailerDecal) return trailerDecal;
+const FIRMS = [['NORDFRACHT', 'LOGISTIK · HAMBURG · MÜNCHEN', '#d6281e'], ['FROSTFUCHS', 'TIEFKÜHLKOST · FRISCH VOM NORDEN', '#e8660c'], ['WATTKORN', 'BIOMARKT · AUS DER REGION', '#3f9a4a']], decals = {};
+function trailerDecalMat(firm = 0, light = false) {
+  const key = firm + (light ? 'l' : 'd'); if (decals[key]) return decals[key]; const [name, line, mark] = FIRMS[firm], ink = light ? '244,245,246' : '14,26,48';
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
   g.clearRect(0, 0, 1024, 256);
-  for (let x = 18; x < 1024; x += 37) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(x, 6, 3, 244); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 3, 6, 2, 244); }   // tensioning straps
+  for (let x = 18; x < 1024; x += 37) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(x, 0, 3, 256); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 3, 0, 2, 256); }   // tensioning straps
   for (let x = 0; x < 1024; x += 9) { g.fillStyle = `rgba(0,0,0,${0.025 + 0.02 * Math.sin(x * 0.7)})`; g.fillRect(x, 0, 5, 256); }   // curtain folds
-  g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 0, 1024, 7); g.fillRect(0, 249, 1024, 7);
-  g.fillStyle = 'rgba(14,26,48,0.9)'; g.font = 'bold 96px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-  g.fillText('NORDFRACHT', 300, 118);
-  g.font = 'bold 30px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.fillStyle = 'rgba(14,26,48,0.75)'; g.fillText('LOGISTIK · HAMBURG · MÜNCHEN', 304, 186);
-  g.strokeStyle = 'rgba(214,40,30,0.9)'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); g.moveTo(170, 190); g.quadraticCurveTo(220, 60, 290, 56); g.stroke();
-  g.strokeStyle = 'rgba(14,26,48,0.85)'; g.lineWidth = 10; g.beginPath(); g.moveTo(140, 200); g.quadraticCurveTo(200, 90, 262, 84); g.stroke();
+  g.fillStyle = `rgba(${ink},0.92)`; g.font = 'bold 96px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillText(name, 300, 118);
+  g.font = 'bold 30px "DIN Alternate","Bahnschrift","Arial Narrow",Arial,sans-serif'; g.fillStyle = `rgba(${ink},0.8)`; g.fillText(line, 304, 186);
+  g.lineCap = 'round'; g.strokeStyle = g.fillStyle = mark;
+  if (firm === 1) { g.beginPath(); g.moveTo(170, 70); g.lineTo(200, 104); g.lineTo(236, 104); g.lineTo(266, 70); g.lineTo(262, 140); g.lineTo(218, 196); g.lineTo(174, 140); g.fill(); }
+  else if (firm === 2) { g.lineWidth = 9; g.beginPath(); g.moveTo(222, 200); g.lineTo(222, 70); g.stroke(); for (const y of [80, 106, 132, 158]) for (const k of [-1, 1]) { g.beginPath(); g.ellipse(222 + k * 20, y, 20, 9, -k * 0.7, 0, 6.3); g.fill(); } }
+  else { g.lineWidth = 16; g.beginPath(); g.moveTo(170, 190); g.quadraticCurveTo(220, 60, 290, 56); g.stroke(); g.strokeStyle = `rgba(${ink},0.85)`; g.lineWidth = 10; g.beginPath(); g.moveTo(140, 200); g.quadraticCurveTo(200, 90, 262, 84); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return (trailerDecal = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  return (decals[key] = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 
 // a modern tractor unit (high roof cab, chrome grille, roof lamps, side fairings) pulling a 13.6 m curtain-sider
 // with contour markings, side guards and a triple-axle bogie. cockpit = true: the cab's glass is its own
 // group (userData.body) that the cockpit view hides, so the driver looks out through open windows.
 function buildTruck(cockpit = false) {
+  if (MODELS.truck) {
+    const g = assembleTruck({ paint: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.36 }), boxM: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), tail: tailProto.clone(), plate: MATS.plate, glass: MATS.glass, ind: MATS.amber, decal: trailerDecalMat() }, cockpit);
+    g.add(shadowMesh(g.userData.L, g.userData.W + 0.3)); return g;
+  }
   const g = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.35 });
   const boxM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
@@ -1083,6 +1090,7 @@ export class TrafficFactory {
     const paint = u.paint.clone(), tail = u.tail.clone(), boxM = u.boxM ? u.boxM.clone() : null;
     if (u.isTruck) { paint.color.setHex(TRUCK_COLORS[(rng() * TRUCK_COLORS.length) | 0]); boxM.color.setHex(rng() < 0.5 ? 0xe9e9e6 : TRUCK_COLORS[(rng() * TRUCK_COLORS.length) | 0]); }
     else if (u.colors) paint.color.setHex(u.colors[(rng() * u.colors.length) | 0]);
+    else if (kind === 'kasten' || kind === 'koffer') paint.color.setHex(LKW_COLORS[(rng() * LKW_COLORS.length) | 0]);
     else if (!u.isPolice) paint.color.setHex(TRAFFIC_COLORS[(rng() * TRAFFIC_COLORS.length) | 0]);
     if (colour !== null) paint.color.setHex(colour);
     const blue = u.blue ? u.blue.map((m) => m.clone()) : null;
@@ -1091,9 +1099,11 @@ export class TrafficFactory {
     const stash = []; t.traverse((o) => { stash.push([o, o.userData]); o.userData = {}; });
     const car = t.clone(true);
     for (const [o, d] of stash) o.userData = d;
+    const base = u.isTruck && trailerDecalMat(), sign = base && trailerDecalMat((rng() * FIRMS.length) | 0, boxM.color.getHSL({}).l < 0.42);   // whose trailer it is, in letters that show on its colour
     const wheels = [], ind = { l: [], r: [] };
     car.traverse((o) => {
       if (o.isMesh) {
+        if (base && o.material === base) o.material = sign;
         if (o.material === u.paint) o.material = paint; else if (o.material === u.tail) o.material = tail; else if (boxM && o.material === u.boxM) o.material = boxM;
         else if (blue) { const i = u.blue.indexOf(o.material); if (i >= 0) o.material = blue[i]; }
       }
@@ -1107,20 +1117,21 @@ export class TrafficFactory {
       const lo = new THREE.Group(), hi = [...car.children]; lo.name = 'lod';
       // far away the paint is baked into the vertex colours: body, glass and wheels are one mesh (one draw call);
       // the lamps are a second one, shown only after dark (LOD.night)
-      const one = (pg, rg) => { const g = bakePaint(pg, rg, paint.color); return g ? new THREE.Mesh(g, LOD_MATS.rest) : null; };
+      const one = (pg, rg, bg) => { const g = bakePaint(pg, bg ? bakePaint(bg, rg, boxM.color) : rg, paint.color); return g ? new THREE.Mesh(g, LOD_MATS.rest) : null; };
       const lamp = () => { const m = new THREE.Mesh(u.lod.lamps, LOD_MATS.lamps); m.userData.lamp = true; return m; };
-      { const m = one(u.lod.paint, u.lod.rest); if (m) lo.add(m); }
+      { const m = one(u.lod.paint, u.lod.rest, u.lod.box); if (m) lo.add(m); }
       if (u.lod.lamps) lo.add(lamp());
       lo.visible = false; car.add(lo);
       // very far: a coarser shell of the same car (a few pixels wide), lamps kept for the night
       const lo2 = new THREE.Group(); lo2.name = 'lod2'; lo2.visible = false;
-      { const m = one(u.lod.paint2, u.lod.rest2); if (m) lo2.add(m); }
+      { const m = one(u.lod.paint2, u.lod.rest2, u.lod.box2); if (m) lo2.add(m); }
       if (u.lod.lamps) lo2.add(lamp());
       car.add(lo2);
       const shadow = hi.filter((o) => o.isMesh && ((o.material.transparent && o.material.map) || o.userData.beacon));   // the blob shadow, and a patrol car's stripes and lights: seen from afar too
       car.userData.lo = lo; car.userData.lo2 = lo2; car.userData.shadowM = shadow; car.userData.hi = hi.filter((o) => !shadow.includes(o)); car.userData.far = false; car.userData.lv = 0;
       if (u.mid) { const mid = new THREE.Group(); mid.name = 'mid'; mid.visible = false;
         if (u.mid.paint) mid.add(new THREE.Mesh(u.mid.paint, paint));
+        if (u.mid.box) mid.add(new THREE.Mesh(u.mid.box, boxM));
         if (u.mid.rest) mid.add(new THREE.Mesh(u.mid.rest, u.restM || LOD_MATS.rest));
         if (u.mid.lamps) mid.add(new THREE.Mesh(u.mid.lamps, u.head || LOD_MATS.lamps));
         if (u.mid.tail) mid.add(new THREE.Mesh(u.mid.tail, tail));
