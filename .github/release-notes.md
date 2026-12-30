@@ -1,5 +1,13 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.51.0: a denser, greener city**
+
+- **No more empty gaps along the streets.** 14,000 houses in the style of their neighbours close the rows, so blocks look like blocks. The city itself is about half the size it was before 1.50.
+- **Front gardens.** Leafy hedges, garden fences and low walls between the pavement and the houses, with gaps for the doors. They are solid, so cutting corners costs you.
+- **40,000 more trees** in rows along the streets and in the yards behind the houses, and trees no longer turn black in the shade.
+- **Shop windows with something in them:** dressed dummies, stacked boxes, flowers, jars and books behind the glass, also on Low.
+- **More people** on the pavements, in quiet streets too.
+
 **New in 1.50.0: roads that make sense, hills that throw you**
 
 - **Every junction in Hamburg rebuilt.** Streets that were drawn as two thin roads side by side are one proper street now, knots of tiny road pieces are single crossings, and slip roads in town are gone. The map has 3,700 clear junctions instead of 6,400 tangled ones.

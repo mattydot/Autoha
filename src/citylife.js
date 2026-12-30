@@ -50,7 +50,7 @@ function figure() {
 const SKIN = [0xf0c8a8, 0xe2b08c, 0xc68c64, 0x8a5a3c, 0x5e3c28, 0xf4d4bc], TOP = [0x26344e, 0x3b3f44, 0x7c2d2a, 0x4d6048, 0xb9a98a, 0xd8d5cc, 0x1f2124, 0x8a6d3b, 0x5a7893, 0xc9952c, 0x6b4a63, 0x9aa3a8], LEG = [0x2b3852, 0x1e2023, 0x4a4b4f, 0x6d624f, 0x35475e, 0x8a8375], HAIR = [0x2a1d14, 0x5a3c22, 0x15120f, 0xa88448, 0x8d8a86, 0x6e3218];
 
 export class People {
-  constructor(city, max = 130) {
+  constructor(city, max = 170) {
     this.c = city; this.max = max; this.l = []; const g = figure(), I = (n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); this.at = { aA: I(4), c0: I(3), c1: I(3), c2: I(3), c3: I(3) }; for (const k in this.at) g.setAttribute(k, this.at[k]); this.at.aA.setUsage(THREE.DynamicDrawUsage);
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); this.uRain = { value: 0 };
     m.onBeforeCompile = (sh) => { sh.uniforms.uBrolly = this.uRain;
@@ -113,7 +113,7 @@ export class People {
   }
   update(dt, veh, sky, low) {
     const e0 = this.c.loc.e, night = sky?.night || 0, rain = sky?.cur?.rain || 0; this.uRain.value = rain > 0.25 ? 1 : 0; this.bz = (this.bz ?? 3) + ((e0 ? (e0.urban ? 2.2 + e0.busy : 0.6) : 1) - (this.bz ?? 3)) * Math.min(1, dt * 0.3);
-    const cap = Math.min(this.max, (low ? 34 : 120) * clamp(0.1 + this.bz * 0.13, 0.08, 1) * (this.c.pulse?.people ?? 1 - 0.6 * night) * (1 - 0.45 * Math.min(1, rain))) | 0, first = !this.l.length;
+    const cap = Math.min(this.max, (low ? 50 : 165) * clamp(0.24 + this.bz * 0.12, 0.2, 1) * (this.c.pulse?.people ?? 1 - 0.6 * night) * (1 - 0.45 * Math.min(1, rain))) | 0, first = !this.l.length;
     if ((this.ft = (this.ft || 0) - dt) < 0) { this.ft = 1; for (const T of this.c.tiles.values()) if (Math.abs(T.cx - veh.x) < 420 && Math.abs(T.cs - veh.s) < 420) for (let i = 0; i < T.spots.length; i += 4) if (T.spots[i + 3] > 1) { const X = T.spots[i], S = T.spots[i + 1]; if (Math.hypot(X - veh.x, S - veh.s) < 175 && this.l.length < this.max - 4 && !this.l.some((q) => q.home === X)) this.l.push((T.spots[i + 3] === 3 ? this._hand : this._farmer)(this._look({ x: X, s: S, psi: T.spots[i + 2], home: X, v: 0 }))); } }
     for (let i = 0; i < (first ? cap * 6 : 4) && this.l.length < cap; i++) this._spawn(veh, first); const vs = Math.hypot(veh.vx || 0, veh.vs || 0), O = this.o; let n = 0; const A = this.at;
     for (const p of this.l) {

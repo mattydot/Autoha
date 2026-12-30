@@ -11,7 +11,7 @@ import numpy as np, shapely, pyarrow.parquet as pq, mapbox_earcut as earcut
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ring, extras, boats, tidy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ring, extras, boats, tidy, infill
 
 SRC = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/hamburg')
 LON0, LAT0 = 9.9920, 53.5503; KX, KY = math.cos(math.radians(LAT0)) * 111320, 111195
@@ -588,14 +588,15 @@ def main():
         n = len(big.query(g.buffer(45), predicate='intersects')); c_ = g.interpolate(0.5, normalized=True); inner = math.hypot(c_.x, c_.y) < 7500 and 1 < e['cls'] < 6; m_ = len(big.query(g.buffer(130), predicate='intersects')) if inner and not n else n
         e['urban'] = int(e['cls'] > 1 and ((not e['link'] and n / max(g.length, 40) * 100 > 0.9) or (inner and m_ > 1))); e['pave'] = 3.2 if e['cls'] in (2, 3) else 2.2
     G['land'] = lands(); G['lt'] = STRtree([l[2] for l in G['land']]); G['water'] = pontoons(W0, b); G['wt'] = STRtree(G['water'])
-    tr = np.array([(g.x, g.y) for g, r in load('land', ['subtype', 'class']) if r['class'] == 'tree' and g.geom_type == 'Point']); pt = shapely.points(tr); k = np.unique(rt.query(pt, predicate='dwithin', distance=90)[0]); tr = tr[k]; G['trees'] = tr; G['tt'] = STRtree(shapely.points(tr)); print('trees', len(tr), 'land', len(G['land']))
+    extra = infill.close(b, edges, geo, G['land'], G['water'], rails, corridor); b = b + extra; G['build'] = b; G['bt'] = STRtree([k[0] for k in b]); G['bc'] = [(k[0].centroid.x, k[0].centroid.y) for k in b]; xt = STRtree([k[0] for k in extra])
+    tr = np.array([(g.x, g.y) for g, r in load('land', ['subtype', 'class']) if r['class'] == 'tree' and g.geom_type == 'Point']); pt = shapely.points(tr); k = np.unique(rt.query(pt, predicate='dwithin', distance=90)[0]); tr = tr[k]; tr = np.delete(tr, np.unique(xt.query(shapely.points(tr), predicate='dwithin', distance=1.6)[0]), 0); hedges, tr = infill.green(b, edges, geo, G['land'], G['water'], rails, tr); G['trees'] = tr; G['tt'] = STRtree(shapely.points(tr)); print('trees', len(tr), 'land', len(G['land']))
     # traffic lights: at the junction nearest to each mapped light
     deg = collections.Counter(); [deg.update((e['a'], e['b'])) for e in edges]; rbn = {x for e in edges if e.get('rb') for x in (e['a'], e['b'])}; jn = [n for n in range(len(nodes)) if deg[n] > 2 and n not in rbn]; jt = STRtree(shapely.points(nodes[jn])); sig = set()
     for g, r in load('infrastructure', ['class']):
         if r['class'] == 'traffic_signals' and g.geom_type == 'Point':
             k = jt.query_nearest(g, max_distance=30)
             if len(k): sig.add(jn[int(k[0])])
-    G['signals'] = [nodes[n] for n in sig]; H50 = terrain(G['water'], b); th, ln, power, towers = furniture(G['water']); ft, yards = extras.farms(load, G, G['water']); th += ft; G['build'] = b = barns(b, yards); lines_ = extras.trams(nodes, edges); G['things'] = th; G['tht'] = STRtree([Point(t[1], t[2]) for t in th]); G['lines'] = ln; G['llt'] = STRtree([l[1] for l in ln]); G['lotcars'] = lots()[1]; G['pct'] = STRtree([Point(c[0], c[1]) for c in G['lotcars']])
+    G['signals'] = [nodes[n] for n in sig]; H50 = terrain(G['water'], b); th, ln, power, towers = furniture(G['water']); ln += hedges; ft, yards = extras.farms(load, G, G['water']); th += ft; G['build'] = b = barns(b, yards); lines_ = extras.trams(nodes, edges); G['things'] = th; G['tht'] = STRtree([Point(t[1], t[2]) for t in th]); G['lines'] = ln; G['llt'] = STRtree([l[1] for l in ln]); G['lotcars'] = lots()[1]; G['pct'] = STRtree([Point(c[0], c[1]) for c in G['lotcars']])
     sht = STRtree(G['shops']); busy = [min(15, round(len(sht.query(g, predicate='dwithin', distance=28)) / max(60, g.length) * 55 + (0.6 if e['urban'] else 0))) for e, g in zip(edges, geo)]
     names = sorted({e['name'] for e in edges}); ni = {n: i for i, n in enumerate(names)}
     # the road network, in one piece: routes are planned over the whole map
