@@ -135,7 +135,7 @@ export class Sky {
   clockString() { const h = Math.floor(this.time), m = Math.floor((this.time - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
 
   update(dt, camera, speed, travel) {
-    const was0 = this.time; if (this.timeMode === 'cycle') this.time = (this.time + dt * 24 / this.dayLength * (this.golden && this.time > 17.5 && this.time < 20.2 ? 0.3 : 1)) % 24;   // golden: the evening light in the city lasts longer
+    const was0 = this.time; if (this.timeMode === 'cycle' && !(this.nightOnly && this.time > 3.9 && this.time < 12)) this.time = (this.time + dt * 24 / this.dayLength * (this.golden && this.time > 17.5 && this.time < 20.2 ? 0.3 : 1)) % 24;   // golden: the evening light in the city lasts longer
     if (this.time < was0 - 12) this.day = (this.day + 1) % 7;   // midnight: the next day of the week (0 = Sunday)
     this.u.time.value += dt;
 
@@ -143,7 +143,7 @@ export class Sky {
     if (this.weatherMode === 'dynamic') {
       this.nextChange -= dt;
       if (this.nextChange <= 0) { const o = NEXT[this.weather], dawn = this.time > 4 && this.time < 9.5;
-        const was = this.weather; this.weather = dawn && this.weather !== 'mist' && Math.random() < 0.35 ? 'mist' : o[(Math.random() * o.length) | 0]; if (this.noSnow && this.weather === 'snow') this.weather = was === 'overcast' ? 'rain' : 'overcast'; this.nextChange = (40 + Math.random() * 45) * (this.noSnow ? 1.7 : 1); }
+        const was = this.weather; this.weather = dawn && this.weather !== 'mist' && Math.random() < 0.35 ? 'mist' : o[(Math.random() * o.length) | 0]; if (this.noSnow && this.weather === 'snow') this.weather = was === 'overcast' ? 'rain' : 'overcast'; this.nextChange = (40 + Math.random() * 45) * (this.nightOnly ? 0.9 : 1); }
     }
     const tgt = WEATHERS[this.weather], k = 1 - Math.exp(-dt / 6);
     for (const key of ['cloud', 'rain', 'snow', 'storm']) this.cur[key] += (tgt[key] - this.cur[key]) * k;

@@ -14,7 +14,7 @@ export function bustle(h, day) {
 }
 export const isRush = (h, day) => day > 0 && day < 6 && ((h > 6.8 && h < 9.2) || (h > 15.8 && h < 18.4));
 export const marketOpen = (h, day) => (day === 6 && h > 7.5 && h < 18) || (day === 0 && h > 8.5 && h < 16);
-export const matchOn = (h, day) => (day === 6 || day === 3 || day === 5) && h > 18.4 && h < 22.4;
+export const matchOn = (h, day) => (day === 6 || day === 3 || day === 5) && h > 18.4 && h < 23.8;
 // two made-up clubs
 const CLUBS = [{ n: 'ELBE 04', c: [0.05, 0.16, 0.62], k: [0.92, 0.93, 0.96] }, { n: 'HAFENKICKER', c: [0.66, 0.04, 0.05], k: [0.93, 0.9, 0.86] }];
 const FIRST = ['Frau', 'Herr'], LAST = ['Petersen', 'Yilmaz', 'Kowalski', 'Hansen', 'Brandt', 'Novak', 'Schröder', 'Okafor', 'Lorenz', 'Behrens', 'Costa', 'Winkler', 'Iversen', 'Demir', 'Paulsen', 'Rossi', 'Krause', 'Nguyen', 'Thiessen', 'Marković'];
@@ -43,7 +43,8 @@ class Memory {
 export class Pulse {
   constructor(city) { this.c = city; this.mem = new Memory(); const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', 'vColor = color; if (color.r > 0.99 && color.g > 0.99 && color.b > 0.99) vColor *= instanceColor.rgb;'); }; this.sec = []; this.msgs = []; this.day = 6; this.h = 13; this.quiet = 0; this.im = GOODS.map((g) => { const m = new THREE.InstancedMesh(stallGeo(g), mat, 6); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color(1, 1, 1)); city.group.add(m); return m; }); this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.V = new THREE.Vector3(); this.O = new THREE.Vector3(1, 1, 1); this.U = new THREE.Vector3(0, 1, 0); this.C = new THREE.Color(); this.reset(); }
   reset() { this.endMarket(); this.endMatch(); this.was = ''; this.met = new Set(); this.sorry = null; this.seenM = this.seenF = false; }
-  get factor() { return bustle(this.h, this.day); }
+  // the city of the story never sleeps: enough traffic to weave through, and people out until the morning
+  get factor() { return this.h > 20 || this.h < 5 ? 0.85 : bustle(this.h, this.day); }
   get people() { return clamp(0.25 + 0.75 * this.factor, 0.3, 1.25); }
   /** the way a square faces (towards its street), as it was built */
   frame([x, s]) { const N = this.c.net, P = {}; let b = 1e9, fx = 0, fs = 1; for (const k of N.near(x, s, [])) { const e = N.edges[k]; if (e.cls < 2 || e.link) continue; N.proj(e, x, s, P); if (P.dist < b) { b = P.dist; const o = N.at(e, P.d, {}), l = Math.hypot(o.x - x, o.s - s) || 1; fx = (o.x - x) / l; fs = (o.s - s) / l; } } return (u, v) => [x + fs * u + fx * v, s - fx * u + fs * v]; }
@@ -95,7 +96,7 @@ export class Pulse {
     const c = this.c, h = this.h = sky?.time ?? 13, day = this.day = (sky?.day ?? 6) % 7; this.sec.length = 0; if ((this.t = (this.t || 0) - dt) < 0) {
       this.t = 0.6; const mk = marketOpen(h, day), ft = matchOn(h, day); if (this.market && (!mk || Math.hypot(this.market.q[0] - veh.x, this.market.q[1] - veh.s) > 330)) this.endMarket(); if (this.match && (!ft || Math.hypot(this.match.q[0] - veh.x, this.match.q[1] - veh.s) > 330)) { const F = this.match; if (!ft && Math.hypot(F.x - veh.x, F.s - veh.s) < 150) this.msgs.push({ type: 'tip', a: 'FULL TIME', b: `${CLUBS[0].n} ${F.sc[0]} : ${F.sc[1]} ${CLUBS[1].n}` }); this.endMatch(); }
       const q = mk || ft ? this.square(veh, 260) : null; if (q) { if (mk && !this.market) this.startMarket(q); if (ft && !this.match) this.startMatch(q); }
-      const now = isRush(h, day) ? 'rush' : h > 23 || h < 4.6 ? 'night' : ''; if (now !== this.was) { this.was = now; if (now === 'rush') this.msgs.push({ type: 'tip', a: 'RUSH HOUR', b: h < 12 ? 'Everybody is on the way to work' : 'Everybody is on the way home' }); if (now === 'night') this.msgs.push({ type: 'tip', a: 'QUIET NIGHT', b: 'The streets are almost empty until morning' }); }
+      const now = isRush(h, day) ? 'rush' : ''; if (now !== this.was) { this.was = now; if (now === 'rush') this.msgs.push({ type: 'tip', a: 'RUSH HOUR', b: h < 12 ? 'Everybody is on the way to work' : 'Everybody is on the way home' }); }
       for (const m of [this.market, this.match]) if (m) for (const p of m.men) if (p.gone) { p.gone = false; if (!c.people.l.includes(p)) c.people.l.push(p); } }
     if (this.market) { const d = Math.hypot(this.market.q[0] - veh.x, this.market.q[1] - veh.s); if (d < 90) for (const t of this.market.st) this.sec.push(t.sec); if (d < 75 && !this.seenM) { this.seenM = true; this.msgs.push({ type: 'tip', a: 'WEEKEND MARKET', b: 'Fruit, flowers and fresh bread on the square' }); } }
     const F = this.match; if (F) { const d = Math.hypot(F.x - veh.x, F.s - veh.s); if (d < 85 && !this.seenF) { this.seenF = true; this.msgs.push({ type: 'tip', a: 'MATCH NIGHT', b: `${CLUBS[0].n} – ${CLUBS[1].n}` }); } F.next -= dt; F.joy = Math.max(0, F.joy - dt);

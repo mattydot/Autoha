@@ -2,7 +2,7 @@
 // (the prologue), meet Jo, and end up racing Der Schatten, the driver who ran Jo off the road eight years
 // ago and has not lost since. Part two: Herr Lenz, the man behind him, makes you his driver (taxi, a hot
 // load, a bank getaway) until Kommissar Adler turns you; part three: your own haulage, taxi firm and race
-// team. A prologue and seven chapters, twenty-six steps; every
+// team. A prologue and seven chapters, thirty steps; every
 // step has a scene before it and a scene after it (see cutscene.js), and each one is a different kind of
 // driving: a score run, a drag, a sprint, a convoy, a truck haul, a bounty hunt, drifting, a tandem, a
 // touge, the Cannonball, and the final one-on-one. All people and crews are fictional; places are real.
@@ -35,9 +35,12 @@ const L = (who, text, mood) => [who, text, mood];
 // story-only events (not on the career map): ev may be the event itself
 const PRO = (id, name, mode, variant, goal, count, text, sub = '', city = 'Hamburg') => ({ id, city, lon: 9.99, lat: 53.55, name, mode, variant, sub, goal, count, need: 0, pay: 0, text, storyOnly: true });
 
+/** a mission in the night city (missions.js) */
+const CITY = (id, name, sub, text) => PRO(id, name, 'city', 'story', 1, 'mission', text, sub);
+
 export const CHAPTERS = [
   { title: 'Arrival', sub: 'Three hundred euros and a cheap car', bg: 'autobahn', prologue: true, steps: [
-    { id: 'pa1', ev: PRO('pa1', 'The Way In', 'autobahn', '', 3, 'km', 'Drive the last {g} km into Hamburg on the A1.'), pay: 300,
+    { id: 'pa1', ev: CITY('pa1', 'The Way In', 'arrive', "Drive into Hamburg at night and find Bruno's yard in the port."), pay: 300,
       intro: [{ bg: 'autobahn', mood: 'night', left: 'you', lines: [
         L('you', "Three hundred euros, a full tank and one cheap car. That's everything I own.", 'sad'),
         L('you', 'They say Hamburg is where the night racing starts. First, I need a job.', 'neutral'),
@@ -89,6 +92,16 @@ export const CHAPTERS = [
         L('jo', 'Not bad. Not good either. But not bad.', 'smirk'),
         L('jo', "Your car's fixed. And somebody has been asking about you. Down at the meet.", 'neutral'),
       ] }] },
+    { id: 'k1', ev: CITY('k1', 'Neon', 'neon', 'Pick up a stranger at the Goldkeller, lose the police and bring them to the fish market.'), pay: 1500,
+      intro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', 'Before the meet, a favour. Somebody I know is stuck in a club on the Reeperbahn, and there are police at the back door.', 'neutral'),
+        L('you', 'Who is it?', 'neutral'),
+        L('jo', "Purple jacket. Doesn't say thank you. You'll get on.", 'smirk'),
+      ] }],
+      outro: [{ bg: 'docks', mood: 'night', left: 'krahe', right: 'you', lines: [
+        L('krahe', 'You drive like the street belongs to you. It does not. It belongs to us.', 'smirk'),
+        L('krahe', 'I am Krähe. Come to the meet. Funke needs somebody to shut him up.', 'neutral'),
+      ] }] },
     { id: 'n2', street: 'drag', rival: { name: 'Funke', crew: 'NACHTFALKEN' }, pay: 1500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'funke', right: 'you', lines: [
         L('funke', "So you're the new one, Digga? Nice car. Your mum lend it to you?", 'smirk'),
@@ -130,6 +143,18 @@ export const CHAPTERS = [
         L('jo', "Every box. Nobody's ever brought that truck back without a dent.", 'smile'),
         L('jo', 'Right, the friends part. The Asphaltwölfe. Biggest crew in the west. Their boss goes by Viper.', 'neutral'),
       ] }] },
+    { id: 'k2', ev: CITY('k2', 'Closing Time', 'debts', 'Three bars, three envelopes, one night. Collect the money and bring it to the garage.'), pay: 2000,
+      intro: [{ bg: 'meet', mood: 'night', left: 'krahe', right: 'you', lines: [
+        L('krahe', 'You want the Wölfe to take you seriously? Then somebody has to know your name on the Kiez.', 'neutral'),
+        L('krahe', 'Three bars. They bet against us, they lost, they forgot to pay. We go and remind them.', 'smirk'),
+        L('you', 'And if they do not want to be reminded?', 'neutral'),
+        L('krahe', 'That is why you stay in the car and I look unfriendly.', 'smile'),
+      ] }],
+      outro: [{ bg: 'garage', mood: 'warm', left: 'jo', right: 'you', lines: [
+        L('jo', "There's an envelope full of cash on my workbench. Do I want to know?", 'neutral'),
+        L('you', 'No.', 'smirk'),
+        L('jo', "Then it's for new tyres. Viper is waiting for you.", 'smile'),
+      ] }] },
     { id: 'n5', ev: 'ms', goal: 4000, pay: 1500,
       intro: [{ bg: 'autobahn', mood: 'tense', left: 'viper', right: 'you', lines: [
         L('viper', "So you're Jo's new kid. The Wölfe want a look at you.", 'neutral'),
@@ -163,6 +188,16 @@ export const CHAPTERS = [
       outro: [{ bg: 'police', mood: 'night', left: 'adler', right: 'you', lines: [
         L('adler', "Five fewer. That's more than my whole team did this month.", 'smile'),
         L('adler', "Don't make me regret this.", 'neutral'),
+      ] }] },
+    { id: 'k3', ev: CITY('k3', 'The Purple Club', 'shadow', "Wait outside the Nachtfalter, then follow the Schatten's man to his garage without being seen."), pay: 2500,
+      intro: [{ bg: 'police', mood: 'night', left: 'adler', right: 'you', lines: [
+        L('adler', 'One more thing. My officers all look like officers. You do not.', 'neutral'),
+        L('adler', "A man called Nadel sits in the Nachtfalter every night. He runs the Schatten's garage. I want to know where it is.", 'neutral'),
+        L('you', 'You want me to follow a racing driver. Quietly.', 'smirk'),
+        L('adler', 'You are the only one who can keep up with him.', 'smile'),
+      ] }],
+      outro: [{ bg: 'docks', mood: 'tense', left: 'jo', right: 'you', lines: [
+        L('jo', 'Somebody saw your car outside that garage. Be careful who you wait for in the dark.', 'sad'),
       ] }] },
     { id: 'n8', street: 'battle', rival: { name: 'Nadel', crew: 'KOLONNE 9' }, pay: 2500,
       intro: [{ bg: 'meet', mood: 'tense', left: 'nadel', right: 'you', lines: [
@@ -270,6 +305,16 @@ export const CHAPTERS = [
         L('lenz', 'Quick and quiet. My guests liked you.', 'smile'),
         L('lenz', 'Next, a lorry. You know lorries, I hear. Bruno told me all about you.', 'smirk'),
       ] }] },
+    { id: 'k4', ev: CITY('k4', 'Guest List', 'guest', "Fetch Lenz's accountant from the Basswerk and get him to the warehouse in one piece."), pay: 4000,
+      intro: [{ bg: 'docks', mood: 'night', left: 'lenz', right: 'you', lines: [
+        L('lenz', 'I own two clubs in this city. I hate the music, but people talk so freely when it is loud.', 'smirk'),
+        L('lenz', 'One of my people has been talking tonight. Fetch him. He knows where every euro goes.', 'neutral'),
+      ] }],
+      outro: [{ bg: 'warehouse', mood: 'tense', left: 'lenz', right: 'you', lines: [
+        L('lenz', 'He will take a long holiday now. Somewhere without a telephone.', 'smile'),
+        L('you', 'I am a driver. Nothing else.', 'angry'),
+        L('lenz', 'That is what they all say in the first week.', 'smirk'),
+      ] }] },
     { id: 'u2', ev: PRO('u2', 'Hot Load', 'autobahn', 'truck', 2, 'drops', 'Two drops with a load nobody may see. If the police stop you, do not stop.', 'hot'), pay: 4000,
       intro: [{ bg: 'depot', mood: 'tense', left: 'bruno', right: 'you', lines: [
         L('bruno', 'Lenz pays me double to use my yard. I do not ask what is in the trailer, and neither do you.', 'sad'),
@@ -282,7 +327,7 @@ export const CHAPTERS = [
         L('jo', 'Whatever Lenz is paying you, it is not enough. Get out while you still can.', 'sad'),
         L('you', 'If I get out, you lose the garage.', 'sad'),
       ] }] },
-    { id: 'u3', ev: PRO('u3', 'The Job', 'autobahn', 'getaway', 1, 'escapes', 'Getaway driver. The police are on you from the start. Lose them.'), pay: 6000,
+    { id: 'u3', ev: CITY('u3', 'The Job', 'job', 'Getaway driver. Park at the bank, wait for the men, lose the police and get to the warehouse.'), pay: 6000,
       intro: [{ bg: 'docks', mood: 'boss', left: 'lenz', right: 'you', lines: [
         L('lenz', 'Two men, a car park behind the bank, ten minutes past midnight. You drive. That is all.', 'neutral'),
         L('you', 'A bank. You said taxis and lorries.', 'angry'),
@@ -304,7 +349,7 @@ export const CHAPTERS = [
         L('lenz', 'There. Kobra was wrong about you. I am never wrong.', 'smile'),
         L('lenz', 'Tomorrow, the big one. Everything in the warehouse goes south, and you drive the car with my books in it.', 'neutral'),
       ] }] },
-    { id: 'u5', ev: PRO('u5', 'Manhunt', 'autobahn', 'getaway', 1, 'escapes', "Lenz's books are in your boot and the whole state is looking for you. Get away clean.", 'hard'), pay: 10000,
+    { id: 'u5', ev: CITY('u5', 'Manhunt', 'manhunt', "Lenz's books are in your boot and the whole city is looking for you. Lose them, then bring the book to Adler."), pay: 10000,
       intro: [
         { bg: 'police', mood: 'tense', left: 'adler', right: 'you', lines: [
           L('adler', 'His accounts. Every bribe, every bank, every name. Bring me that book and he is finished.', 'neutral'),
@@ -386,6 +431,8 @@ export class Story {
     this.st = settings; this.save = save; this.camp = camp; settings.story ??= { done: [] };
     // players already into the story when the prologue came out start where they were
     const d = settings.story.done; if (d.length && !d.includes('pa1')) d.push('pa1', 'pa2', 'pa3', 'pa4');
+    // the same for the missions added later: nobody is sent back, they can be played from the story screen
+    const last = STEPS.reduce((k, q, i) => (d.includes(q.id) ? i : k), -1); STEPS.forEach((q, i) => { if (i < last && !d.includes(q.id) && /^k\d/.test(q.id)) d.push(q.id); });
   }
   done(s) { return this.st.story.done.includes(s.id); }
   /** the next step to play (null when the story is finished) */

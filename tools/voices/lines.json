@@ -270,6 +270,48 @@
   "kind": "story"
  },
  {
+  "vid": "jo",
+  "raw": "Before the meet, a favour. Somebody I know is stuck in a club on the Reeperbahn, and there are police at the back door.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "Who is it?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "Who is it?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "Who is it?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Purple jacket. Doesn't say thank you. You'll get on.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "You drive like the street belongs to you. It does not. It belongs to us.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "I am Krähe. Come to the meet. Funke needs somebody to shut him up.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
   "vid": "funke",
   "raw": "So you're the new one, Digga? Nice car. Your mum lend it to you?",
   "mood": "smirk",
@@ -450,6 +492,72 @@
   "kind": "story"
  },
  {
+  "vid": "krahe",
+  "raw": "You want the Wölfe to take you seriously? Then somebody has to know your name on the Kiez.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Three bars. They bet against us, they lost, they forgot to pay. We go and remind them.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "And if they do not want to be reminded?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "And if they do not want to be reminded?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "And if they do not want to be reminded?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "krahe",
+  "raw": "That is why you stay in the car and I look unfriendly.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "There's an envelope full of cash on my workbench. Do I want to know?",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "No.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "No.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "No.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Then it's for new tyres. Viper is waiting for you.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
   "vid": "viper",
   "raw": "So you're Jo's new kid. The Wölfe want a look at you.",
   "mood": "neutral",
@@ -585,6 +693,48 @@
   "vid": "adler",
   "raw": "Don't make me regret this.",
   "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "One more thing. My officers all look like officers. You do not.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "A man called Nadel sits in the Nachtfalter every night. He runs the Schatten's garage. I want to know where it is.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "You want me to follow a racing driver. Quietly.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "You want me to follow a racing driver. Quietly.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "You want me to follow a racing driver. Quietly.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "adler",
+  "raw": "You are the only one who can keep up with him.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "jo",
+  "raw": "Somebody saw your car outside that garage. Be careful who you wait for in the dark.",
+  "mood": "sad",
   "kind": "story"
  },
  {
@@ -962,6 +1112,48 @@
  {
   "vid": "lenz",
   "raw": "Next, a lorry. You know lorries, I hear. Bruno told me all about you.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "I own two clubs in this city. I hate the music, but people talk so freely when it is loud.",
+  "mood": "smirk",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "One of my people has been talking tonight. Fetch him. He knows where every euro goes.",
+  "mood": "neutral",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "He will take a long holiday now. Somewhere without a telephone.",
+  "mood": "smile",
+  "kind": "story"
+ },
+ {
+  "vid": "you0",
+  "raw": "I am a driver. Nothing else.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you1",
+  "raw": "I am a driver. Nothing else.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "you2",
+  "raw": "I am a driver. Nothing else.",
+  "mood": "angry",
+  "kind": "story"
+ },
+ {
+  "vid": "lenz",
+  "raw": "That is what they all say in the first week.",
   "mood": "smirk",
   "kind": "story"
  },
@@ -3166,6 +3358,126 @@
   "raw": "Ha! Too slow, man. You owe me.",
   "mood": "angry",
   "kind": "call"
+ },
+ {
+  "vid": "bruno",
+  "raw": "Bruno here. Follow the green line, over the river. The yard is where the cranes are. I don't wait.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "jo",
+  "raw": "It's the club with the gold sign, on the Reeperbahn. Stop at the door and keep the engine running.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "You're the driver? Good. Police are right behind me. So... go!",
+  "mood": "urgent",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Okay. They're gone. Take me down to the fish market.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Three bars owe us money. Stop at the door, they bring it out. Don't be late, they close when they see us.",
+  "mood": "smirk",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "That's one. The sailors' bar is next.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Two. Now the one by the water. He always runs.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "He called the police! Can you believe that? Drive!",
+  "mood": "angry",
+  "kind": "mission"
+ },
+ {
+  "vid": "krahe",
+  "raw": "Nice. Now bring it home.",
+  "mood": "smile",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "He is in the purple club. Drive there and wait. He leaves every night at the same time.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "There. That is his car. Follow him, and do not let him see you.",
+  "mood": "urgent",
+  "kind": "mission"
+ },
+ {
+  "vid": "lenz",
+  "raw": "My accountant is at the Basswerk. He has had enough of the music. Bring him out.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Ah. It seems he has also talked too much. Do not stop for anyone.",
+  "mood": "smirk",
+  "kind": "mission"
+ },
+ {
+  "vid": "lenz",
+  "raw": "Good. Now to my warehouse. The red bricks, by the canal.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "Every car in the city is looking for you. Lose them first. Then bring me the book.",
+  "mood": "urgent",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "They have lost you. Come to the station. Slowly. Like a normal person.",
+  "mood": "neutral",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "Too close. He is looking in his mirror.",
+  "mood": "angry",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "You are losing him.",
+  "mood": "angry",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "So that is the garage. Good work. I was never here.",
+  "mood": "smile",
+  "kind": "mission"
+ },
+ {
+  "vid": "adler",
+  "raw": "He is gone. We start again tomorrow.",
+  "mood": "angry",
+  "kind": "mission"
  },
  {
   "vid": "dj_kaz",

@@ -87,7 +87,6 @@
   <div class="hub">
     <button id="m-story" class="storycard"><span class="sc-kick" id="m-st-kick" data-noi18n>STORY</span><b class="sc-title" id="m-st-title" data-noi18n>—</b><span class="sc-obj" id="m-st-obj" data-noi18n></span><span class="sc-bar"><i id="m-st-bar"></i></span><span class="sc-go" id="m-st-go">CONTINUE</span></button>
     <div class="tiles">
-      <button data-go="play" data-mode="city" class="tile t-city"><i class="ti"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V11h5v10M10 21V6l2-4 2 4v15M14 21v-8h5v8"/></svg></i><b>HAMBURG</b><small>Open world</small></button>
       <button data-go="play" data-mode="autobahn" class="tile t-free"><i class="ti"><svg viewBox="0 0 24 24"><path d="M9 2 5 22M15 2l4 20M12 3v3m0 4v3m0 4v3"/></svg></i><b>FREE RIDE</b><small>Autobahn · open road</small></button>
       <button data-go="street" class="tile t-street"><i class="ti"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></i><b>STREET</b><small id="m-rep">Night races</small></button>
       <button data-go="tracks" class="tile t-race"><i class="ti"><svg viewBox="0 0 24 24"><path d="M5 22V3m0 1h13l-3 4.5L18 13H5"/></svg></i><b>RACE</b><small>8 circuits</small></button>
@@ -114,7 +113,15 @@
     <div class="brief"><div class="jo"><i class="face" id="sp-face"></i><div><b id="sp-who" data-noi18n>Jo</b><small id="sp-role" data-noi18n>Mechanic · Hamburg</small></div></div>
       <p id="sp-say" class="say" data-noi18n></p>
       <div class="obj"><span class="tiny">OBJECTIVE</span><b id="sp-obj" data-noi18n></b><small id="sp-reward" data-noi18n></small></div></div>
-    <nav class="btnrow"><button data-go="main">BACK</button><button id="sp-go" class="primary">START</button></nav>
+    <nav class="btnrow"><button data-go="main">BACK</button><button data-go="nights" id="sp-nights">NIGHT JOBS</button><button id="sp-go" class="primary">START</button></nav>
+  </div>
+</section>
+
+<!-- ============ NIGHT JOBS ============ -->
+<section id="s-nights" class="screen center hidden">
+  <div class="panel modespanel nightpanel"><div class="sp-head"><div class="sp-tt"><div class="tiny">STORY</div><h2>Hamburg by night</h2><div class="muted sp-sub">Work for the people you have met. More of them call you as the story goes on.</div></div></div>
+    <div class="modegrid" id="nj-grid"></div>
+    <nav class="btnrow"><button data-go="story">BACK</button></nav>
   </div>
 </section>
 
@@ -145,19 +152,11 @@
     <div class="modegrid" id="md-grid">
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="police"><b>POLICE</b><small>Drive the patrol car. Stop the speeders.</small><i id="md-police"></i></button>
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="cannon"><b>CANNONBALL</b><small>Hamburg → Munich against the clock.</small><i id="md-cannon"></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="truck"><b>TRUCK</b><small>From the yard in the port to the customer's gate.</small><i id="md-truck"></i></button>
+      <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="truck"><b>TRUCK</b><small>40 tonnes, a load and an exit to find.</small><i id="md-truck"></i></button>
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="convoy"><b>CONVOY</b><small>Follow the crew leader. Don't lose him.</small><i id="md-convoy"></i></button>
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="bounty"><b>BOUNTY</b><small>Five wanted cars. Ram them off the road.</small><i id="md-bounty"></i></button>
       <button data-cat="a" data-go="play" data-mode="autobahn" data-variant="daily"><b>DAILY RUN</b><small>Today's car and weather. One try.</small><i id="md-daily"></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant=""><b>HAMBURG</b><small>The real city, its suburbs, harbour and Autobahnen.</small><i id="md-city"></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="" data-sub="a7"><b>A7 SOUTH</b><small>Start on the real Autobahn and drive into Hamburg.</small><i></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="" data-sub="hills"><b>HARBURG HILLS</b><small>Forest roads, climbs and the villages beyond.</small><i></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="" data-sub="dyke"><b>ELBE DYKES</b><small>Farm country: narrow roads along the river.</small><i></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="" data-sub="port"><b>THE PORT</b><small>Containers, cranes and lorries.</small><i></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="" data-sub="ring"><b>THE RING</b><small>51 km of Autobahn in one big circle.</small><i></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="police"><b>CITY PATROL</b><small>Blue lights in Hamburg. Stop the speeders.</small><i></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="taxi"><b>TAXI</b><small>From the taxi company to the caller to the door.</small><i id="md-taxi"></i></button>
-      <button data-cat="c" data-go="play" data-mode="city" data-variant="courier"><b>COURIER</b><small>Load at the depot. Three parcels, three doors.</small><i id="md-courier"></i></button>
+      <button data-cat="c" data-go="play" data-mode="land" data-variant="taxi"><b>TAXI</b><small>Pick people up at the roadside and get them there.</small><i id="md-taxi"></i></button>
       <button data-cat="c" data-go="play" data-mode="land" data-variant="" class="m-country"><b>COUNTRY ROAD</b><small>Endless Landstraße, hairpins and villages.</small><i id="md-country"></i></button>
       <button data-cat="c" data-go="play" data-mode="land" data-variant="attack"><b>TIME ATTACK</b><small>This week's 4 km stage. Beat your ghost.</small><i id="md-attack"></i></button>
       <button data-cat="c" data-go="play" data-mode="land" data-variant="hill"><b>HILL CLIMB</b><small>A mountain stage with pace notes.</small><i id="md-hill"></i></button>
@@ -275,8 +274,7 @@
     <h2>World</h2>
     <div class="form">
       <label>Time of day<select data-set="time"><option value="cycle">Day / night cycle</option><option value="dawn">Sunrise</option><option value="day">Midday</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
-      <label>Hamburg: day, night and weather change<select data-set="cityCycle"><option value="1">On</option><option value="0">Off</option></select></label>
-      <label>Hamburg: phone jobs<select data-set="phoneJobs"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Night drive: phone jobs<select data-set="phoneJobs"><option value="1">On</option><option value="0">Off</option></select></label>
       <label>Weather<select data-set="weather"><option value="dynamic">Dynamic</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="mist">Nebel (fog)</option><option value="snow">Snow</option></select></label>
       <label>Traffic<select data-set="traffic"><option value="0.6">Light</option><option value="1">Normal</option><option value="1.5">Rush hour</option></select></label>
       <label>Tyres<select data-set="tyres"><option value="summer">Summer</option><option value="winter">Winter</option></select></label>

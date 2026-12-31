@@ -171,6 +171,8 @@ export class GameAudio {
   crowd(loud) { for (let i = 0; i < 3; i++) this._burst({ dur: 1.5, type: 'bandpass', f0: 320 + Math.random() * 420, f1: 300 + Math.random() * 300, q: 2.4, gain: 0.075 * loud, delay: Math.random() * 0.5, pan: Math.random() * 1.2 - 0.6, attack: 0.5 }); }
   cheer(loud) { for (let i = 0; i < 12; i++) this._burst({ dur: 2.2 + Math.random() * 2, type: 'bandpass', f0: 650 + Math.random() * 500, f1: 480 + Math.random() * 300, q: 3, gain: 0.13 * loud, delay: i * 0.05 + Math.random() * 0.3, pan: Math.random() * 1.6 - 0.8, attack: 0.25 }); }
   /** the double clang of a tram bell */
+  /** a club heard through its wall: only the bass gets out */
+  clubBeat(loud, off, step) { if (!off) { this._tone(118, 0.2, 'sine', 0.34 * loud, 46); this._burst({ dur: 0.07, type: 'lowpass', f0: 420, f1: 160, gain: 0.07 * loud }); } else this._tone([55, 55, 65.4, 49][(step >> 2) % 4] * 2, 0.17, 'triangle', 0.13 * loud, [55, 55, 65.4, 49][(step >> 2) % 4] * 1.9); }
   tramBell() { for (const d of [0, 0.24]) setTimeout(() => { this._tone(1180, 0.32, 'sine', 0.05); this._tone(1770, 0.2, 'sine', 0.022); }, d * 1000); }
   click() { this._tone(520, 0.045, 'sine', 0.1); }   // soft and low: a high triangle blip was shrill on phones
   /** the phone on the dashboard: a soft two-note ring until somebody picks up */

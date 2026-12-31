@@ -85,7 +85,7 @@ export class Cops {
     // past the others: they pull over to the right, he goes by on the left
     let sl = 0; for (const o of [...C.cars, ...C.tramCars()]) { const ox = o.x - u.x, os = o.s - u.s, f = ox * Math.sin(u.psi) + os * Math.cos(u.psi), la = ox * Math.cos(u.psi) - os * Math.sin(u.psi); if (f > -4 && f < 10 + u.v * 1.3 && Math.abs(la) < 2.6) { sl = -2.7; vt = Math.min(vt, Math.max(9, o.v + 8)); if (f < 7 && f > 0 && Math.abs(la) < 1.7) vt = Math.min(vt, Math.max(1.5, o.v)); } } u.sl += clamp(sl - (u.sl || 0), -3 * dt, 3 * dt);
     if (u.hold > 0) vt = 0; if (this.phase === 'stop' && v < 2 && d < 20) vt = 0; const a = clamp((vt - u.v) * 2.6, -10 * G, 7.5 * G); u.brake = a < -1; u.v = Math.max(0, u.v + a * dt); u.p += u.v * dt;
-    if (u.p >= u.e.len) { const n = u.nx || plan(); if (!n) { u.p = u.e.len; u.dir = u.e.one ? u.dir : -u.dir; if (!u.e.one) u.p = 0; else u.lost = true; u.pv = null; } else { u.pv = { e: u.e, dir: u.dir, k: 0 }; u.pvT = Math.abs(n.turn); u.tr0 = u.tr; u.p -= u.e.len; u.e = n.e; u.dir = n.dir; u.nx = plan(); } }
+    if (u.p >= u.e.len) { const n = u.nx || plan(); if (!n) { u.p = u.e.len; u.dir = u.e.one ? u.dir : -u.dir; if (!u.e.one) u.p = 0; else u.lost = true; u.pv = null; } else { u.pv = { e: u.e, dir: u.dir, k: 0, turn: n.turn, r: C._reach(u.e, u.dir, n) }; u.pvT = Math.abs(n.turn); u.tr0 = u.tr; u.p -= u.e.len; u.e = n.e; u.dir = n.dir; u.nx = plan(); } }
     u.x -= u.fx; u.s -= u.fs; C._where(u, dt); u.fx *= Math.exp(-dt * 2.5); u.fs *= Math.exp(-dt * 2.5); u.x += u.fx; u.s += u.fs;
   }
 }

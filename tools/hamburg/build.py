@@ -25,14 +25,52 @@ def load(name, cols):
 
 CLS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']
 # width in metres [one way, two way] and lanes per direction; links are narrower
-W = {'motorway': (11.5, 15), 'trunk': (8, 14), 'primary': (7.2, 11), 'secondary': (6.6, 9.4), 'tertiary': (5.6, 7.6), 'residential': (4.8, 6.2), 'unclassified': (4.8, 6), 'living_street': (4.6, 5.4)}
-LANES = {'motorway': 3, 'trunk': 2, 'primary': 2, 'secondary': 2, 'tertiary': 1, 'residential': 1, 'unclassified': 1, 'living_street': 1}
-SPEED = {'motorway': 120, 'trunk': 80, 'primary': 50, 'secondary': 50, 'tertiary': 50, 'residential': 30, 'unclassified': 50, 'living_street': 20}
+W = {'motorway': (11.5, 15), 'trunk': (8, 14), 'primary': (7.2, 11), 'secondary': (6.6, 9.4), 'tertiary': (5.6, 7.6), 'residential': (4.8, 6.2), 'unclassified': (4.8, 6), 'living_street': (4.6, 5.4), 'alley': (4.3, 5)}
+LANES = {'motorway': 3, 'trunk': 2, 'primary': 2, 'secondary': 2, 'tertiary': 1, 'residential': 1, 'unclassified': 1, 'living_street': 1, 'alley': 1}
+SPEED = {'motorway': 120, 'trunk': 80, 'primary': 50, 'secondary': 50, 'tertiary': 50, 'residential': 30, 'unclassified': 50, 'living_street': 20, 'alley': 20}
+
+# back alleys: service lanes that lead through from one street to another, in the quarters where the night life is
+ALLEY = [(-2200, 0, 950), (-1990, 1300, 750), (200, -100, 950), (1400, 500, 650), (-3650, -150, 700)]
+def alleys(segs, use):
+    G = [q['g'] for q in segs]; main = STRtree(G); E = {}; P = {}; inside = lambda p: any(math.hypot(p.x - x, p.y - y) < d for x, y, d in ALLEY)
+    # the service lanes as a graph, cut at every place where something meets them
+    for g, r in load('segment', ['class', 'subtype', 'level_rules', 'connectors', 'road_flags']):
+        if r['subtype'] != 'road' or r['class'] != 'service' or g.geom_type != 'LineString' or r['level_rules'] or not inside(g.centroid): continue
+        if any('is_tunnel' in f['values'] or 'is_bridge' in f['values'] for f in r['road_flags'] or []): continue
+        con = sorted((q['at'], q['connector_id']) for q in r['connectors'])
+        for (a, ia), (b, ib) in zip(con, con[1:]):
+            h = substring(g, a, b, normalized=True)
+            if ia == ib or h.geom_type != 'LineString' or h.length < 1: continue
+            for i, j, l in ((ia, ib, h), (ib, ia, h.reverse())): E.setdefault(i, []).append((j, l))
+    # from every street node through the lanes to the next street, the shortest way there
+    cand = []
+    for a in [i for i in E if use.get(i, 0) > 0]:
+        D = {a: 0}; back = {}; Q = [(0, a)]
+        while Q:
+            d, i = heapq.heappop(Q)
+            if d > D.get(i, 1e9) or (i != a and use.get(i, 0) > 0): continue
+            for j, l in E[i]:
+                n = d + l.length
+                if n < 300 and n < D.get(j, 1e9): D[j] = n; back[j] = (i, l); heapq.heappush(Q, (n, j))
+        for b in D:
+            if b <= a or use.get(b, 0) < 1: continue
+            c = []; i = b
+            while i != a: j, l = back[i]; c = list(l.coords) + c[1:]; i = j
+            h = LineString(c)
+            if h.length > 34 and h.length < 2.0 * math.dist(h.coords[0], h.coords[-1]) and h.is_simple: cand.append((h.length, a, b, h))
+    # not one that only runs along beside a street or another alley
+    taken = []
+    for L, a, b, h in sorted(cand, key=lambda q: q[0]):
+        pts = [h.interpolate(h.length * k / 10) for k in range(2, 9)]
+        if sum(any(G[int(j)].distance(p) < 8 for j in main.query(p.buffer(8))) or any(t.distance(p) < 8 for t in taken) for p in pts) > 2: continue
+        taken.append(h); segs.append(dict(g=h, cls='alley', link=False, one=True, rev=False, con=[(0.0, a), (1.0, b)], lv=[], name='', v=0))
+        for q in (a, b): use[q] += 1
+    print('alleys', len(taken), round(sum(t.length for t in taken)), 'm')
 
 def roads():
     segs = []; use = collections.Counter()
     for g, r in load('segment', ['class', 'subtype', 'names', 'road_flags', 'level_rules', 'connectors', 'speed_limits', 'access_restrictions']):
-        if r['subtype'] != 'road' or r['class'] not in W or g.geom_type != 'LineString' or g.length < 1: continue
+        if r['subtype'] != 'road' or r['class'] not in CLS or g.geom_type != 'LineString' or g.length < 1: continue
         fw = bw = True; closed = False
         for a in r['access_restrictions'] or []:
             w = a['when'] or {}
@@ -48,6 +86,7 @@ def roads():
         v = [s['max_speed']['value'] for s in r['speed_limits'] or [] if s.get('max_speed') and s['max_speed'].get('value')]
         segs.append(dict(g=g, cls=r['class'], link=link, one=not (fw and bw), rev=not fw, con=con, lv=r['level_rules'] or [], name=(r['names'] or {}).get('primary') or '', v=min(v) if v else 0))
         for i in {c[1] for c in con}: use[i] += 1
+    alleys(segs, use)
     nid = {}; nodes = []; edges = []
     for s in segs:
         g = s['g']; cut = [c for k, c in enumerate(s['con']) if k in (0, len(s['con']) - 1) or use[c[1]] > 1]
@@ -70,7 +109,7 @@ def roads():
             if s['rev']: c = c[::-1]; lev = lev[::-1]; A, B = B, A
             w = W[s['cls']][0 if s['one'] else 1]; lanes = LANES[s['cls']]
             if s['link']: w = 5.6 if s['one'] else 8; lanes = 1
-            edges.append(dict(a=A, b=B, p=c, lev=lev, cls=CLS.index(s['cls']), one=s['one'], link=s['link'], w=w, lanes=lanes, name=s['name'], v=s['v'] or (60 if s['link'] else SPEED[s['cls']])))
+            edges.append(dict(a=A, b=B, p=c, lev=lev, cls=CLS.index('living_street' if s['cls'] == 'alley' else s['cls']), one=s['one'], link=s['link'], w=w, lanes=lanes, name=s['name'], v=s['v'] or (60 if s['link'] else SPEED[s['cls']])))
     # keep what can be driven to AND away from: the biggest strongly connected piece
     import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
     r = [e['a'] for e in edges] + [e['b'] for e in edges if not e['one']]; c = [e['b'] for e in edges] + [e['a'] for e in edges if not e['one']]

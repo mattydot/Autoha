@@ -1,5 +1,18 @@
 Download **AutobahnRush.apk** below, open it on your Android phone and allow installing apps from this source when asked.
 
+**New in 1.53.0: Hamburg after dark**
+
+- **Hamburg belongs to the story now, and it is always night there.** The city button is gone from the menu. You get there through the story, and the weather still changes while you drive.
+- **Seven new missions in the city**: pick up a stranger at a club, collect debts, follow a car without being seen, the bank job, shake off the police. With recorded voices.
+- **Night jobs** on the story screen: night drive, taxi, lorry, courier and patrol. They open up as the story goes on.
+- **Bars and nightclubs** with neon signs, queues, doormen, light beams and a beat you hear from the street. **90 new alleys** with back doors, lamps, pipes and graffiti.
+- **Light on the walls.** Street lamps, neon and shop windows light up the houses, the street, trees and cars around them.
+- **Dark windows are mirrors**: they show the street and the lit houses opposite.
+- **Every wall has its own surface**: several kinds of brick with real joints, roughcast, combed plaster, cracked paint, rough stone, concrete and tiles.
+- **Shops are full**: people, tables and goods inside, and most stay open at night.
+- **Other cars drive smoothly.** They steer through bends and junctions instead of snapping round.
+- **Reverse gear**: keep holding the brake after the car has stopped.
+
 **New in 1.52.0: a working harbour, moving water and better light**
 
 - **The port is full.** Container stacks, tanks with pipes and stairs, timber, pipes, gravel heaps and parked trailers fill the works yards that used to be empty fields. All of it is solid, and the yards are paved.

@@ -13,7 +13,7 @@ const ORDER = ['bank', 'tail', 'run', 'ship', 'bet', 'bag', 'blood'];
 export class CityPhone {
   /** ui: { say(person, text, mood), toast, t, euro, ring(on), pay(n, kind), cast(id) } */
   constructor(ui) {
-    this.ui = ui; this.state = 'off'; this.n = 0; const el = this.el = document.createElement('div'); el.id = 'phone'; el.className = 'phone hidden';
+    this.ui = ui; this.as = null; this.state = 'off'; this.n = 0; const el = this.el = document.createElement('div'); el.id = 'phone'; el.className = 'phone hidden';
     el.innerHTML = '<div class="ph-top"><i class="face"></i><div><small class="ph-in"></small><b class="ph-who" data-noi18n></b></div><u></u></div><h3></h3><p></p><div class="ph-row"><span class="ph-pay"></span><span class="ph-risk"></span></div><div class="ph-btn"><button class="no"></button><button class="yes"></button></div>'; document.body.appendChild(el);
     el.querySelector('.yes').onclick = () => this.answer(true); el.querySelector('.no').onclick = () => this.answer(false);
   }
@@ -22,7 +22,7 @@ export class CityPhone {
   get ringing() { return this.state === 'ring'; }
   _hide() { this.el.classList.add('hidden'); document.body.classList.remove('ringing'); this.ui.ring(false); }
   _who(k) { const c = CALLERS[k], h = c.host && this.ui.cast(c.host); return h ? { ...h, name: h.name || c.name, voice: { ...h.voice, vid: c.vid } } : { ...c, opts: { accent: c.col }, voice: { g: 'm', pitch: 1, rate: 1, vid: c.vid } }; }
-  _say(w, mood) { const l = CALLS[this.kind]?.[w]; if (!l?.length) return; const p = this._who(this.kind); if (this.kind === 'bank' && (w === 'go' || w === 'cops')) { p.name = 'MASKE'; p.voice = { ...p.voice, vid: 'r_loud' }; } this.ui.say(p, pick(l), mood || 'neutral'); }
+  _say(w, mood) { if (this.as) { const q = this.as.l[w]; if (q) this.ui.say(this.ui.cast(this.as.who), pick(q), mood || 'neutral'); return; } const l = CALLS[this.kind]?.[w]; if (!l?.length) return; const p = this._who(this.kind); if (this.kind === 'bank' && (w === 'go' || w === 'cops')) { p.name = 'MASKE'; p.voice = { ...p.voice, vid: 'r_loud' }; } this.ui.say(p, pick(l), mood || 'neutral'); }
   ring(kind) {
     if (!kind && !this.done && this.C.port?.near) kind = 'ship'; this.kind = kind || ORDER[this.n++ % ORDER.length]; const c = CALLS[this.kind], p = this._who(this.kind), q = (s) => this.el.querySelector(s), t = this.ui.t; this.state = 'ring'; this.t = 0; this.spoke = false; q('.face').innerHTML = avatarSVG(p.look, { ...p.opts, mood: 'neutral' }); this.el.style.setProperty('--c', p.col || '#58c777'); q('.ph-in').textContent = t('INCOMING CALL'); q('.ph-who').textContent = p.name; q('h3').textContent = t(c.title); q('p').textContent = t(c.task); q('.ph-pay').textContent = this.ui.euro(c.pay); q('.ph-risk').textContent = c.risk ? `${t('RISK')} ${'●'.repeat(c.risk)}${'○'.repeat(3 - c.risk)}` : t('LEGAL'); q('.yes').textContent = t('ACCEPT'); q('.no').textContent = t('DECLINE'); this.el.classList.remove('hidden'); document.body.classList.add('ringing'); this.ui.ring(true);
   }

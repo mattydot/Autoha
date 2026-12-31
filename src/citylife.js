@@ -121,7 +121,8 @@ export class People {
       // somebody about to be run over jumps clear, whatever they were doing
       if (dist < 6 + vs * 0.9 && vs > 1.2) { const f = (dx * veh.vx + ds * veh.vs) / vs, la = (dx * veh.vs - ds * veh.vx) / vs; if (f > -2.5 && f < 5 + vs * 0.9 && Math.abs(la) < 1.7) { const g = la >= 0 ? 1 : -1, k = Math.max(4.2, (1.9 - Math.abs(la)) / Math.max(0.12, (f - 2.4) / vs)); p.fl = 1.2; p.fx = veh.vs / vs * g; p.fs = -veh.vx / vs * g; p.fv = Math.min(k, 9); if (this._street(p.x + p.fx * 1.5, p.s + p.fs * 1.5)) { const q = (this.sLat >= 0 ? 1 : -1), ax = this.sTs * q, as = -this.sTx * q, c = ax * p.fx + as * p.fs; if (c > -0.2 || f > 9) { p.fx = ax; p.fs = as; } } } }
       if (p.fl > 0) { p.fl -= dt; const q = p.fv * dt; p.x += p.fx * q; p.s += p.fs * q; p.psi = Math.atan2(p.fx, p.fs); p.fv *= Math.exp(-dt * 2.2); mv = 3.6; if (p.st) { p.sit = 0; } }
-      else if (this._off2(p, dt)) mv = p.st ? 0 : 2.6;
+      else if (!p.to && this._off2(p, dt)) mv = p.st ? 0 : 2.6;
+      else if (p.to) { const tx = p.to[0] - p.x, ts = p.to[1] - p.s, l = Math.hypot(tx, ts); if (l > 0.3) { mv = p.v; const q = Math.min(l, mv * dt); p.x += tx / l * q; p.s += ts / l * q; p.psi = Math.atan2(tx, ts); } else if (p.end) p.gone = true; }   // on an errand: out of a door to the car, or back
       else if (p.rt > 0) { p.rt -= dt; if (p.rd > 0) p.rd -= dt; else { const h = Math.atan2(p.rx - p.x, p.rs - p.s); p.bk ??= p.psi; p.psi += (h - p.psi - Math.round((h - p.psi) / 6.28318) * 6.28318) * Math.min(1, dt * 6); } if (p.rt <= 0) { if (p.st) p.psi = p.bk; p.bk = undefined; } }
       else if (!p.st) { let tx, ts;
         if (p.way) { const w = p.way; tx = w[p.i * 2]; ts = w[p.i * 2 + 1]; if (Math.hypot(tx - p.x, ts - p.s) < 0.7) { p.i += p.di; if (p.i < 0 || p.i >= w.length / 2) { p.di = -p.di; p.i += p.di * 2; p.i = clamp(p.i, 0, w.length / 2 - 1); } } tx += Math.sin(p.z * 9) * 0.45; ts += Math.cos(p.z * 9) * 0.45; mv = p.v;

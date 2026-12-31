@@ -4,6 +4,7 @@ import { CHAPTERS } from '../../src/story.js';
 import { HOST_LINES, RIVAL_LINES, RIVAL_KIND, RIVAL_VOICE } from '../../src/comms.js';
 import { DJS, LINKS, TRAFFIC, WEATHER, songLine } from '../../src/radio-talk.js';
 import { CALL_LINES } from '../../src/calls.js';
+import { MISSION_LINES } from '../../src/missions.js';
 import { SONGS } from '../../src/music.js';
 
 const out = [], seen = new Set();
@@ -19,6 +20,7 @@ const rivalVids = Object.entries(RIVAL_VOICE).map(([kind, vid]) => [vid, kind]);
 for (const [key, kind] of Object.entries(RIVAL_KIND)) if (/^[a-z]+$/.test(key)) rivalVids.push([key, kind]);
 for (const [vid, kind] of rivalVids) for (const [key, list] of Object.entries(RIVAL_LINES[kind])) for (const raw of list) add(vid, raw, moodOf(key), 'rival');
 for (const [vid, raw, mood] of CALL_LINES) add(vid, raw, mood, 'call');
+for (const [vid, raw, mood] of MISSION_LINES) add(vid, raw, mood, 'mission');
 // radio presenters: links, a line naming each song on their station, traffic and weather sentences
 for (const [dj, d] of Object.entries(DJS)) {
   for (const raw of LINKS[dj]) add(dj, raw, 'smile', 'dj');

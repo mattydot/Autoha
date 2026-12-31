@@ -56,7 +56,7 @@ export class Vehicle {
     Object.assign(this, {
       x, s, vx: 0, vs: v, psi: 0, r: 0, delta: 0, ax: 0, ay: 0, rpm: this.spec.idle, gear: 1, shiftT: 0,
       rolling: false, phi: 0, omega: 0, yc: this.H / 2, vy: 0, rolls: 0, settled: false,
-      damage: 0, wrecked: false, flats: 0, skid: 0, wheelspin: 0, mu: 1, muBase: 1, thrAudio: 0, onSlick: false, sliding: false,
+      back: false, backT: 0, damage: 0, wrecked: false, flats: 0, skid: 0, wheelspin: 0, mu: 1, muBase: 1, thrAudio: 0, onSlick: false, sliding: false,
     });
     this.events.length = 0;
     while (this.gear < this.gearV.length && v > this.gearV[this.gear - 1] * 0.8) this.gear++;
@@ -70,6 +70,17 @@ export class Vehicle {
   }
   // the automatic clutch slips when pulling away, so the engine never stalls: revs held up a little with the throttle
   _clutch(thr, spec) { const r = thr > 0.05 && Math.abs(this.u) < this.gearV[this.gear - 1] * 0.45 ? spec.redline * (0.3 + 0.25 * thr) : 0; this.slipV = r ? this.gearV[this.gear - 1] * 0.8 : 0; return r; }
+  /** the brake held once the car stands still puts it in reverse; the pedals then swap: brake drives back, throttle stops it.
+   * inp.noRev: standing on the brake is what is asked for (start line, passenger getting in). Returns the pedals as the car sees them */
+  _pedals(h, inp, u) {
+    if (this.back) {
+      if (inp.noRev || u > 0.4 || (inp.throttle > 0.05 && u > -0.4) || (inp.brake < 0.05 && this.speed < 0.3)) { this.back = false; this.backT = 0; return inp; }
+      return { ...inp, throttle: 0, brake: inp.throttle, rev: inp.brake };
+    }
+    this.backT = !inp.noRev && inp.brake > 0.5 && inp.throttle < 0.3 && this.speed < 0.45 ? this.backT + h : 0;
+    if (this.backT > 0.3) { this.back = true; this.gear = 1; } return inp;
+  }
+  get gearText() { return this.back ? 'R' : this.gear; }
   get v() { return this.vs; }                                   // speed along the road
   get speed() { return Math.hypot(this.vx, this.vs); }
   get u() { return this.vx * Math.sin(this.psi) + this.vs * Math.cos(this.psi); }   // forward, car frame
@@ -182,7 +193,8 @@ export class Vehicle {
   /** env: { mu(x, s) -> grip at a point, base: weather grip, assist: bool } */
   step(h, inp, env) {
     if (this.rolling) return this._tumble(h);
-    if (env.drift) return this._drift(h, inp, env);
+    const raw = inp; inp = this._pedals(h, inp, this.u); const back = this.back;
+    if (env.drift && !back) return this._drift(h, raw, env);
     const spec = this.spec, m = this.m, a = this.a, b = this.b, wb = this.wb, dr = env.drift || 0, rwd = !spec.awd || dr > 0;   // drift mode (env.drift): every car drives like a tail-happy rear-driver
     const fx = Math.sin(this.psi), fs = Math.cos(this.psi), rx = fs, rs = -fx;
     const u = this.vx * fx + this.vs * fs, w = this.vx * rx + this.vs * rs, au = Math.abs(u);
@@ -238,7 +250,8 @@ export class Vehicle {
     if (this.damage > 40 && Fdrive > 0) Fdrive *= 1 - 0.3 * clamp((this.damage - 40) / 60, 0, 1);   // a badly damaged car loses power
     if (inp.throttle < 0.05 && au > 2) Fdrive = -0.04 * m * G * (0.3 + rn);          // engine braking
     else if (this.nos && Fdrive > 0) Fdrive *= 1 + this.nos;                          // nitrous
-    this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = thr;
+    if (back) Fdrive = -(inp.rev || 0) * Math.min(0.34 * m * G * Math.min(1, this.mu + 0.1), this.P * 0.5 / Math.max(au, 4)) * clamp((10.5 - au) / 2.5, 0, 1) + (inp.rev ? 0 : clamp(-u, -1, 1) * 0.05 * m * G);   // reverse: gentle, up to about 35 km/h
+    this.rpm += (rpm - this.rpm) * Math.min(1, h * 16); this.thrAudio = back ? (inp.rev || 0) * 0.55 : thr;
 
     // axle loads: weight, longitudinal load transfer, downforce
     this.aeroShare = Math.min(this.downMax, this.down * (u / 69.4) ** 2);
@@ -262,11 +275,11 @@ export class Vehicle {
     dmax = Math.min(dmax, Math.atan(wb / (spec.turnR ?? 6)) / (1 + 0.45 * low * low));
     const beta = Math.atan2(w, Math.max(au, 0.5));
     let target = inp.steer * dmax + (this.flats ? Math.sin(this.s * 0.9) * 0.012 * this.flats * Math.min(1, au / 20) : 0);   // flat tyres tug the wheel
-    if (env.assist && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) < 0.3 && au > 3) {
+    if (env.assist && !back && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) < 0.3 && au > 3) {
       // hands-off: a driver keeping the car straight down the road
       const kg = env.straighten ?? 6, rd = clamp(-this.psi * kg, -0.35 * kg / 2.2, 0.35 * kg / 2.2);   // let go and it snaps straight: quick lane darts settle crisply
       target = clamp((rd + (rd - this.r) * (env.damp ?? 0.8)) * wb / au, -dmax * 0.8, dmax * 0.8);
-    } else if (env.assist && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) >= 0.3 && Math.abs(beta) < 0.75 && au > 5) {
+    } else if (env.assist && !back && !land && Math.abs(inp.steer) < 0.05 && Math.abs(beta) >= 0.3 && Math.abs(beta) < 0.75 && au > 5) {
       // hands-off in a slide: catch it with opposite lock, like a driver would
       target = clamp(beta * 0.9 - this.r * 0.08, -0.3, 0.3);
     }
@@ -326,7 +339,7 @@ export class Vehicle {
     Mz += (FxF * sF + FxR * sR) * t2;
     // stability control: damps yaw while the car is still roughly pointing where it goes.
     // It works with the grip it has, so it is much weaker in the wet.
-    if (env.assist && au > 5 && Math.abs(beta) < 0.35) {
+    if (env.assist && u > 5 && Math.abs(beta) < 0.35) {
       const muA = this.mu * cg * (1 + this.aeroShare), rRef = clamp(au * (this.delta - dR) / wb, -muA * G / au, muA * G / au);
       // limited authority (it can only brake single wheels), and it loses most of it on water
       const auth = 0.1 * cg * m * G * wb * clamp(1 - wetLoss * (env.wetEsc ?? 0.9), 0.35, 1) * (env.esc ?? 1) * (1 - 0.3 * trail) * (1 - 0.3 * power);
@@ -335,7 +348,7 @@ export class Vehicle {
 
     // integrate
     this.vx += ((FX + FXg) * fx + FY * rx) / m * h; this.vs += ((FX + FXg) * fs + FY * rs) / m * h; this.r += Mz / this.I * h;
-    if (this.speed < 0.3 && inp.throttle < 0.05) { this.vx *= 0.8; this.vs *= 0.8; this.r *= 0.8; }
+    if (this.speed < 0.3 && inp.throttle < 0.05 && !(back && inp.rev > 0.05)) { this.vx *= 0.8; this.vs *= 0.8; this.r *= 0.8; }
     this.psi += this.r * h; if (this.psi > Math.PI) this.psi -= 2 * Math.PI; else if (this.psi < -Math.PI) this.psi += 2 * Math.PI;
     this.x += this.vx * h * PACE; this.s += this.vs * h * PACE;
     this.ax = FX / m; this.ay = FY / m;
