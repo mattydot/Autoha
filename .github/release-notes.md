@@ -10,7 +10,8 @@ Download **AutobahnRush.apk** below, open it on your Android phone and allow ins
 - **Dark windows are mirrors**: they show the street and the lit houses opposite.
 - **Every wall has its own surface**: several kinds of brick with real joints, roughcast, combed plaster, cracked paint, rough stone, concrete and tiles.
 - **Shops are full**: people, tables and goods inside, and most stay open at night.
-- **Other cars drive smoothly.** They steer through bends and junctions instead of snapping round.
+- **Other cars drive smoothly.** They steer through bends and junctions instead of snapping round, and the streets themselves lost thousands of tiny kinks.
+- **People stay on the pavement** along the harbour streets too.
 - **Reverse gear**: keep holding the brake after the car has stopped.
 
 **New in 1.52.0: a working harbour, moving water and better light**

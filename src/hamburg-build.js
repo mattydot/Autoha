@@ -21,10 +21,13 @@ export class Net {
     let q = nN * 3, f = q + nE * 8; this.edges = []; this.adj = Array.from({ length: nN }, () => []); this.cell = new Map(); this.sig = new Set(head.signals); this.trams = head.trams || []; this.rounds = head.rounds || [];
     this.hg = head.hg; { let t = a.length - (head.hg ? head.hg[3] * head.hg[4] : 0), z = 0; this.busy = head.hg ? a.slice(t - nE, t) : new Int32Array(nE); this.hz = new Float32Array(a.length - t); for (let i = 0; t < a.length; i++, t++) { z += a[t]; this.hz[i] = z / 10; } }
     for (let k = 0; k < nE; k++, q += 8) {
-      const A = a[q], B = a[q + 1], fl = a[q + 2], n = a[q + 7] + 2, up = fl >> 7 & 1, X = new Float32Array(n), S = new Float32Array(n), Y = new Float32Array(n), D = new Float32Array(n);
+      const A = a[q], B = a[q + 1], fl = a[q + 2], up = fl >> 7 & 1; let n = a[q + 7] + 2, X = new Float32Array(n), S = new Float32Array(n), Y = new Float32Array(n), D = new Float32Array(n);
       let px = Math.round(this.NX[A] * 10), ps = Math.round(this.NS[A] * 10); X[0] = this.NX[A]; S[0] = this.NS[A]; Y[0] = this.NH[A]; X[n - 1] = this.NX[B]; S[n - 1] = this.NS[B]; Y[n - 1] = this.NH[B];
       for (let i = 1; i < n - 1; i++) { px += a[f++]; ps += a[f++]; X[i] = px / 10; S[i] = ps / 10; }
       if (up) for (let i = 1; i < n - 1; i++) Y[i] = a[f++] / 100;
+      // the packed line has points almost on top of each other (rounded to 10 cm): there the street would point nowhere, or sideways
+      { let m = 1; for (let i = 1; i < n - 1; i++) if (Math.hypot(X[i] - X[m - 1], S[i] - S[m - 1]) > 0.7 && Math.hypot(X[i] - X[n - 1], S[i] - S[n - 1]) > 0.7) { X[m] = X[i]; S[m] = S[i]; Y[m] = Y[i]; m++; }
+        if (m < n - 1) { X[m] = X[n - 1]; S[m] = S[n - 1]; Y[m] = Y[n - 1]; n = m + 1; X = X.slice(0, n); S = S.slice(0, n); Y = Y.slice(0, n); D = D.slice(0, n); } }
       for (let i = 1; i < n; i++) D[i] = D[i - 1] + Math.hypot(X[i] - X[i - 1], S[i] - S[i - 1]);
       const e = { id: k, a: A, b: B, cls: fl & 15, one: !!(fl >> 4 & 1), link: !!(fl >> 5 & 1), urban: !!(fl >> 6 & 1), up: !!up, ring: !!(fl >> 8 & 1), rb: !!(fl >> 9 & 1), w: a[q + 3] / 10, lanes: a[q + 4], v: a[q + 5] / 3.6, lim: a[q + 5], name: this.names[a[q + 6]], busy: this.busy[k], X, S, Y, D, n, len: D[n - 1] };
       this.edges.push(e); this.adj[A].push(k); this.adj[B].push(k);
